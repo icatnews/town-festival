@@ -230,7 +230,7 @@
     $('hint').style.display = falls >= 5 ? '' : 'none';
     $('skip').style.display = falls >= 5 && idx < Levels.count - 1 ? '' : 'none';
   }
-  const open = i => i === 0 || save.done[i - 1];
+  const open = () => true; // 試玩期間全部開放
   function menu() {
     state = 'idle'; lv = null; roll(0);
     $('play').classList.remove('on'); $('menu').classList.add('on');
