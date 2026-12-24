@@ -633,11 +633,17 @@
   $('memo').onclick = () => pickMode(2000, '記憶迷宮', '先看清楚洞在哪，然後憑記憶走。');
   $('endless').onclick = () => start(nextEndless(save));
   // 連點首頁標題 7 下：全部開放／恢復上鎖（只影響這支手機）
+  // 用 pointerdown：iPhone 快速連點時常常不送出 click
   let taps = 0, lastTap = 0;
-  document.querySelector('.head h1').onclick = () => {
-    const t = Date.now(); taps = t - lastTap < 700 ? taps + 1 : 1; lastTap = t;
-    if (taps === 7) { taps = 0; root.free = !root.free; store(); popup(root.free ? '🔓 全部開放' : '🔒 恢復上鎖', root.free ? '這支手機可以任選關卡。' : '要一關一關過。', [['好', menu]]); }
-  };
+  const title = document.querySelector('.head h1'), titleHTML = title.innerHTML;
+  let reset = 0;
+  title.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const t = Date.now(); taps = t - lastTap < 1500 ? taps + 1 : 1; lastTap = t;
+    clearTimeout(reset); reset = setTimeout(() => { title.innerHTML = titleHTML; }, 1500);
+    if (taps >= 4 && taps < 7) title.innerHTML = `<i class="ball"></i>再 ${7 - taps} 下…`;
+    if (taps === 7) { taps = 0; title.innerHTML = titleHTML; root.free = !root.free; store(); popup(root.free ? '🔓 全部開放' : '🔒 恢復上鎖', root.free ? '這支手機可以任選關卡。' : '要一關一關過。', [['好', menu]]); }
+  });
   $('who').onclick = choosePlayer;
   $('bag').onclick = collection;
   $('daily').onclick = () => start('d' + today());
