@@ -31,7 +31,7 @@ const House = (() => {
   const tierOf = (who, t) => { if (who.pal) return who.pal.tiers[TOWN.indexOf(t)] || 1; const n = townPlays(who, t); return n >= 15 ? 3 : n >= NEED_YARD ? 2 : 1; };
   const TOWN = ROOMS.filter(r => !r[3]).map(r => r[2]);
   const total = who => { if (who.pal) return who.pal.total; const h = data(who); return sum(Object.values(h.plays).map(sum)) + sum(Object.values(h.sp)) + h.labs; };
-  const count = (who, x) => { const h = data(who), p = h.plays[x.shop] || [0, 0, 0, 0]; return x.town ? townPlays(who, x.town) : x.sp === 'heart' ? h.heart : x.shop ? sum(p.slice(x.lv === 3 ? 0 : x.lv)) : x.sp === 'gift' ? who.lab || 0 : x.sp === 'plot' ? who.area || 0 : h.sp[x.sp] || 0; };
+  const count = (who, x) => { const h = data(who), p = h.plays[x.shop] || [0, 0, 0, 0]; return x.coin ? +(who.buy || []).includes(x.id) : x.town ? townPlays(who, x.town) : x.sp === 'heart' ? h.heart : x.shop ? sum(p.slice(x.lv === 3 ? 0 : x.lv)) : x.sp === 'gift' ? who.lab || 0 : x.sp === 'plot' ? who.area || 0 : h.sp[x.sp] || 0; };
   const need = x => x.shop ? [1, 2, 3, 8][x.lv] : x.n;
   const owns = (who, x) => !!x.free || count(who, x) >= need(x);
   const owned = who => F.ALL.filter(x => owns(who, x));
@@ -408,5 +408,7 @@ const House = (() => {
     renderer.render(scene, cam); requestAnimationFrame(frame);
   }
   $('bHouse').addEventListener('click', () => { unlock(); beep(660, .1); open(); });
-  return { open, played, chip, toast, prizes, owned, total, data, ROOMS, onMap, receive, packHome, readHome, roomOpen, goRoom, debug: () => ({ models, folk, cam, sel, at, half, h, who, mine }) };
+  // 換到的家具：記成已經知道的，下一場不會再說一次
+  const got = (who, id) => { const h = data(who); if (h.seen.length) h.seen.push(id); };
+  return { got, open, played, chip, toast, prizes, owned, total, data, ROOMS, onMap, receive, packHome, readHome, roomOpen, goRoom, debug: () => ({ models, folk, cam, sel, at, half, h, who, mine }) };
 })();

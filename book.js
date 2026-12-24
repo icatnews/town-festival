@@ -120,7 +120,7 @@ const Notebook = (() => {
   const power = who => Math.round(GROUPS.reduce((n, g) => n + g.ids.reduce((m, id) => m + shopScore(who, id), 0), 0) * 10);
   const TITLES = [[0, '🌱 小種子'], [30, '🌿 小樹苗'], [100, '🌳 大樹'], [210, '⭐ 閃亮星'], [350, '🌟 超級星'], [500, '👑 腦力王']];
   const title = n => TITLES.filter(t => n >= t[0]).at(-1)[1];
-  const finished = () => Object.keys(SHOPGAMES).every(stamped);
+  const finished = () => nowKeys().some(k => Object.keys(SHOPGAMES).every(id => stamped(id, k)));
 
   /* ---------- 畫面 ---------- */
   let box, tab = 'day', person;
@@ -173,5 +173,5 @@ const Notebook = (() => {
     document.body.appendChild(el); fanfare(); say('你們是慶典的大功臣！整個小鎮謝謝你們！', 'award');
   }
   function badge() { const b = $('bBook'); if (b) { const n = doneCount(); b.textContent = n === 3 ? '📖 我的本子 ✅' : `📖 我的本子 ${n}/3`; } }
-  return { open, close, track, newsHTML, allNews, toast, badge, award, finished, pageDone, missions, GROUPS, PAGES, icons, power };
+  return { give: sticker, open, close, track, newsHTML, allNews, toast, badge, award, finished, pageDone, missions, GROUPS, PAGES, icons, power };
 })();

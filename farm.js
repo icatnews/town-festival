@@ -323,7 +323,7 @@ function plotStart() {
   const { U, svg, grid, poly, line, txt, cell, right, para, tri, trap } = Area;
   const s = store.setup[0], who = record(keyOf(s, 0)), at = labLevel('plot'), ch = PLOTS[at], exam = ch.kind === 'exam';
   const sets = exam ? shuffle(['rows', 'para', 'tri', 'trap', pickOne(['para', 'tri', 'trap'])].map(k => [k, pickOne({ rows: [[9, 6], [12, 5], [8, 7]], para: [[9, 4, 2], [8, 6, 3], [12, 5, 2]], tri: [[8, 5, 3], [10, 6, 4], [9, 4, 2]], trap: [[4, 8, 5, 1], [3, 7, 6, 2], [5, 9, 4, 1]] }[k])])) : ch.sets.map(x => [ch.kind, x]);
-  const doll = () => Dolls.kid(s.doll, wearOf(s, 0)), before = store.town.plot || 0, box = $('game');
+  const doll = () => Dolls.kid(s.doll, wearOf(s, 0)), before = shopStars('plot', keyOf(s, 0)), box = $('game');
   const crops = ['🥕', '🍅', '🌽', '🍓', '🎃']; let no = 0;
 
   function problem() {
@@ -381,7 +381,7 @@ function plotStart() {
     }
     function solved() {
       busy = true; ding(); face('cheer');
-      const r = record(keyOf(s, 0)); r.stars += 2; store.town.plot = (store.town.plot || 0) + 2; save();
+      const r = record(keyOf(s, 0)); r.stars += 2; addShop('plot', keyOf(s, 0), 2); save();
       box.querySelector('.crops').insertAdjacentHTML('beforeend', `<i class="new">${crops[no]}</i>`);
       nums.innerHTML = `<button class="go">${no + 1 < sets.length ? '🎉 下一塊菜園' : '🎉 完成了！'}</button>`;
       nums.firstChild.addEventListener('click', () => { no++; no < sets.length ? problem() : finale(); });
@@ -448,7 +448,7 @@ function plotStart() {
   function finale() {
     round++; fanfare();
     const first = (who.area || 0) < at + 1, had = new Set(Wardrobe.owned(who));
-    who.area = Math.max(who.area || 0, at + 1); who.stars += 4; store.town.plot += 4; labDone('plot');
+    who.area = Math.max(who.area || 0, at + 1); who.stars += 4; addShop('plot', keyOf(s, 0), 4); labDone('plot');
     const got = Wardrobe.owned(who).filter(x => !had.has(x)); who.wear = who.wear || {};
     for (const x of got) if (!who.wear[x.slot] || x.area) who.wear[x.slot] = x.id;
     save(); $('round').textContent = '';
@@ -458,7 +458,7 @@ function plotStart() {
       <div class="big">${at < 5 ? '<button class="go" data-go="next">下一關 ➜</button>' : ''}<button data-go="again">再玩一次</button><button data-go="map">🗺️ 回地圖</button></div></div>`;
     say(ch.voice, 'plot_r' + (at + 1));
     box.querySelectorAll('[data-go]').forEach(x => x.addEventListener('click', () => {
-      if (x.dataset.go === 'map') { grew = '菜園'; stampCheck('plot', before); return home(); }
+      if (x.dataset.go === 'map') { grew = '菜園'; stampCheck('plot', keyOf(s, 0), before); return home(); }
       setLabLevel('plot', x.dataset.go === 'next' ? at + 1 : at); plotStart();
     }));
   }

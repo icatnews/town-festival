@@ -35,7 +35,7 @@ const townNow = () => store.townNow || 'home';
 const townShops = (town = townNow()) => Object.keys(SHOPGAMES).filter(id => (SHOPGAMES[id].town || 'home') === town);
 const raceShops = () => townShops().filter(id => !SHOPGAMES[id].lab);
 const townStars = town => townShops(town).reduce((n, id) => n + (store.town[id] || 0), 0);
-/* 船票、機票：每間店集到 10 顆星蓋一個章，五個章就能出發 */
+/* 船票、機票：每個人各算各的，自己在一間店拿到 10 顆星蓋一個章，五個章就能出發（兩個人裡有一個集滿就能一起去） */
 // 平常要集滿章才能出發；大人想先逛，可以在票卡的標題「長按 3 秒」打開（store.openAll），只在自己的電腦上有效，放到網路上就沒有這個功能
 const STAMP_AT = 10;
 const TICKETS = {
@@ -46,13 +46,18 @@ const TICKETS = {
   deep: { name: '海底城', ticket: '潛水艇票', icon: '🫧', from: 'sky', kind: 'sub' },
 };
 for (const t in NEWTOWNS) TICKETS[t] = NEWTOWNS[t];
-const stamped = id => (store.town[id] || 0) >= STAMP_AT;
-const ticketFull = to => townShops(TICKETS[to].from).every(stamped);
+const nowKeys = () => [...new Set(store.setup.map(keyOf))];
+const shopStars = (id, key) => { const w = store.who[key]; return (w && w.shop && w.shop[id]) || 0; };
+// 星星記在這個人身上；store.town 是兩個人加起來的，只用來佈置小鎮
+const addShop = (id, key, n) => { const w = record(key); w.shop = w.shop || {}; w.shop[id] = (w.shop[id] || 0) + n; store.town[id] = (store.town[id] || 0) + n; };
+// 沒說是誰，就看現在這兩個人有沒有人做到
+const stamped = (id, key) => typeof key === 'string' ? shopStars(id, key) >= STAMP_AT : nowKeys().some(k => stamped(id, k));
+const ticketFull = (to, key) => typeof key === 'string' ? townShops(TICKETS[to].from).every(id => stamped(id, key)) : nowKeys().some(k => ticketFull(to, k));
 // 去過的地方以後都能再去
 const MY_PC = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
 const allOpen = () => MY_PC && !!store.openAll;
 const canGo = to => allOpen() || ticketFull(to) || !!(store.been || {})[to];
-function stampCheck(id, before) { if (before < STAMP_AT && stamped(id) && Object.values(TICKETS).some(k => k.from === (SHOPGAMES[id].town || 'home'))) newStamp = id; }
+function stampCheck(id, key, before) { if (before < STAMP_AT && stamped(id, key) && Object.values(TICKETS).some(k => k.from === (SHOPGAMES[id].town || 'home'))) { if (!newStamp || newStamp.id !== id) newStamp = { id, keys: [] }; newStamp.keys.push(key); } }
 // 闖關店（禮物店、菜園）記住玩到第幾關
 const labLevel = id => Math.min((store.labs || {})[id] || 0, SHOPGAMES[id].levels.length - 1);
 const setLabLevel = (id, n) => { (store.labs = store.labs || {})[id] = n; save(); };
@@ -85,6 +90,8 @@ const save = () => { try { localStorage.setItem('maiBreakfast', JSON.stringify(s
 store.setup = store.setup || [{ doll: 0, level: 0, name: '' }, { doll: 1, level: 0, name: '' }];
 store.who = store.who || {};
 store.town = store.town || {};
+// 以前兩個人的星星混在一起：舊的章每個人都留著，之後才各算各的
+if (!store.v3) { store.v3 = 1; for (const w of Object.values(store.who)) if (w && w.stars > 0) w.shop = Object.assign({}, store.town); }
 const record = name => store.who[name] || (store.who[name] = { stars: 0, best: 0 });
 const bestOf = (who, id) => (who.bests && who.bests[id]) || (id === 'bread' ? who.best || 0 : 0);
 // 沒填名字時，左右兩邊各自有一個衣櫃
@@ -137,7 +144,7 @@ function home() {
   if (shop.own) shop = SHOPGAMES.bread; // 離開題本就換回一般的店
   run++; demoing = false; kraken = false; Party.on = Party.ended = false; $('end').classList.remove('pt'); voice.pause(); Wardrobe.close(); show('menu'); $('mode').hidden = true; $('round').textContent = '';
   $('mai').src = Dolls.mai();
-  Reader.stop(); Notebook.close(); Notebook.badge(); Backup.badge(); document.querySelectorAll('.toast').forEach(x => x.remove());
+  Reader.stop(); Notebook.close(); Coins.close(); Notebook.badge(); Backup.badge(); document.querySelectorAll('.toast').forEach(x => x.remove());
   const town = townNow(), deep = town === 'deep', all = townShops(town), total = townStars(town);
   $('menu').classList.remove('traveling'); $('trip').hidden = true; $('bBoss').hidden = false; $('bBoss').textContent = deep ? '🦑 大海怪' : '👑 大魔王'; $('hint').hidden = false;
   const lit = all.filter(id => store.town[id] > 0).length;
@@ -153,21 +160,29 @@ function home() {
 }
 
 /* ---------- 去旅行：票卡 ---------- */
-function openTrip(fresh) {
-  const here = townNow();
+let tripKey = '', tripFresh = null;
+const hasPlayed = k => ((store.who[k] || {}).stars || 0) > 0;
+const nameTag = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function openTrip(news, who) {
+  const here = townNow(), keys = nowKeys(); tripFresh = news || null;
+  tripKey = who || (news ? news.keys[0] : keys.find(hasPlayed) || keys[0]);
+  const fresh = news && news.keys.includes(tripKey) ? news.id : null, tabs = keys.length > 1 && keys.some(k => k !== tripKey && hasPlayed(k));
+  $('trip').querySelector('h2').innerHTML = tabs ? '🎫' : '🎫 我的票卡';
+  $('trip').querySelector('.whose').innerHTML = tabs ? keys.map(k => `<button data-who="${nameTag(k)}" class="${k === tripKey ? 'on' : ''}"><img alt="" src="${Dolls.kid(store.setup.find((s, i) => keyOf(s, i) === k).doll, wearOf(...store.setup.map((s, i) => [s, i]).find(x => keyOf(...x) === k)))}">${nameTag(k)} 的票卡${news && k !== tripKey && news.keys.includes(k) ? ' 🔴' : ''}</button>`).join('') : '';
+  $('trip').querySelector('.rule').innerHTML = `每間店自己拿滿 <b>⭐ ${STAMP_AT} 顆</b>（答對 5 題）蓋一個章，集滿 <b>5 個章</b>就能出發${tabs ? '！一個人集滿，就能帶另一個人一起去' : '！'}`;
   const back = `<div class="ticket back"><h3>🏡 微光小鎮</h3>${here === 'home' ? '<b>📍 你在這裡</b>' : `<p>回家不用票</p><button data-to="home" class="go">${{ deep: '🫧 浮上去回家', sky: '✈️ 搭飛機回家', sea: '⛵ 坐船回家', farm: '🚂 搭火車回家', space: '🚀 搭火箭回家' }[here] || NEWTOWNS[here].back}</button>`}</div>`;
   $('trip').querySelector('.tickets').innerHTML = back + Object.keys(TICKETS).map(to => {
-    const k = TICKETS[to], ids = townShops(k.from), have = ids.filter(stamped).length, full = ticketFull(to);
-    const stamps = ids.map(id => `<i class="${stamped(id) ? 'on' : ''} ${id === fresh ? 'fresh' : ''}"><b>${SHOPGAMES[id].name.split(' ')[0]}</b><small>${stamped(id) ? '完成' : `${store.town[id] || 0}/${STAMP_AT}`}</small></i>`).join('');
+    const k = TICKETS[to], ids = townShops(k.from), have = ids.filter(id => stamped(id, tripKey)).length, full = ticketFull(to, tripKey);
+    const stamps = ids.map(id => `<i class="${stamped(id, tripKey) ? 'on' : ''} ${id === fresh ? 'fresh' : ''}"><b>${SHOPGAMES[id].name.split(' ')[0]}</b><small>${stamped(id, tripKey) ? '完成' : `⭐${shopStars(id, tripKey)}/${STAMP_AT}`}</small></i>`).join('');
     const go = here === to ? '<b>📍 你在這裡</b>' : canGo(to) ? `<button data-to="${to}" class="go">${k.icon} 出發！</button>` : `<b>🔒 還差 ${ids.length - have} 個章</b>`;
-    return `<div class="ticket ${to} ${full ? 'full' : ''}" ${k.color ? `style="background:${k.color}"` : ''}><h3>${k.icon} ${k.name}${k.ticket}</h3><p>${have}/${ids.length} 個章・在${k.from === 'home' ? '微光小鎮' : TICKETS[k.from].name}收集</p><div class="stamps">${stamps}</div>${go}</div>`;
+    return `<div class="ticket ${to} ${full ? 'full' : ''}" ${k.color ? `style="background:${k.color}"` : ''}><h3>${k.icon} ${k.name}${k.ticket}</h3><p>在「${k.from === 'home' ? '微光小鎮' : TICKETS[k.from].name}」蓋章　${have}/${ids.length}</p><div class="stamps">${stamps}</div>${go}</div>`;
   }).join('');
-  $('trip').hidden = false;
+  $('trip').hidden = false; Coins.badge();
   if (!fresh) return;
   const to = Object.keys(TICKETS).filter(t => townShops(TICKETS[t].from).includes(fresh));
   later(500, () => {
     beep(180, .2, 0, 'square', .12); beep(1047, .3, .15);
-    if (ticketFull(to[0])) { fanfare(); say(`${to.map(t => TICKETS[t].ticket).join('和')}集滿了！可以出發囉！`, to[0] === 'sky' ? 'full_sky' : to[0] === 'deep' ? 'full_deep' : 'full_any'); }
+    if (ticketFull(to[0], tripKey)) { fanfare(); say(`${to.map(t => TICKETS[t].ticket).join('和')}集滿了！可以出發囉！`, to[0] === 'sky' ? 'full_sky' : to[0] === 'deep' ? 'full_deep' : 'full_any'); }
     else say('蓋一個章！', 'stamp');
   });
 }
@@ -181,11 +196,12 @@ function goTravel(to) {
   TownMap.travel(kind, here, to, {
     engine: () => kind === 'train' ? (beep(622, .35, 0, 'triangle', .2), beep(784, .35, 0, 'triangle', .2), beep(622, .8, .45, 'triangle', .2), beep(784, .8, .45, 'triangle', .2)) : kind === 'rocket' ? (beep(90, 1.8, 0, 'sawtooth', .09), beep(60, 2.2, .1, 'sawtooth', .09)) : sub ? (beep(110, .8, 0, 'sine', .3), beep(740, .5, .2, 'sine', .15)) : plane ? beep(130, .9, 0, 'sawtooth', .05) : (beep(196, .5, 0, 'triangle', .3), beep(196, .9, .6, 'triangle', .3)),
     tap: () => { beep(660, .1); beep(880, .15, .08); },
-    star: (n, got = 1) => { if (got > 0) ding(); $('goal').textContent = sub ? `⚪ 撿到 ${n} 個寶貝（到了會變成星星）` : `⭐ 路上撿到 ${n} 顆`; },
+    star: (n, got = 1) => { if (got > 0) ding(); $('goal').textContent = sub ? `⚪ 撿到 ${n} 個寶貝（到了會變成流星 🌠）` : `🌠 撿到 ${n} 顆流星，可以換禮物`; },
     done: n => {
-      // 路上撿到的星星，兩個人都有
-      if (n) store.setup.forEach((s, i) => record(keyOf(s, i)).stars += n);
+      // 路上一起撿的是流星，每個人都拿到一樣多，可以到流星小舖換禮物
+      if (n) for (const k of nowKeys()) record(k).coins = (record(k).coins || 0) + n;
       store.townNow = to; (store.been = store.been || {})[to] = true; save(); fanfare(); home();
+      if (n) Notebook.toast([{ icon: '🌠', text: `撿到 ${n} 顆流星！到「流星小舖」換禮物` }]);
     },
   });
   $('goal').textContent = sub ? '🫧 咕嚕咕嚕…' : kind === 'train' ? '👆 點星星撿起來，點牛牛請牠讓路！' : kind === 'rocket' ? '🚀 準備發射…' : rideOf(kind) ? rideOf(kind).hint : '👆 點星星可以撿起來！';
@@ -198,7 +214,7 @@ function pickShop(picked) {
     shop = SHOPGAMES[picked.id]; portrait();
     $('mode').querySelector('h2').textContent = shop.name;
     const stars = store.town[picked.id] || 0, next = TownMap.STEPS.find(x => stars < x.at);
-    $('mode').querySelector('p').innerHTML = `${shop.desc}<br><span class="skill">🧠 練<b>${SKILLS[picked.id][0]}</b>：${SKILLS[picked.id][1]}</span><br><small>⭐ ${stars} 顆　${next ? `再 ${next.at - stars} 顆就「${next.name}」` : '佈置完成！🎉'}</small>`;
+    $('mode').querySelector('p').innerHTML = `${shop.desc}<br><span class="skill">🧠 練<b>${SKILLS[picked.id][0]}</b>：${SKILLS[picked.id][1]}</span><br><small>🎫 蓋章：${nowKeys().filter((k, i) => !i || hasPlayed(k)).map((k, i, a) => `${a.length > 1 ? nameTag(k) + ' ' : ''}${stamped(picked.id, k) ? '完成 ✅' : `⭐${shopStars(picked.id, k)}/${STAMP_AT}`}`).join('　')}　｜　🎪 ${next ? `小鎮再 ${next.at - stars} 顆星就「${next.name}」` : '佈置完成！🎉'}</small>`;
     document.querySelector('#mode .prize').innerHTML = shop.lab ? '' : House.prizes(picked.id);
     $('mode').hidden = false; if (shop.noSprint || shop.lab) sprint = false; $('bSprint').hidden = !!(shop.noSprint || shop.lab); markSprint(); modeButtons();
     say(shop.desc, 'd_' + picked.id);
@@ -591,9 +607,9 @@ function end() {
   const id = boss ? 'boss' : climbing() ? 'climb_' + shopId() : sprint ? 'sprint_' + shopId() : shopId();
   const own = !boss && shop.own; // 自己出的題目：不算進小鎮的星星和寶物題數
   if (!boss && !own) {
-    const before = store.town[shopId()] || 0, total = before + P.reduce((n, p) => n + p.score, 0);
-    store.town[shopId()] = total;
-    stampCheck(shopId(), before);
+    const id = shopId(), before = store.town[id] || 0;
+    for (const p of P) { const mine = shopStars(id, p.key); addShop(id, p.key, p.score); stampCheck(id, p.key, mine); }
+    const total = store.town[id];
     if (TownMap.STEPS.some(x => before < x.at && total >= x.at)) grew = shop.short;
   }
   $('result').innerHTML = ''; $('result').style.setProperty('--n', P.length);
@@ -613,7 +629,7 @@ function end() {
     const el = document.createElement('div');
     el.className = 'side'; el.style.setProperty('--c', COLORS[p.i]);
     const pic = () => el.querySelector('img').src = Dolls.kid(p.doll, who.wear, players === 1 || p.score === max ? 'cheer' : '');
-    el.innerHTML = `<img alt=""><b class="who"></b><strong>${p.score} 分</strong>
+    el.innerHTML = `<img alt=""><b class="who"></b><strong>${p.score} 分${boss || own ? '' : `<small class="stp">🎫 ${stamped(shopId(), p.key) ? '蓋章完成' : `蓋章 ⭐${shopStars(shopId(), p.key)}/${STAMP_AT}`}</small>`}</strong>
       <p>${boss ? `六題答對 <b>${top}</b> 題` : cl ? (top ? `🗼 登頂花了 <b>${top}</b> 秒` : `🗼 爬到第 <b>${p.right}</b> 層`) : sprint ? `${SPRINT} 秒答對 <b>${top}</b> 題` : shop.best(top)}${own ? '' : newBest ? '　🎉新紀錄！' : cl ? (old ? `（最快 ${old} 秒）` : '') : `（最高 ${old}）`}</p>
       <div class="got">${got.slice(0, 3).map(x => `<span><img alt="" src="${Dolls.kid(p.doll, { [x.slot]: x.id, look: p.wear.look })}"><small>${x.name}</small></span>`).join('')}</div>
       <p>${got.length ? `🎁 拿到新寶物！${got.length > 3 ? `（還有 ${got.length - 3} 件在衣櫃）` : ''}` : next ? `再 ${next.at - who.stars} 顆星拿「${next.name}」${next.icon}` : '寶物收集完成！'}</p>
@@ -646,7 +662,7 @@ if (MY_PC) {
 $('bBoat').addEventListener('click', () => { unlock(); beep(660, .1); openTrip(); });
 $('bTripClose').addEventListener('click', () => $('trip').hidden = true);
 $('bSkip').addEventListener('click', () => TownMap.skip());
-$('trip').addEventListener('click', e => { const b = e.target.closest('[data-to]'); if (b) { unlock(); goTravel(b.dataset.to); } });
+$('trip').addEventListener('click', e => { const w = e.target.closest('[data-who]'); if (w) { ding(); return openTrip(tripFresh, w.dataset.who); } const b = e.target.closest('[data-to]'); if (b) { unlock(); goTravel(b.dataset.to); } });
 document.querySelectorAll('#menu [data-n]').forEach(b => b.addEventListener('click', () => { unlock(); setup(+b.dataset.n); }));
 $('bDemo').addEventListener('click', () => { unlock(); beep(660, .1); wantDemo = !wantDemo; $('bDemo').classList.toggle('on', wantDemo); });
 $('bStart').addEventListener('click', start);

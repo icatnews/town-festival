@@ -246,7 +246,7 @@ function labStart() {
   const doll = () => Dolls.kid(s.doll, wearOf(s, 0));
   const guests = shuffle(Array.from({ length: Dolls.count }, (_, i) => i).filter(i => i !== s.doll));
   let no = 0;
-  const before = store.town.gift || 0;
+  const before = shopStars('gift', keyOf(s, 0));
   const box = $('game'); 
   const pics = (icon, n) => `<i>${icon}</i>`.repeat(n);
 
@@ -273,7 +273,7 @@ function labStart() {
 
     function solved() {
       busy = true; ding(); face('cheer');
-      const r = record(keyOf(s, 0)); r.stars += 2; store.town.gift = (store.town.gift || 0) + 2; save();
+      const r = record(keyOf(s, 0)); r.stars += 2; addShop('gift', keyOf(s, 0), 2); save();
       const g = document.createElement('img'); g.src = Dolls.kid(guests[no], {}, 'cheer'); g.className = 'new'; box.querySelector('.guests').appendChild(g);
       nums.innerHTML = `<button class="go">${no + 1 < sets.length ? '🎉 下一場派對' : '🎉 完成了！'}</button>`;
       nums.firstChild.addEventListener('click', () => { no++; no < sets.length ? problem() : finale(q); });
@@ -368,7 +368,7 @@ function labStart() {
   function finale(q) {
     round++; fanfare();
     const first = (who.lab || 0) < ch.id, had = new Set(Wardrobe.owned(who));
-    who.lab = Math.max(who.lab || 0, ch.id); who.stars += 4; store.town.gift += 4; labDone('gift');
+    who.lab = Math.max(who.lab || 0, ch.id); who.stars += 4; addShop('gift', keyOf(s, 0), 4); labDone('gift');
     const got = Wardrobe.owned(who).filter(x => !had.has(x));
     who.wear = who.wear || {};
     for (const x of got) if (!who.wear[x.slot] || x.lab) who.wear[x.slot] = x.id;
@@ -380,7 +380,7 @@ function labStart() {
       <div class="big">${ch.id < 5 ? '<button class="go" data-go="next">下一關 ➜</button>' : ''}<button data-go="again">再玩一次</button><button data-go="map">🗺️ 回地圖</button></div></div>`;
     say(ch.voice, 'lab_r' + ch.id);
     box.querySelectorAll('[data-go]').forEach(x => x.addEventListener('click', () => {
-      if (x.dataset.go === 'map') { grew = '禮物店'; stampCheck('gift', before); return home(); }
+      if (x.dataset.go === 'map') { grew = '禮物店'; stampCheck('gift', keyOf(s, 0), before); return home(); }
       if (x.dataset.go === 'next') setLabLevel('gift', ch.id);
       labStart();
     }));

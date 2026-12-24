@@ -37,6 +37,7 @@ const Wardrobe = (() => {
     ['太空人', '🚀', { head: 'galaxy', body: 'space', back: 'jetpack', pet: 'ufo' }], ['海底公主', '🧜', { head: 'pearlCrown', face: 'snorkel', body: 'mermaid', pet: 'seahorse' }],
     ['馬戲團長', '🎪', { head: 'circusHat', body: 'ringmaster', pet: 'coasterCar' }], ['恐龍探險家', '🦕', { head: 'skullHat', body: 'dino', back: 'leafCape', pet: 'babyDino' }], ['超級機器人', '🤖', { head: 'antenna', face: 'goggles', body: 'robotSuit', back: 'gearBack', pet: 'robo' }],
     ['雪地小精靈', '⛄', { head: 'beanie', back: 'skiBack', pet: 'snowPet' }], ['舞龍舞獅', '🏮', { head: 'lionHat', body: 'tang', back: 'fanBack', pet: 'bunPet' }], ['小小科學家', '🔬', { face: 'goggles', body: 'labCoat', back: 'magnetBack', pet: 'parrot' }],
+    ['流星旅人', '🌠', { head: 'cometCrown', back: 'cometBack', pet: 'starPet' }],
     ['夢幻公主', '👸', { head: 'crown', body: 'dress', back: 'rainbowWings', pet: 'unicorn' }],
   ].map(([name, icon, parts]) => ({ name, icon, parts }));
   const setOn = wear => wear && SETS.find(s => Object.entries(s.parts).every(([k, v]) => wear[k] === v));
@@ -104,13 +105,14 @@ const Wardrobe = (() => {
     { slot: 'pet', id: 'jellypet', name: '發光水母', icon: '🪼', kraken: 3 },
     { slot: 'back', id: 'goldWings', name: '黃金翅膀', icon: '🏆', boss: 4 },
     { slot: 'head', id: 'laurel', name: '冠軍桂冠', icon: '🌿', boss: 6 },
+    ...Dolls.COIN.map(([slot, id, name, icon, coin]) => ({ slot, id, name, icon, coin })), // 流星小舖換的
   ];
   const ALL = [...BY_STARS, ...BY_SOLVED, ...RARE];
-  const owns = (who, item) => item.solved ? solved(who) >= item.solved : item.area ? (who.area || 0) >= item.area : item.page ? Notebook.pageDone(who, item.page) : item.kraken ? (who.kraken || 0) >= item.kraken : item.lab ? (who.lab || 0) >= item.lab : item.boss ? ((who.bests && who.bests.boss) || 0) >= item.boss : item.shop ? winsOf(who, item.shop) >= RARE_WINS : who.stars >= item.at;
+  const owns = (who, item) => item.coin ? (who.buy || []).includes(item.id) : item.solved ? solved(who) >= item.solved : item.area ? (who.area || 0) >= item.area : item.page ? Notebook.pageDone(who, item.page) : item.kraken ? (who.kraken || 0) >= item.kraken : item.lab ? (who.lab || 0) >= item.lab : item.boss ? ((who.bests && who.bests.boss) || 0) >= item.boss : item.shop ? winsOf(who, item.shop) >= RARE_WINS : who.stars >= item.at;
   const owned = who => ALL.filter(x => owns(who, x));
-  const hint = (who, item) => item.solved ? `再答對 ${item.solved - solved(who)} 題` : item.area ? `菜園第${item.area}關` : item.page ? `集滿${Notebook.PAGES[item.page][0].split(' ')[1]}貼紙` : item.kraken ? `打敗海怪${item.kraken}次` : item.lab ? `禮物店第${item.lab}關` : item.boss ? `魔王答對${item.boss}題` : item.shop ? `${SHOPGAMES[item.shop].short}再對${RARE_WINS - winsOf(who, item.shop)}題` : `再 ${item.at - who.stars} ⭐`;
+  const hint = (who, item) => item.coin ? `流星小舖 ${item.coin} 🌠` : item.solved ? `再答對 ${item.solved - solved(who)} 題` : item.area ? `菜園第${item.area}關` : item.page ? `集滿${Notebook.PAGES[item.page][0].split(' ')[1]}貼紙` : item.kraken ? `打敗海怪${item.kraken}次` : item.lab ? `禮物店第${item.lab}關` : item.boss ? `魔王答對${item.boss}題` : item.shop ? `${SHOPGAMES[item.shop].short}再對${RARE_WINS - winsOf(who, item.shop)}題` : `再 ${item.at - who.stars} ⭐`;
   // 進度條：離拿到還有多遠（0–1）
-  const progress = (who, x) => Math.min(1, x.solved ? solved(who) / x.solved : x.area ? (who.area || 0) / x.area : x.page ? Notebook.icons(x.page).filter((_, i) => (who.stk || {})[x.page + i]).length / 10 : x.kraken ? (who.kraken || 0) / x.kraken : x.lab ? (who.lab || 0) / x.lab : x.boss ? ((who.bests || {}).boss || 0) / x.boss : x.shop ? winsOf(who, x.shop) / RARE_WINS : who.stars / x.at);
+  const progress = (who, x) => Math.min(1, x.coin ? (who.coins || 0) / x.coin : x.solved ? solved(who) / x.solved : x.area ? (who.area || 0) / x.area : x.page ? Notebook.icons(x.page).filter((_, i) => (who.stk || {})[x.page + i]).length / 10 : x.kraken ? (who.kraken || 0) / x.kraken : x.lab ? (who.lab || 0) / x.lab : x.boss ? ((who.bests || {}).boss || 0) / x.boss : x.shop ? winsOf(who, x.shop) / RARE_WINS : who.stars / x.at);
   // 三種等級：一般、稀有、傳說
   const LEGEND = ['crown', 'rainbowWings', 'unicorn', 'goldWings', 'laurel', 'jellypet', 'cloudlet', 'sunBack'];
   const tier = x => LEGEND.includes(x.id) ? 'legend' : x.at === undefined && !x.solved ? 'rare' : 'plain';

@@ -285,6 +285,7 @@ const Furniture = (() => {
     { id: 'chalkboard', name: '小老師黑板', cat: 'w', sp: 'maker', n: 1, how: '玩 1 次自己出題' }, { id: 'pencilSeat', name: '鉛筆長凳', cat: 'f', sp: 'maker', n: 3, how: '玩 3 次自己出題' }, { id: 'wiseTree', name: '智慧樹爺爺', cat: 'g', sp: 'maker', n: 6, how: '玩 6 次自己出題' });
   for (const t in NEWTOWNS) { const d = NEWTOWNS[t]; TOWNS[t] = d.short; addShops(ALL, d.items); d.garden.split('|').forEach((x, i) => { const [id, name] = x.split(' '); ALL.push({ id, name, cat: 'g', town: t, n: [2, 4, 7, 11, 16][i], lv: [0, 0, 1, 2, 2][i] }); }); }
   for (const x of ALL) if (x.cat === 'o') B[x.id] = g => { cyl(.62, .7, .22, GOLD, 0, .11, 0, g, 30); cyl(.56, .56, .04, W, 0, .23, 0, g, 30); const m = Dolls.model(SHOPGAMES[x.shop].host); m.scale.setScalar(.58); m.position.y = .24; m.userData.arms[1].rotation.z = 2.5; g.add(m); };
+  for (const [id, name, cat, coin] of COINFURN) ALL.push({ id, name, cat, sp: 'coin', coin, n: 1, how: `流星小舖 ${coin} 🌠` });
   const by = id => ALL.find(x => x.id === id);
   const make = id => { const g = new T.Group(); B[id](g); return g; };
   const pic = id => Dolls.thing('furn_' + id, () => make(id), by(id).cat);
