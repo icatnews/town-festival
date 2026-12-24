@@ -95,15 +95,15 @@
     return path.reverse();
   }
 
-  function make(index) {
-    const [cols, rows, braid, offN, onN, hasCp, f = {}] = TABLE[index];
-    const rand = rng(9173 + index * 7919), n = cols * rows;
+  function make(index, custom) {
+    const [cols, rows, braid, offN, onN, hasCp, f = {}] = custom ? custom.cfg : TABLE[index];
+    const rand = rng(custom ? custom.seed : 9173 + index * 7919), n = cols * rows;
     const m = maze(cols, rows, braid, rand);
     const { prev, dist } = cellPath(m, n, 0);
     const goalCell = dist.indexOf(Math.max(...dist));
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
-    const lv = { cols, rows, name: NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
+    const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
       start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night };
     let cpCell = -1;
     if (hasCp) { cpCell = onPath[f.key || f.portal ? Math.round(onPath.length * .75) : onPath.length >> 1]; lv.cp = center(cpCell); }
@@ -180,5 +180,13 @@
     return lv;
   }
 
-  g.Levels = { count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
+  // 每日挑戰：用日期當種子，每支手機同一天拿到同一題
+  const DAILY = [
+    [7,10,.10,7,2,0,{stars:3,bump:5}], [7,10,0,6,2,0,{stars:3,key:1,mud:4}], [7,10,.10,6,2,0,{stars:3,bug:3,crack:4}],
+    [7,10,0,6,2,0,{stars:3,portal:1,wind:6}], [7,10,.10,10,3,0,{stars:3,clover:1}], [7,10,0,5,2,0,{stars:3,night:1,key:1}],
+    [7,11,.10,7,3,0,{stars:3,mud:5,wind:5,bump:3}]
+  ];
+  const daily = n => make(0, { cfg: DAILY[n % DAILY.length], seed: n * 31 + 7 });
+
+  g.Levels = { daily, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,9 +3,43 @@
   const { R, WALL, HOLE, CATCH, BUMP } = Levels;
   const SENS = [['慢', .7], ['中', 1], ['快', 1.45]];
   const KEY = 'marble-v1';
-  let save = { done: {}, best: {}, stars: {}, sens: 1, sound: true, chap: 0, log: [] };
-  try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch (e) { }
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
+  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false });
+  let root = null;
+  try { root = JSON.parse(localStorage.getItem('marble-family')); } catch (e) { }
+  if (!root) {                                   // 舊紀錄搬給第一位玩家
+    let old = {}; try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
+    root = { cur: '我', data: { '我': old } };
+  }
+  for (const n in root.data) root.data[n] = Object.assign(blank(), root.data[n]);
+  let save = root.data[root.cur];
+  const store = () => {
+    try { localStorage.setItem('marble-family', JSON.stringify(root)); }
+    catch (e) { for (const n in root.data) root.data[n].ghost = {}; try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e2) { } }
+  };
+  const label = k => typeof k === 'number' ? `第 ${k + 1} 關` : `每日 ${+String(k).slice(5, 7)}/${+String(k).slice(7)}`;
+  const today = () => { const t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const starTotal = d => Object.values(d.stars).reduce((a, b) => a + b, 0);
+  const passed = d => Object.keys(d.best).filter(k => k[0] !== 'd').length;
+
+  /* ---------- 獎章與收藏 ---------- */
+  const MEDALS = [
+    ['👣', '第一步', '過 1 關', d => passed(d) >= 1],
+    ['🔟', '十關達成', '過 10 關', d => passed(d) >= 10],
+    ['🪵', '原木盒大師', '第 1–20 關全過', d => [...Array(20).keys()].every(i => d.best[i])],
+    ['🌲', '森林探險家', '第 21–40 關全過', d => [...Array(20).keys()].every(i => d.best[i + 20])],
+    ['🎯', '一次沒掉', '任一關完全沒掉洞', d => d.log.some(r => !r.skip && r.f === 0)],
+    ['🧘', '穩如泰山', '連續 5 次過關都沒掉洞', d => d.log.reduce((n, r) => n >= 5 ? n : !r.skip && r.f === 0 ? n + 1 : 0, 0) >= 5],
+    ['⭐', '摘星手', '一關拿滿 3 顆星', d => Object.values(d.stars).some(v => v >= 3)],
+    ['🌟', '星星收藏家', '累積 30 顆星', d => starTotal(d) >= 30],
+    ['🚀', '超越自己', '打破自己的紀錄', d => d.beat],
+    ['💪', '不放棄', '累積掉洞 100 次還在玩', d => d.log.reduce((a, r) => a + r.f, 0) >= 100],
+    ['📅', '今天的挑戰', '完成 1 次每日挑戰', d => Object.keys(d.best).some(k => k[0] === 'd')],
+    ['🔥', '七日挑戰者', '完成 7 天的每日挑戰', d => Object.keys(d.best).filter(k => k[0] === 'd').length >= 7]];
+  const SKINS = [['鋼珠', 0, ['#fff', '#e4e9ee', '#8d979f', '#4b545c', '#8b949a']], ['藍玻璃珠', 5, ['#fff', '#bfe8ff', '#4aa8e0', '#1d5f9e', '#8fd0f5']],
+    ['翡翠珠', 12, ['#fff', '#c6f5d8', '#3fb878', '#17704a', '#8fe0b4']], ['金珠', 24, ['#fff', '#ffefa8', '#e3b32c', '#8f6410', '#f3d36a']],
+    ['紅寶石珠', 40, ['#fff', '#ffc4d0', '#e0445f', '#8a1630', '#f59aab']]];
+  const BOXES = [['原木', 0, null], ['胡桃木', 8, ['#7a5232', '#43291a', '#c9a074']], ['櫻花', 18, ['#e59bae', '#a85a72', '#f8dfe2']], ['青瓷', 30, ['#8fc4b8', '#4d877b', '#dcefe6']]];
 
   /* ---------- 傾斜 ---------- */
   let grav = null, zero = [0, 0, -1], tiltOn = false;
@@ -81,8 +115,9 @@
   let lv = null, idx = 0, cell = 40, pad = 14, dpr = 1;
   let ball = { x: 0, y: 0, vx: 0, vy: 0 }, state = 'idle', fall = null, falls = 0, time = 0, cpHit = false, hintPath = null, showHint = false;
   // 本關狀態：撿到的星星、鑰匙、幸運草、踩裂的葉子
-  let got = new Set(), hasKey = false, shield = 0, usedClover = false, cracked = [], clock = 0, saved = 0;
+  let daily = 0, trail = [], ghost = null, got = new Set(), hasKey = false, shield = 0, usedClover = false, cracked = [], clock = 0, saved = 0;
   const forest = () => idx >= 20;
+  const theme = () => BOXES[save.box][2] || (forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
@@ -109,11 +144,11 @@
     const g = board.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const frame = g.createLinearGradient(0, 0, W, H);
-    frame.addColorStop(0, forest() ? '#6f8a45' : '#c99556'); frame.addColorStop(1, forest() ? '#3d5426' : '#8c5c2b');
+    frame.addColorStop(0, theme()[0]); frame.addColorStop(1, theme()[1]);
     g.fillStyle = frame; rr(0, 0, W, H, 16); g.fill();
     g.save(); rr(pad, pad, lv.cols * cell, lv.rows * cell, 4); g.clip();
-    g.fillStyle = forest() ? '#d9cf8f' : '#e9c58b'; g.fillRect(0, 0, W, H);
-    let seed = idx * 31 + 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = theme()[2]; g.fillRect(0, 0, W, H);
+    let seed = (daily || idx) * 31 % 2000000000 + 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 70; i++) {            // 木紋
       const x = rnd() * W; g.strokeStyle = `rgba(150,100,45,${.06 + rnd() * .14})`; g.lineWidth = .6 + rnd() * 2.5;
       g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rnd() * 24 - 12, H * .33, x + rnd() * 24 - 12, H * .66, x + rnd() * 16 - 8, H); g.stroke();
@@ -197,6 +232,13 @@
       ctx.beginPath(); hintPath.forEach((p, i) => i ? ctx.lineTo(p[0] * cell, p[1] * cell) : ctx.moveTo(p[0] * cell, p[1] * cell));
       ctx.stroke(); ctx.setLineDash([]);
     }
+    if (ghost && (state === 'play' || state === 'fall')) {
+      const f = time * 10, i = Math.floor(f), a = ghost[Math.min(i, ghost.length - 1)], b = ghost[Math.min(i + 1, ghost.length - 1)];
+      const jump = Math.hypot(b[0] - a[0], b[1] - a[1]) > 100, t = jump ? 0 : f - i;
+      const gx2 = (a[0] + (b[0] - a[0]) * t) / 100 * cell, gy2 = (a[1] + (b[1] - a[1]) * t) / 100 * cell;
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.strokeStyle = 'rgba(60,110,170,.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(gx2, gy2, R * cell, 0, 7); ctx.fill(); ctx.stroke();
+    }
     let { x, y } = ball, r = R * cell;
     if (fall) {
       const k = Math.min(1, (now - fall.t) / 450);
@@ -206,7 +248,7 @@
     const px = x * cell, py = y * cell;
     ctx.fillStyle = 'rgba(60,35,10,.35)'; ctx.beginPath(); ctx.ellipse(px + r * .35, py + r * .45, r, r * .92, 0, 0, 7); ctx.fill();
     const gr = ctx.createRadialGradient(px - r * .38, py - r * .42, r * .05, px, py, r);
-    gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#e4e9ee'); gr.addColorStop(.6, '#8d979f'); gr.addColorStop(.85, '#4b545c'); gr.addColorStop(1, '#8b949a');
+    SKINS[save.skin][2].forEach((c, i) => gr.addColorStop([0, .25, .6, .85, 1][i], c));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
     if (shield) { ctx.strokeStyle = '#3fae4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, r + 4, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = 1;
@@ -294,13 +336,14 @@
     hintPath = route();
   }
 
+  function sample() { while (trail.length <= time * 10 && trail.length < 1800) trail.push([Math.round(ball.x * 100), Math.round(ball.y * 100)]); }
   let last = 0;
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     if (!lv) return;
     if (state === 'play') {
-      time += dt;
+      time += dt; sample();
       for (let i = 0; i < 8 && state === 'play'; i++) { physics(dt / 8); check(now); }
       if (state === 'play') roll(Math.hypot(ball.vx, ball.vy));
     } else if (state === 'fall' && now - fall.t > 700) respawn();
@@ -331,6 +374,9 @@
     state = 'idle'; lv = null; roll(0);
     $('play').classList.remove('on'); $('menu').classList.add('on');
     const g = $('grid'); g.innerHTML = '';
+    $('who').textContent = `👤 ${root.cur}　▾`;
+    const d = 'd' + today();
+    $('daily').textContent = `📅 每日挑戰　${save.best[d] ? '今天 ' + Math.round(save.best[d]) + ' 秒 ✓' : '今天的新迷宮'}`;
     for (let i = save.chap * 20; i < save.chap * 20 + 20; i++) {
       const b = document.createElement('button'); b.disabled = !open(i);
       const mark = save.best[i] ? (save.stars[i] ? '★'.repeat(save.stars[i]) : '✓ ' + Math.round(save.best[i]) + '秒') : save.done[i] ? '已跳過' : '';
@@ -343,26 +389,29 @@
     $('snd').textContent = '聲音：' + (save.sound ? '開' : '關');
   }
   async function start(i) {
-    if ((i / 20 | 0) !== save.chap) { save.chap = i / 20 | 0; store(); }
+    daily = typeof i === 'string' ? +i.slice(1) : 0;
+    if (!daily && (i / 20 | 0) !== save.chap) { save.chap = i / 20 | 0; store(); }
     initSound(); await askTilt(); awake();
-    idx = i; lv = Levels.make(i); falls = 0; time = 0; cpHit = false; showHint = false;
+    idx = i; lv = daily ? Levels.daily(daily) : Levels.make(i); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
     $('menu').classList.remove('on'); $('play').classList.add('on');
-    $('title').textContent = `${i + 1}. ${lv.name}`;
-    got = new Set(); hasKey = false; shield = 0; usedClover = false;
+    $('title').textContent = daily ? label(i) + ' 挑戰' : `${i + 1}. ${lv.name}`;
+    got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
     respawn(); footer(); state = 'ready'; layout(); ready();
   }
   function ready() {
     state = 'ready'; roll(0);
     const news = { 20: '撿星星！每關有 3 顆，撿不撿都能過關。', 22: '🍄 蘑菇會把鋼珠彈開。', 24: '先拿 🔑，柵欄才會打開。', 26: '爛泥巴會讓鋼珠變慢。', 27: '落葉風會把鋼珠往箭頭方向推。',
       28: '滾進紫色樹洞，會從藍色樹洞出來。', 30: '🍀 撿到幸運草，掉洞時會彈回來一次。', 32: '🐞 甲蟲爬來爬去，等牠讓路再過。', 34: '天黑了，只看得到鋼珠附近。', 36: '🍂 枯葉只能滾過一次，第二次就是洞。' };
-    const tip = news[idx] ? news[idx] : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
+    const tip = (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
-    popup(`第 ${idx + 1} 關`, `${tip}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); state = 'play'; }, 250)]]);
+    popup(daily ? '每日挑戰' : `第 ${idx + 1} 關`, `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]]);
   }
   function win() {
-    state = 'win'; roll(0);
+    state = 'win'; roll(0); sample();
+    const had = MEDALS.map(m => m[3](save));
     const oldBest = save.best[idx], first = !oldBest || time < oldBest;
-    if (first) save.best[idx] = Math.max(1, time);
+    if (first) { if (oldBest) save.beat = true; save.best[idx] = Math.max(1, time); }
+    if (first || !save.ghost[idx]) save.ghost[idx] = trail.slice();
     save.done[idx] = true; save.stars[idx] = Math.max(save.stars[idx] || 0, got.size);
     const prev = save.log.filter(r => r.i === idx && !r.skip);
     const fewest = prev.length ? Math.min(...prev.map(r => r.f)) : null;
@@ -372,9 +421,12 @@
     if (fewest !== null && falls < fewest) note += '<br>👏 掉洞次數是歷來最少';
     record({ s: Math.max(1, Math.round(time)), f: falls, st: got.size });
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
-    const more = idx < Levels.count - 1;
-    popup(idx === 19 ? '第 1 章完成！' : more ? '過關！' : '第 2 章完成！', `用了 ${Math.round(time)} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note,
-      more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]]);
+    const more = !daily && idx < Levels.count - 1;
+    const earned = MEDALS.filter((m, k) => !had[k] && m[3](save)).map(m => `<br>${m[0]} 得到獎章「${m[1]}」`).join('');
+    const secs = Math.max(1, Math.round(time));
+    const text = `用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
+    if (daily) popup('今日挑戰完成！', text, [['分享成績', () => share(`滾珠小木盒 ${label(idx)} 挑戰：${root.cur} 用了 ${secs} 秒，掉洞 ${falls} 次，星星 ${got.size}/3！換你了：`)], ['回選關', menu, true]]);
+    else popup(idx === 19 ? '第 1 章完成！' : more ? '過關！' : '第 2 章完成！', text, more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]]);
   }
 
   /* ---------- 紀錄本 ---------- */
@@ -385,23 +437,63 @@
   function records() {
     $('menu').classList.remove('on'); $('rec').classList.add('on');
     const wins = save.log.filter(r => !r.skip), levels = [];
-    for (let i = 0; i < Levels.count; i++) if (save.best[i] || save.log.some(r => r.i === i)) levels.push(i);
+    for (const i of [...new Set(Object.keys(save.best).map(k => k[0] === 'd' ? k : +k).concat(save.log.map(r => r.i)))].sort((a, b) => (typeof a === 'string') - (typeof b === 'string') || (a > b ? 1 : -1))) levels.push(i);
     const sum = k => save.log.reduce((a, r) => a + r[k], 0);
-    $('sum').innerHTML = [['過了幾關', `${Object.keys(save.best).length} / ${Levels.count}`], ['星星', Object.values(save.stars).reduce((a, b) => a + b, 0)],
+    $('sum').innerHTML = [['過了幾關', `${passed(save)} / ${Levels.count}`], ['星星', Object.values(save.stars).reduce((a, b) => a + b, 0)],
       ['掉洞總數', sum('f')], ['遊戲時間', clock2(sum('s'))]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
     document.querySelectorAll('#rtabs button').forEach((b, k) => b.className = 'pill' + (k === tab ? ' on' : ''));
-    const rows = tab === 0
-      ? save.log.slice().reverse().map(r => `<li><span><b>第 ${r.i + 1} 關</b><small>${when(r.d)}</small></span><span>${r.skip ? '跳過' : clock2(r.s)}<small>掉洞 ${r.f} 次${r.i >= 20 ? '　⭐' + r.st : ''}</small></span></li>`)
+    const rows = tab === 2 ? family() : tab === 3 ? MEDALS.map(m => `<li class="${m[3](save) ? '' : 'no'}"><span><b>${m[0]} ${m[1]}</b><small>${m[2]}</small></span><span>${m[3](save) ? '已獲得' : '未獲得'}</span></li>`) : tab === 0
+      ? save.log.slice().reverse().map(r => `<li><span><b>${label(r.i)}</b><small>${when(r.d)}</small></span><span>${r.skip ? '跳過' : clock2(r.s)}<small>掉洞 ${r.f} 次${r.i >= 20 || typeof r.i === 'string' ? '　⭐' + r.st : ''}</small></span></li>`)
       : levels.map(i => {
         const w = wins.filter(r => r.i === i);
-        return `<li><span><b>第 ${i + 1} 關</b><small>${Levels.names[i]}</small></span><span>${save.best[i] ? '最快 ' + clock2(Math.max(1, Math.round(save.best[i]))) : '還沒過'}<small>${w.length ? `過關 ${w.length} 次　最少掉 ${Math.min(...w.map(r => r.f))} 次` : ''}</small></span></li>`;
+        return `<li><span><b>${label(i)}</b><small>${Levels.names[i] || '每日挑戰'}</small></span><span>${save.best[i] ? '最快 ' + clock2(Math.max(1, Math.round(save.best[i]))) : '還沒過'}<small>${w.length ? `過關 ${w.length} 次　最少掉 ${Math.min(...w.map(r => r.f))} 次` : ''}</small></span></li>`;
       });
     $('reclist').innerHTML = rows.join('') || '<li><span>還沒有紀錄，去過一關吧！</span></li>';
     $('reclist').scrollTop = 0;
   }
+  function family() {
+    const names = Object.keys(root.data);
+    const rank = names.map(n => { const d = root.data[n], w = d.log.filter(r => !r.skip); return { n, p: passed(d), s: starTotal(d), f: w.length ? (w.reduce((a, r) => a + r.f, 0) / w.length).toFixed(1) : '—' }; })
+      .sort((a, b) => b.p - a.p || b.s - a.s);
+    const rows = rank.map((r, k) => `<li><span><b>${['🥇', '🥈', '🥉'][k] || k + 1} ${esc(r.n)}</b><small>過 ${r.p} 關</small></span><span>⭐ ${r.s}<small>平均掉洞 ${r.f} 次</small></span></li>`);
+    const keys = [...new Set(names.flatMap(n => Object.keys(root.data[n].best)))].sort((a, b) => (b[0] === 'd') - (a[0] === 'd') || a.localeCompare(b, undefined, { numeric: true }));
+    for (const k of keys) {
+      const top = names.filter(n => root.data[n].best[k]).sort((a, b) => root.data[a].best[k] - root.data[b].best[k]);
+      rows.push(`<li><span><b>${label(k[0] === 'd' ? k : +k)}</b><small>最快的人</small></span><span>👑 ${esc(top[0])}<small>${Math.max(1, Math.round(root.data[top[0]].best[k]))} 秒</small></span></li>`);
+    }
+    return rows;
+  }
   $('book').onclick = records;
   $('rback').onclick = () => { $('rec').classList.remove('on'); menu(); };
   document.querySelectorAll('#rtabs button').forEach((b, k) => b.onclick = () => { tab = k; records(); });
+
+  async function share(text) {
+    const url = 'https://icatnews.github.io/town-festival/marble/';
+    try {
+      if (navigator.share) await navigator.share({ text: text + ' ' + url });
+      else { await navigator.clipboard.writeText(text + ' ' + url); popup('已複製', '貼到 LINE 就可以傳給家人。', [['好', menu]]); return; }
+    } catch (e) { }
+    menu();
+  }
+  function choosePlayer() {
+    popup('現在是誰在玩？', '每個人的紀錄分開記。', Object.keys(root.data).map(n => [n, () => { root.cur = n; save = root.data[n]; store(); menu(); }, n !== root.cur]).concat([['＋ 新玩家', addPlayer, true]]));
+  }
+  function addPlayer() {
+    popup('新玩家', '<input id="nm" maxlength="8" placeholder="輸入名字">', [['加入', () => {
+      const n = $('nm').value.trim(); if (!n) return menu();
+      if (!Object.prototype.hasOwnProperty.call(root.data, n)) root.data[n] = blank();
+      root.cur = n; save = root.data[n]; store(); menu();
+    }], ['取消', menu, true]]);
+  }
+  function collection() {
+    const have = starTotal(save);
+    const list = (title, items, key) => `<h3>${title}</h3><div class="row">${items.map((it, k) => `<button data-k="${key}" data-v="${k}" class="pick${save[key] === k ? ' sel' : ''}" ${have < it[1] ? 'disabled' : ''}>${it[0]}${have < it[1] ? `<small>⭐${it[1]}</small>` : ''}</button>`).join('')}</div>`;
+    popup('我的收藏', `你有 ⭐ ${have}，星星越多解鎖越多。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['完成', menu]]);
+    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; store(); collection(); };
+  }
+  $('who').onclick = choosePlayer;
+  $('bag').onclick = collection;
+  $('daily').onclick = () => start('d' + today());
 
   let lock = null;
   async function awake() { try { if (navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch (e) { } }
@@ -418,9 +510,9 @@
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = null; dragVec = [0, 0]; });
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
-  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#card')) e.preventDefault(); }, { passive: false });
 
-  window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { physics(1 / 120); check(performance.now()); } } };
+  window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); physics(1 / 120); check(performance.now()); } } };
   menu();
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

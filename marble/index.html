@@ -38,7 +38,16 @@ button:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 3px 0 #0003}
 #opts{margin-top:auto}
 #bar,#foot{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
 #title{font-size:17px;font-weight:700;text-align:center;flex:1}
-#menu,#play,#pop{touch-action:none}
+#play{touch-action:none}
+#menu{overflow-y:auto;touch-action:pan-y}#menu>*{flex:none}
+#menu h1{margin:4px 0 8px;font-size:30px}#tabs{margin:10px 0}#grid{gap:9px}#grid button{aspect-ratio:1.2}
+#daily{width:100%;max-width:380px;margin:12px 0}
+#opts .pill{padding:9px 11px;font-size:14px}#rtabs{gap:6px}#rtabs .pill{padding:8px 9px;font-size:14px}
+#reclist li.no{opacity:.45}
+#card{max-height:100%;overflow-y:auto}#card h3{font-size:15px;margin:12px 0 6px}
+#card .pick{padding:8px 10px;font-size:14px;background:#fff8;color:#5a3a17;box-shadow:0 2px 0 #8a6231}
+#card .pick.sel{outline:3px solid #4f9588}#card .pick small{display:block;font-size:11px}
+#nm{font:inherit;font-size:18px;padding:10px;border-radius:10px;border:2px solid #c99556;width:100%;text-align:center;-webkit-user-select:text;user-select:text}
 #wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{display:block}
 #info{font-size:14px;opacity:.9}
@@ -56,10 +65,13 @@ canvas{display:block}
 <body>
 <div class="screen on" id="menu">
   <h1>滾珠小木盒</h1>
+  <button class="pill" id="who"></button>
   <div class="row" id="tabs"><button class="pill">1・原木盒</button><button class="pill">2・森林</button></div>
   <div id="grid"></div>
+  <button class="pill" id="daily"></button>
   <div class="row" id="opts">
     <button class="pill" id="book">📒 紀錄</button>
+    <button class="pill" id="bag">🎨 收藏</button>
     <button class="pill" id="sens"></button>
     <button class="pill" id="snd"></button>
   </div>
@@ -72,7 +84,7 @@ canvas{display:block}
 <div class="screen" id="rec">
   <div class="row" style="width:100%;justify-content:flex-start"><button class="pill" id="rback">‹ 回選關</button></div>
   <div id="sum"></div>
-  <div class="row" id="rtabs"><button class="pill">每次過關</button><button class="pill">各關最佳</button></div>
+  <div class="row" id="rtabs"><button class="pill">每次過關</button><button class="pill">各關最佳</button><button class="pill">家人排行</button><button class="pill">獎章</button></div>
   <ul id="reclist"></ul>
 </div>
 <div id="pop"><div id="card"></div></div>
