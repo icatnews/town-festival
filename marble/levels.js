@@ -42,7 +42,19 @@
     [8,11,.08,11,4,0,{stars:3,whirl:8,wind:10,limit:1}], [8,12,0,11,4,0,{stars:3,key:1,tide:6,crack:5}],
     [8,12,.08,13,6,0,{stars:3,hidden:6,whirl:5,bubble:1,clover:1}], [8,12,0,10,4,1,{stars:3,portal:1,jelly:4,tide:4,wind:8,limit:1}],
     [8,12,.06,15,7,1,{stars:3,whirl:6,bug:4,bubble:1,clover:1}],
-    [8,12,0,12,5,1,{stars:3,key:1,whirl:5,tide:5,jelly:3,bug:3,wind:8,bubble:1,clover:1,limit:1}]
+    [8,12,0,12,5,1,{stars:3,key:1,whirl:5,tide:5,jelly:3,bug:3,wind:8,bubble:1,clover:1,limit:1}],
+    // 第 5 章・星空
+    [6,9,.10,5,2,0,{stars:3,need:1}],                [7,10,.10,6,3,0,{stars:3,need:1,boost:6}],
+    [7,10,.10,6,3,0,{stars:3,anti:4}],               [7,10,.10,7,3,0,{stars:3,anti:5,boost:5}],
+    [7,10,.10,7,3,0,{stars:3,drift:4}],              [7,11,.10,8,3,0,{stars:3,drift:4,need:1}],
+    [7,11,.10,8,3,0,{stars:3,whirl:6}],              [7,11,.08,8,3,0,{stars:3,tide:5,boost:6}],
+    [8,11,.10,9,4,0,{stars:3,hidden:6,anti:4}],      [8,11,0,11,4,1,{stars:3,key:1,whirl:4,drift:1,tide:3}],
+    [8,11,.10,9,4,0,{stars:3,night:1,need:1}],       [8,11,0,9,3,0,{stars:3,portal:1,anti:5,boost:6}],
+    [8,11,.08,11,4,0,{stars:3,crack:6,drift:4,bubble:1}], [8,11,.10,10,4,0,{stars:3,need:1,limit:1,boost:8}],
+    [8,12,.08,11,5,0,{stars:3,whirl:6,anti:5,clover:1}], [8,12,0,11,4,0,{stars:3,key:1,tide:6,jelly:3,bug:3}],
+    [8,12,.08,12,6,0,{stars:3,need:1,hidden:6,drift:4,bubble:1}], [8,12,0,10,4,1,{stars:3,portal:1,anti:5,whirl:4,limit:1,boost:6}],
+    [8,12,.06,14,7,1,{stars:3,need:1,drift:4,whirl:4,tide:3,bubble:1,clover:1}],
+    [8,12,0,12,5,1,{stars:3,key:1,need:1,whirl:4,drift:3,tide:3,anti:4,boost:5,hidden:5,bug:2,jelly:2,crack:4,bubble:1,clover:1}]
   ];
   const NAMES = ['第一次傾斜','小心腳下','轉角','四個洞','走窄路','岔路口','繞遠一點','貼著牆走','慢慢來','小考驗',
     '開闊盤面','長廊','左右為難','穩住','深呼吸','步步為營','迷魂陣','大木盒','最後一段','原木大師',
@@ -51,7 +63,9 @@
     '初雪','溜冰場','看不見的洞','霧裡探路','漂流冰洞','左閃右躲','融冰倒數','趕在融化前','暴風雪','雪人守衛',
     '大冰原','冰下傳送','裂冰甲蟲','極夜','冰河急流','寒風鑰匙','步步驚心','冰封樹洞','暴雪之巔','冰雪之王',
     '下水囉','順流逆流','小漩渦','漩渦群島','潮汐閘門','等退潮','水母來了','水母漂漂','泡泡護身','深海守衛',
-    '螃蟹橫行','漩渦隧道','潮間帶','深海夜光','急流漩渦','沉船寶藏','暗礁','海底迷城','怒海','海洋之王'];
+    '螃蟹橫行','漩渦隧道','潮間帶','深海夜光','急流漩渦','沉船寶藏','暗礁','海底迷城','怒海','海洋之王',
+    '點亮星座','流星跑道','反重力','天旋地轉','流星雨','追星','黑洞','星門','暗物質','太空站',
+    '銀河夜航','蟲洞','碎裂小行星','超光速','引力漩渦','外星訪客','獵戶座','時空亂流','宇宙盡頭','星空大師'];
 
   function rng(seed) {
     let a = seed >>> 0;
@@ -132,7 +146,7 @@
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
     const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
-      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
+      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
     let cpCell = -1;
     if (hasCp) { cpCell = onPath[f.key || f.portal ? Math.round(onPath.length * .75) : onPath.length >> 1]; lv.cp = center(cpCell); }
     const used = new Set([0, goalCell, onPath[1]]);
@@ -227,6 +241,11 @@
       const o = m.open[c], across = o[0] && o[2] && !o[1] && !o[3] ? [1, 0] : o[1] && o[3] && !o[0] && !o[2] ? [0, 1] : null;
       if (!across) return false;
       const [x, y] = center(c); lv.jelly.push({ x, y, dx: across[0], dy: across[1], phase: rand() * 6.28 }); used.add(c); return true;
+    });
+    if (f.anti) scatter(f.anti, c => { lv.anti.push([c % cols, c / cols | 0]); used.add(c); return true; });
+    if (f.boost) scatter(f.boost, c => {
+      const d = [0,1,2,3].filter(d => m.open[c][d]); if (!d.length) return false;
+      lv.boost.push([c % cols, c / cols | 0, ...DIRS[d[rand() * d.length | 0]]]); used.add(c); return true;
     });
     // 甲蟲：在走道裡左右來回爬
     scatter(f.bug || 0, c => {
