@@ -274,5 +274,21 @@
     return lv;
   };
 
-  g.Levels = { daily, mode, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
+  // 無限模式：關卡號碼就是亂數種子，越後面越大、機關越多
+  function endless(n) {
+    const rand = rng(n * 104729 + 50021), up = (base, every, max) => Math.min(max, base + (n / every | 0));
+    const pool = [['bump',4],['mud',5],['wind',7],['ice',14],['crack',4],['hidden',5],['drift',2],['whirl',4],['tide',4],['jelly',2],['bug',3],['anti',4],['boost',5],
+      ['key',1],['portal',1],['night',1],['limit',1],['bubble',1],['need',1]];
+    const f = { stars: 3 };
+    for (let want = up(1, 8, 4); want > 0;) {
+      const [name, count] = pool.splice(rand() * pool.length | 0, 1)[0];
+      if ((name === 'portal' && (f.key || f.need)) || ((name === 'key' || name === 'need') && f.portal)) continue;
+      f[name] = count; want--;
+    }
+    if (rand() < .3) f.clover = 1;
+    const cfg = [up(5, 4, 8), up(8, 4, 12), f.key || f.portal ? 0 : .1, up(3, 3, 11), up(1, 6, 5), n > 7 && n % 5 === 4 ? 1 : 0, f];
+    return make(0, { cfg, seed: n * 7907 + 331 });
+  }
+
+  g.Levels = { endless, daily, mode, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
 })(typeof window !== 'undefined' ? window : globalThis);

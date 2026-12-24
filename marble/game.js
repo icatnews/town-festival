@@ -16,9 +16,10 @@
     try { localStorage.setItem('marble-family', JSON.stringify(root)); }
     catch (e) { for (const n in root.data) root.data[n].ghost = {}; try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e2) { } }
   };
-  const label = k => typeof k === 'number' && k >= 1000 ? `${k < 2000 ? '雙珠' : '記憶'} ${k % 1000 + 1}` : typeof k === 'number' ? `第 ${k + 1} 關` : `每日 ${+String(k).slice(5, 7)}/${+String(k).slice(7)}`;
+  const label = k => typeof k === 'number' && k >= 3000 ? `無限 ${k - 2999}` : typeof k === 'number' && k >= 1000 ? `${k < 2000 ? '雙珠' : '記憶'} ${k % 1000 + 1}` : typeof k === 'number' ? `第 ${k + 1} 關` : `每日 ${+String(k).slice(5, 7)}/${+String(k).slice(7)}`;
   const today = () => { const t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nextEndless = d => Math.max(2999, ...Object.keys(d.best).map(Number).filter(k => k >= 3000)) + 1;
   const starTotal = d => Object.values(d.stars).reduce((a, b) => a + b, 0);
   const passed = d => Object.keys(d.best).filter(k => k[0] !== 'd' && k < 1000).length;
   const modeDone = (d, base) => [...Array(10).keys()].every(i => d.best[base + i]);
@@ -123,7 +124,9 @@
   let ball = { x: 0, y: 0, vx: 0, vy: 0 }, state = 'idle', fall = null, falls = 0, time = 0, cpHit = false, hintPath = null, showHint = false;
   // 本關狀態：撿到的星星、鑰匙、幸運草、踩裂的葉子
   let daily = 0, balls = null, locked = [false, false], seen = new Set(), trail = [], ghost = null, got = new Set(), hasKey = false, shield = 0, usedClover = false, cracked = [], clock = 0, saved = 0;
-  const forest = () => idx >= 20 && idx < 40, snowy = () => idx >= 40 && idx < 60, ocean = () => idx >= 60 && idx < 80, space = () => idx >= 80 && idx < 1000;
+  // 畫面主題：章節決定；無限模式每 5 關換一種
+  const th = () => idx >= 3000 ? ((idx - 3000) / 5 | 0) % 5 : idx < 100 ? idx / 20 | 0 : 0;
+  const forest = () => th() === 1, snowy = () => th() === 2, ocean = () => th() === 3, space = () => th() === 4;
   const locked_ = () => lv.need && got.size < lv.stars.length;
   let dizzy = 0, float_ = 0, usedBubble = false;
   const shutTide = t => Math.sin(clock * 1.25 + t.phase) > .15;
@@ -476,6 +479,7 @@
     const g = $('grid'); g.innerHTML = '';
     $('who').textContent = `👤 ${root.cur}　▾`;
     const d = 'd' + today();
+    $('endless').textContent = `♾️ 無限模式　第 ${nextEndless(save) - 2999} 關`;
     $('daily').textContent = `📅 每日挑戰　${save.best[d] ? '今天 ' + Math.round(save.best[d]) + ' 秒 ✓' : '今天的新迷宮'}`;
     for (let i = save.chap * 20; i < save.chap * 20 + 20; i++) {
       const b = document.createElement('button'); b.disabled = !open(i);
@@ -492,7 +496,7 @@
     daily = typeof i === 'string' ? +i.slice(1) : 0;
     if (!daily && i < 1000 && (i / 20 | 0) !== save.chap) { save.chap = i / 20 | 0; store(); }
     initSound(); await askTilt(); awake();
-    idx = i; lv = daily ? Levels.daily(daily) : i >= 1000 ? Levels.mode(i) : Levels.make(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
+    idx = i; lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : Levels.make(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
     $('menu').classList.remove('on'); $('play').classList.add('on');
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
@@ -506,7 +510,7 @@
       60: '藍色箭頭是洋流，會推著你走。', 62: '漩渦會把鋼珠吸過去，反方向用力傾斜！', 64: '潮汐閘門會開開關關，看準時機。',
       66: '🪼 碰到水母會暈，方向顛倒 2 秒！', 68: '🫧 吃到泡泡，5 秒內可以飄過洞。',
       80: '星座鎖：3 顆星全部拿到，終點才會打開。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
-    const modeTip = idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
+    const modeTip = idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
     popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]]);
@@ -516,7 +520,7 @@
     const had = MEDALS.map(m => m[3](save));
     const oldBest = save.best[idx], first = !oldBest || time < oldBest;
     if (first) { if (oldBest) save.beat = true; save.best[idx] = Math.max(1, time); }
-    if (first || !save.ghost[idx]) save.ghost[idx] = trail.slice();
+    if (first || !save.ghost[idx]) { if (!(idx >= 3000)) save.ghost[idx] = trail.slice(); }
     save.done[idx] = true; save.stars[idx] = Math.max(save.stars[idx] || 0, got.size);
     const prev = save.log.filter(r => r.i === idx && !r.skip);
     const fewest = prev.length ? Math.min(...prev.map(r => r.f)) : null;
@@ -526,7 +530,7 @@
     if (fewest !== null && falls < fewest) note += '<br>👏 掉洞次數是歷來最少';
     record({ s: Math.max(1, Math.round(time)), f: falls, st: got.size });
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
-    const more = !daily && (idx >= 1000 ? idx % 1000 < 9 : idx < Levels.count - 1);
+    const more = !daily && (idx >= 3000 ? true : idx >= 1000 ? idx % 1000 < 9 : idx < Levels.count - 1);
     const earned = MEDALS.filter((m, k) => !had[k] && m[3](save)).map(m => `<br>${m[0]} 得到獎章「${m[1]}」`).join('');
     const secs = Math.max(1, Math.round(time));
     const text = `用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
@@ -548,7 +552,7 @@
       ['掉洞總數', sum('f')], ['遊戲時間', clock2(sum('s'))]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
     document.querySelectorAll('#rtabs button').forEach((b, k) => b.className = 'pill' + (k === tab ? ' on' : ''));
     const rows = tab === 2 ? family() : tab === 3 ? MEDALS.map(m => `<li class="${m[3](save) ? '' : 'no'}"><span><b>${m[0]} ${m[1]}</b><small>${m[2]}</small></span><span>${m[3](save) ? '已獲得' : '未獲得'}</span></li>`) : tab === 0
-      ? save.log.slice().reverse().map(r => `<li><span><b>${label(r.i)}</b><small>${when(r.d)}</small></span><span>${r.skip ? '跳過' : clock2(r.s)}<small>掉洞 ${r.f} 次${(r.i >= 20 && r.i < 1000) || typeof r.i === 'string' ? '　⭐' + r.st : ''}</small></span></li>`)
+      ? save.log.slice().reverse().map(r => `<li><span><b>${label(r.i)}</b><small>${when(r.d)}</small></span><span>${r.skip ? '跳過' : clock2(r.s)}<small>掉洞 ${r.f} 次${(r.i >= 20 && r.i < 1000) || r.i >= 3000 || typeof r.i === 'string' ? '　⭐' + r.st : ''}</small></span></li>`)
       : levels.map(i => {
         const w = wins.filter(r => r.i === i);
         return `<li><span><b>${label(i)}</b><small>${typeof i === 'string' ? '每日挑戰' : Levels.names[i] || '特別模式'}</small></span><span>${save.best[i] ? '最快 ' + clock2(Math.max(1, Math.round(save.best[i]))) : '還沒過'}<small>${w.length ? `過關 ${w.length} 次　最少掉 ${Math.min(...w.map(r => r.f))} 次` : ''}</small></span></li>`;
@@ -560,8 +564,8 @@
     const names = Object.keys(root.data);
     const rank = names.map(n => { const d = root.data[n], w = d.log.filter(r => !r.skip); return { n, p: passed(d), s: starTotal(d), f: w.length ? (w.reduce((a, r) => a + r.f, 0) / w.length).toFixed(1) : '—' }; })
       .sort((a, b) => b.p - a.p || b.s - a.s);
-    const rows = rank.map((r, k) => `<li><span><b>${['🥇', '🥈', '🥉'][k] || k + 1} ${esc(r.n)}</b><small>過 ${r.p} 關</small></span><span>⭐ ${r.s}<small>平均掉洞 ${r.f} 次</small></span></li>`);
-    const keys = [...new Set(names.flatMap(n => Object.keys(root.data[n].best)))].sort((a, b) => (b[0] === 'd') - (a[0] === 'd') || a.localeCompare(b, undefined, { numeric: true }));
+    const rows = rank.map((r, k) => `<li><span><b>${['🥇', '🥈', '🥉'][k] || k + 1} ${esc(r.n)}</b><small>過 ${r.p} 關　♾️ ${nextEndless(root.data[r.n]) - 3000}</small></span><span>⭐ ${r.s}<small>平均掉洞 ${r.f} 次</small></span></li>`);
+    const keys = [...new Set(names.flatMap(n => Object.keys(root.data[n].best).filter(k => !(k >= 3000))))].sort((a, b) => (b[0] === 'd') - (a[0] === 'd') || a.localeCompare(b, undefined, { numeric: true }));
     for (const k of keys) {
       const top = names.filter(n => root.data[n].best[k]).sort((a, b) => root.data[a].best[k] - root.data[b].best[k]);
       rows.push(`<li><span><b>${label(k[0] === 'd' ? k : +k)}</b><small>最快的人</small></span><span>👑 ${esc(top[0])}<small>${Math.max(1, Math.round(root.data[top[0]].best[k]))} 秒</small></span></li>`);
@@ -602,6 +606,7 @@
   }
   $('twin').onclick = () => pickMode(1000, '雙珠模式', '一次控制兩顆珠子，都要到家。');
   $('memo').onclick = () => pickMode(2000, '記憶迷宮', '先看清楚洞在哪，然後憑記憶走。');
+  $('endless').onclick = () => start(nextEndless(save));
   $('who').onclick = choosePlayer;
   $('bag').onclick = collection;
   $('daily').onclick = () => start('d' + today());

@@ -41,7 +41,7 @@ button:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 3px 0 #0003}
 #play{touch-action:none}
 #menu{overflow-y:auto;touch-action:pan-y}#menu>*{flex:none}
 #menu h1{margin:4px 0 8px;font-size:30px}#tabs{margin:10px 0;gap:6px}#tabs .pill{padding:9px 6px;font-size:13px}#grid{gap:9px}#grid button{aspect-ratio:1.2}
-#daily{width:100%;max-width:380px;margin:10px 0}
+#daily,#endless{width:100%;max-width:380px;margin:0 0 10px;flex:none}#daily{margin-top:10px}
 .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}#card .modes button{padding:8px 0;background:#fff8;color:#5a3a17;box-shadow:0 2px 0 #8a6231;min-height:52px}
 .modes small{display:block;font-size:11px;height:13px}
 #opts .pill{padding:9px 11px;font-size:14px}#rtabs{gap:6px}#rtabs .pill{padding:8px 9px;font-size:14px}
@@ -71,6 +71,7 @@ canvas{display:block}
   <div class="row" id="tabs"><button class="pill">1・原木盒</button><button class="pill">2・森林</button><button class="pill">3・冰雪</button><button class="pill">4・海洋</button><button class="pill">5・星空</button></div>
   <div id="grid"></div>
   <button class="pill" id="daily"></button>
+  <button class="pill" id="endless"></button>
   <div class="row"><button class="pill" id="twin">⚪🟠 雙珠模式</button><button class="pill" id="memo">🧠 記憶迷宮</button></div>
   <div class="row" id="opts">
     <button class="pill" id="book">📒 紀錄</button>
