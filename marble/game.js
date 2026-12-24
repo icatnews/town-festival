@@ -34,6 +34,7 @@
   const ORB = { soccer: '⚽', earth: '🌍', fire: '🔥', crystal: '🔮' };
   let tail = [], boss = null, foe = null, shots = [];
   function dressBall(px, py, r) {
+    if (Looks.orb(ctx, save.orb, px, py, r, ball ? (ball.x + ball.y) / R * .5 : 0)) return;
     if (save.orb === 'rainbow') {
       const g2 = ctx.createLinearGradient(px - r, py - r, px + r, py + r);
       ['#ff5f6d', '#ffc371', '#f9f871', '#5ee7a0', '#4facfe', '#b06ab3'].forEach((c, i) => g2.addColorStop(i / 5, c));
@@ -55,17 +56,34 @@
     });
     ctx.globalAlpha = 1;
   }
-  function shop() {
+  let shopTab = 'orb', shopCat = '寶石';
+  const CATS = ['寶石', '球類', '星球', '點心', '動物', '特別'];
+  const goods = () => [...SHOP, ...Looks.ORBS.map(o => ['orb', o[0], o[2], o[3]]), ...Looks.BOARDS.map(b => ['board', b[0], b[1], b[2]])];
+  function shop(keep) {
+    const top = keep === true ? $('card').scrollTop : 0;
     const item = ([kind, id, name, price]) => {
-      const has = save.owned.includes(id), on = save[kind] === id;
-      return `<button data-id="${id}" class="pick${on ? ' sel' : ''}" ${!has && (!price || save.coins < price) ? 'disabled' : ''}>${name}${has ? '' : `<small>${price ? '🪙' + price : id === 'crystal' ? '連玩 7 天' : '寶藏關獎勵'}</small>`}</button>`;
+      const has = save.owned.includes(id), on = save[kind] === id, art = kind !== 'tail' && !ORB[id] && id !== 'rainbow';
+      return `<button data-id="${id}" class="pick${on ? ' sel' : ''}" ${!has && (!price || save.coins < price) ? 'disabled' : ''}>${art ? `<canvas width="88" height="88" data-kind="${kind}" data-art="${id}"></canvas>` : ''}<b>${name}</b><small>${on ? '使用中' : has ? '已擁有' : price ? '🪙' + price : id === 'crystal' ? '連玩 7 天' : '寶藏關獎勵'}</small></button>`;
     };
-    popup('金幣商店', `你有 🪙 ${save.coins}。點一下購買或換上，再點一下脫掉。<h3>鋼珠造型</h3><div class="row">${SHOP.filter(x => x[0] === 'orb').map(item).join('')}</div><h3>拖尾</h3><div class="row">${SHOP.filter(x => x[0] === 'tail').map(item).join('')}</div>`,
+    const mine = goods().filter(x => x[0] !== 'tail' && save.owned.includes(x[1])).length, all = goods().filter(x => x[0] !== 'tail').length;
+    let body = '';
+    if (shopTab === 'orb') {
+      const list = Looks.ORBS.filter(o => o[1] === shopCat).map(o => ['orb', o[0], o[2], o[3]]).concat(shopCat === '特別' ? SHOP.filter(x => x[0] === 'orb') : []);
+      body = `<div class="row cats">${CATS.map(c => `<button data-cat="${c}" class="pick${c === shopCat ? ' sel' : ''}">${c}</button>`).join('')}</div><div class="goods">${list.map(item).join('')}</div>`;
+    } else if (shopTab === 'board') body = `<div class="goods">${Looks.BOARDS.map(b => item(['board', b[0], b[1], b[2]])).join('')}</div>`;
+    else body = `<div class="goods"><button data-off="1" class="pick${save.tail ? '' : ' sel'}"><b>🚫 不要拖尾</b></button>${SHOP.filter(x => x[0] === 'tail').map(item).join('')}</div>`;
+    popup('金幣商店', `你有 🪙 ${save.coins}　已收藏 ${mine}／${all}<br>點一下購買或換上，再點一下脫掉。<div class="row tabs">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾']].map(([k, n]) => `<button data-tab="${k}" class="pick${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</div>${body}`,
       [['回我的收藏', collection], ['完成', menu, true]]);
+    for (const c of $('card').querySelectorAll('canvas')) Looks.preview(c, c.dataset.kind, c.dataset.art);
+    $('card').scrollTop = top;
     for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => {
-      const [kind, id, , price] = SHOP.find(x => x[1] === b.dataset.id);
+      const d = b.dataset;
+      if (d.tab) { shopTab = d.tab; return shop(); }
+      if (d.cat) { shopCat = d.cat; return shop(true); }
+      if (d.off) { save.tail = ''; store(); return shop(true); }
+      const [kind, id, , price] = goods().find(x => x[1] === d.id);
       if (!save.owned.includes(id)) { save.coins -= price; save.owned.push(id); tone(988, .2, .2); tone(1319, .3, .2, 'sine', .1); }
-      save[kind] = save[kind] === id ? '' : id; store(); shop();
+      save[kind] = save[kind] === id ? '' : id; store(); shop(true);
     };
   }
 
@@ -373,7 +391,8 @@
   const peeking = () => lv.peek && time - tries < lv.peek;
   let tries = 0;
   const driftAt = b => { const e = Math.max(-1, Math.min(1, Math.sin(clock * 1.3 + b.phase) * 1.7)) * .23; return [b.x + b.dx * e, b.y + b.dy * e]; };
-  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || BOXES[save.box][2] || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  const skinned = () => { const b = Looks.board(save.board); return b ? [b[3], b[4], b[5]] : null; };
+  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
@@ -406,7 +425,8 @@
     g.save(); rr(pad, pad, lv.cols * cell, lv.rows * cell, 4); g.clip();
     g.fillStyle = theme()[2]; g.fillRect(0, 0, W, H);
     let seed = (daily || idx) * 31 % 2000000000 + 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 70; i++) {            // 木紋
+    const look = idx >= 500 && idx < 600 ? null : Looks.board(save.board), wall = look ? look[7] : Looks.WOOD;
+    if (look) Looks.paint(g, look, W, H, rnd); else for (let i = 0; i < 70; i++) {            // 木紋
       const x = rnd() * W; g.strokeStyle = `rgba(150,100,45,${.06 + rnd() * .14})`; g.lineWidth = .6 + rnd() * 2.5;
       g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rnd() * 24 - 12, H * .33, x + rnd() * 24 - 12, H * .66, x + rnd() * 16 - 8, H); g.stroke();
     }
@@ -428,7 +448,7 @@
     }
     for (const [hn, [hx, hy]] of (lv.peek ? [] : lv.holes).entries()) {
       const x = hx * cell, y = hy * cell, r = HOLE * cell * (lv.radius && hn % 2 === 0 ? .68 : 1);
-      g.fillStyle = '#b98a50'; g.beginPath(); g.arc(x, y, r * 1.1, 0, 7); g.fill();
+      g.fillStyle = wall[1]; g.beginPath(); g.arc(x, y, r * 1.1, 0, 7); g.fill();
       const gr = g.createRadialGradient(x, y + r * .35, r * .1, x, y, r);
       gr.addColorStop(0, '#120a04'); gr.addColorStop(.75, '#2a1a0c'); gr.addColorStop(1, '#6b4522');
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
@@ -444,9 +464,9 @@
     };
     const t = WALL * 2 * cell;
     lines('rgba(80,45,10,.35)', t, cell * .07, cell * .09);
-    lines('#9a6a34', t, 0, 0);
-    lines('#d6a766', t * .72, -.5, -1);
-    lines('#f1d29c', t * .25, -1, -2);
+    lines(wall[0], t, 0, 0);
+    lines(wall[1], t * .72, -.5, -1);
+    lines(wall[2], t * .25, -1, -2);
     g.restore();
   }
 
@@ -985,8 +1005,8 @@
   function collection() {
     const have = starTotal(save);
     const list = (title, items, key) => `<h3>${title}</h3><div class="row">${items.map((it, k) => `<button data-k="${key}" data-v="${k}" class="pick${save[key] === k ? ' sel' : ''}" ${have < it[1] ? 'disabled' : ''}>${it[0]}${have < it[1] ? `<small>⭐${it[1]}</small>` : ''}</button>`).join('')}</div>`;
-    popup('我的收藏', `⭐ ${have}　🪙 ${save.coins}<br>星星越多解鎖越多；金幣到商店花。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['🪙 金幣商店', shop], ['完成', menu, true]]);
-    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; store(); collection(); };
+    popup('我的收藏', `⭐ ${have}　🪙 ${save.coins}<br>星星越多解鎖越多；更多鋼珠和檯面在金幣商店。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['🪙 金幣商店', shop], ['完成', menu, true]]);
+    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; save[b.dataset.k === 'skin' ? 'orb' : 'board'] = ''; store(); collection(); };
   }
   function pickMode(base, title, text) {
     let next = base; while (save.best[next] || (save.done[next])) next++;

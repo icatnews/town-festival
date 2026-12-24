@@ -49,6 +49,8 @@ button:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 3px 0 #0003}
 #card{max-height:100%;overflow-y:auto}#card h3{font-size:15px;margin:12px 0 6px}
 #card .pick{padding:8px 10px;font-size:14px;background:#fff8;color:#5a3a17;box-shadow:0 2px 0 #8a6231}
 #card .pick.sel{outline:3px solid #4f9588}#card .pick small{display:block;font-size:11px}
+#card .tabs{margin:10px 0 4px;gap:8px}#card .cats{gap:5px;margin:8px 0}#card .cats .pick{padding:5px 8px;font-size:13px}
+.goods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#card .goods .pick{padding:8px 2px}.goods canvas{display:block;width:44px;height:44px;margin:0 auto 4px}.goods b{display:block;font-size:13px}
 #nm{font:inherit;font-size:18px;padding:10px;border-radius:10px;border:2px solid #c99556;width:100%;text-align:center;-webkit-user-select:text;user-select:text}
 #wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{display:block}
@@ -182,6 +184,7 @@ canvas{display:block}
 <div id="pop"><div id="card"></div></div>
 <div id="turn">請把手機直著拿<br>（可以開啟「直向鎖定」）</div>
 <script src="levels.js"></script>
+<script src="looks.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
