@@ -3,7 +3,7 @@
   const { R, WALL, HOLE, CATCH, BUMP } = Levels;
   const SENS = [['慢', .7], ['中', 1], ['快', 1.45]];
   const KEY = 'marble-v1';
-  let save = { done: {}, best: {}, stars: {}, sens: 1, sound: true, chap: 0 };
+  let save = { done: {}, best: {}, stars: {}, sens: 1, sound: true, chap: 0, log: [] };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch (e) { }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
 
@@ -361,14 +361,47 @@
   }
   function win() {
     state = 'win'; roll(0);
-    const first = !save.best[idx] || time < save.best[idx];
+    const oldBest = save.best[idx], first = !oldBest || time < oldBest;
     if (first) save.best[idx] = Math.max(1, time);
-    save.done[idx] = true; save.stars[idx] = Math.max(save.stars[idx] || 0, got.size); store();
+    save.done[idx] = true; save.stars[idx] = Math.max(save.stars[idx] || 0, got.size);
+    const prev = save.log.filter(r => r.i === idx && !r.skip);
+    const fewest = prev.length ? Math.min(...prev.map(r => r.f)) : null;
+    let note = '';
+    if (first && oldBest) note = `<br>🏆 新紀錄！比之前快 ${Math.max(1, Math.round(oldBest - time))} 秒`;
+    else if (oldBest) note = `<br>最快紀錄 ${Math.round(oldBest)} 秒`;
+    if (fewest !== null && falls < fewest) note += '<br>👏 掉洞次數是歷來最少';
+    record({ s: Math.max(1, Math.round(time)), f: falls, st: got.size });
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
     const more = idx < Levels.count - 1;
-    popup(idx === 19 ? '第 1 章完成！' : more ? '過關！' : '第 2 章完成！', `用了 ${Math.round(time)} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : ''),
+    popup(idx === 19 ? '第 1 章完成！' : more ? '過關！' : '第 2 章完成！', `用了 ${Math.round(time)} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note,
       more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]]);
   }
+
+  /* ---------- 紀錄本 ---------- */
+  function record(r) { save.log.push({ i: idx, d: Date.now(), ...r }); if (save.log.length > 1000) save.log.shift(); store(); }
+  const clock2 = sec => sec < 60 ? `${sec} 秒` : sec < 3600 ? `${sec / 60 | 0} 分 ${sec % 60} 秒` : `${sec / 3600 | 0} 小時 ${sec % 3600 / 60 | 0} 分`;
+  const when = d => { const t = new Date(d); return `${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
+  let tab = 0;
+  function records() {
+    $('menu').classList.remove('on'); $('rec').classList.add('on');
+    const wins = save.log.filter(r => !r.skip), levels = [];
+    for (let i = 0; i < Levels.count; i++) if (save.best[i] || save.log.some(r => r.i === i)) levels.push(i);
+    const sum = k => save.log.reduce((a, r) => a + r[k], 0);
+    $('sum').innerHTML = [['過了幾關', `${Object.keys(save.best).length} / ${Levels.count}`], ['星星', Object.values(save.stars).reduce((a, b) => a + b, 0)],
+      ['掉洞總數', sum('f')], ['遊戲時間', clock2(sum('s'))]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
+    document.querySelectorAll('#rtabs button').forEach((b, k) => b.className = 'pill' + (k === tab ? ' on' : ''));
+    const rows = tab === 0
+      ? save.log.slice().reverse().map(r => `<li><span><b>第 ${r.i + 1} 關</b><small>${when(r.d)}</small></span><span>${r.skip ? '跳過' : clock2(r.s)}<small>掉洞 ${r.f} 次${r.i >= 20 ? '　⭐' + r.st : ''}</small></span></li>`)
+      : levels.map(i => {
+        const w = wins.filter(r => r.i === i);
+        return `<li><span><b>第 ${i + 1} 關</b><small>${Levels.names[i]}</small></span><span>${save.best[i] ? '最快 ' + clock2(Math.max(1, Math.round(save.best[i]))) : '還沒過'}<small>${w.length ? `過關 ${w.length} 次　最少掉 ${Math.min(...w.map(r => r.f))} 次` : ''}</small></span></li>`;
+      });
+    $('reclist').innerHTML = rows.join('') || '<li><span>還沒有紀錄，去過一關吧！</span></li>';
+    $('reclist').scrollTop = 0;
+  }
+  $('book').onclick = records;
+  $('rback').onclick = () => { $('rec').classList.remove('on'); menu(); };
+  document.querySelectorAll('#rtabs button').forEach((b, k) => b.onclick = () => { tab = k; records(); });
 
   let lock = null;
   async function awake() { try { if (navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch (e) { } }
@@ -377,7 +410,7 @@
   document.querySelectorAll('#tabs button').forEach((b, k) => b.onclick = () => { save.chap = k; store(); menu(); });
   $('cal').onclick = () => { if (state === 'play') ready(); };
   $('hint').onclick = () => { showHint = !showHint; };
-  $('skip').onclick = () => { save.done[idx] = true; store(); start(idx + 1); };
+  $('skip').onclick = () => { record({ skip: true, s: Math.round(time), f: falls, st: got.size }); save.done[idx] = true; store(); start(idx + 1); };
   $('sens').onclick = () => { save.sens = (save.sens + 1) % 3; store(); menu(); };
   $('snd').onclick = () => { save.sound = !save.sound; store(); menu(); };
   cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
@@ -385,7 +418,7 @@
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = null; dragVec = [0, 0]; });
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
-  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist')) e.preventDefault(); }, { passive: false });
 
   window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { physics(1 / 120); check(performance.now()); } } };
   menu();

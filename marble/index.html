@@ -12,7 +12,7 @@
 <title>滾珠小木盒</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{height:100%;overflow:hidden;touch-action:none;background:#3f6b66;color:#fff8ea;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
+html,body{height:100%;overflow:hidden;background:#3f6b66;color:#fff8ea;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px)}
 .screen.on{display:flex}
 h1{font-size:34px;letter-spacing:4px;margin:26px 0 4px;text-shadow:0 3px 0 #27463f}
@@ -20,6 +20,13 @@ p.sub{opacity:.85;font-size:15px;margin-bottom:18px}
 #tabs{margin:8px 0 18px}
 #tabs button{opacity:.6}
 #tabs button.on{opacity:1;outline:3px solid #fff8ea}
+#sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:380px;margin:12px 0}
+#sum div{background:#0003;border-radius:12px;padding:8px;text-align:center}
+#sum small{display:block;font-size:12px;opacity:.8}#sum b{font-size:19px}
+#rtabs{margin-bottom:10px}#rtabs button{opacity:.6}#rtabs button.on{opacity:1}
+#reclist{flex:1;min-height:0;width:100%;max-width:380px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;list-style:none}
+#reclist li{display:flex;justify-content:space-between;gap:10px;background:#fbeccb;color:#5a3a17;border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:16px}
+#reclist li span:last-child{text-align:right}#reclist small{display:block;font-size:12px;opacity:.75}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;max-width:380px}
 button{font:inherit;border:0;cursor:pointer;color:#5a3a17;background:linear-gradient(#f6ddae,#dcb170);border-radius:14px;box-shadow:0 4px 0 #8a6231,0 6px 10px #0004,inset 0 1px 0 #fff8}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6231,inset 0 1px 0 #fff8}
@@ -31,6 +38,7 @@ button:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 3px 0 #0003}
 #opts{margin-top:auto}
 #bar,#foot{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
 #title{font-size:17px;font-weight:700;text-align:center;flex:1}
+#menu,#play,#pop{touch-action:none}
 #wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{display:block}
 #info{font-size:14px;opacity:.9}
@@ -51,6 +59,7 @@ canvas{display:block}
   <div class="row" id="tabs"><button class="pill">1・原木盒</button><button class="pill">2・森林</button></div>
   <div id="grid"></div>
   <div class="row" id="opts">
+    <button class="pill" id="book">📒 紀錄</button>
     <button class="pill" id="sens"></button>
     <button class="pill" id="snd"></button>
   </div>
@@ -59,6 +68,12 @@ canvas{display:block}
   <div id="bar"><button class="pill" id="back">‹ 選關</button><div id="title"></div><button class="pill" id="cal">校正</button></div>
   <div id="wrap"><canvas id="cv"></canvas></div>
   <div id="foot"><span id="info"></span><span class="row"><button class="pill" id="hint">提示</button><button class="pill" id="skip">跳過</button></span></div>
+</div>
+<div class="screen" id="rec">
+  <div class="row" style="width:100%;justify-content:flex-start"><button class="pill" id="rback">‹ 回選關</button></div>
+  <div id="sum"></div>
+  <div class="row" id="rtabs"><button class="pill">每次過關</button><button class="pill">各關最佳</button></div>
+  <ul id="reclist"></ul>
 </div>
 <div id="pop"><div id="card"></div></div>
 <div id="turn">請把手機直著拿<br>（可以開啟「直向鎖定」）</div>
