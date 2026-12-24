@@ -419,6 +419,14 @@
       }
     });
     ball = main;
+    if (!locked[0] && !locked[1]) {                      // 兩顆是實心的：相撞彈開，不能重疊
+      const [a, b] = balls, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .001;
+      if (d < R * 2) {
+        const ux = dx ? dx / d : 1, uy = dy / d, push = (R * 2 - d) / 2, v = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
+        a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+        if (v < 0) { a.vx += v * ux * .65; a.vy += v * uy * .65; b.vx -= v * ux * .65; b.vy -= v * uy * .65; if (v < -1.3) tone(520, .08, .2, 'triangle'); }
+      }
+    }
     if (locked[0] && locked[1]) win();
   }
   function advance(dt, now) {
@@ -469,6 +477,7 @@
     if (lv.key) bits.push(hasKey ? '🔑已拿到' : '🔑還沒拿');
     if (shield) bits.push('🍀保護中');
     $('info').textContent = bits.join('　');
+    $('again').style.display = lv.start2 ? '' : 'none';
     $('hint').style.display = falls >= 5 ? '' : 'none';
     $('skip').style.display = falls >= 5 && idx < Levels.count - 1 ? '' : 'none';
   }
@@ -662,6 +671,7 @@
   $('back').onclick = menu;
   $('cback').onclick = () => { view = null; menu(); };
   $('cal').onclick = () => { if (state === 'play') ready(); };
+  $('again').onclick = () => start(idx);
   $('hint').onclick = () => { showHint = !showHint; };
   $('skip').onclick = () => { record({ skip: true, s: Math.round(time), f: falls, st: got.size }); save.done[idx] = true; store(); start(idx + 1); };
   $('sens').onclick = () => { save.sens = (save.sens + 1) % 3; store(); menu(); };
