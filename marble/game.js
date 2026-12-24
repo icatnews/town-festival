@@ -473,31 +473,54 @@
     $('skip').style.display = falls >= 5 && idx < Levels.count - 1 ? '' : 'none';
   }
   const open = () => true; // 試玩期間全部開放
+  const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖']];
+  let view = null;                                      // null＝首頁，0–4＝某一章的選關
+  const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
   function menu() {
     state = 'idle'; lv = null; roll(0);
-    $('play').classList.remove('on'); $('menu').classList.add('on');
-    const g = $('grid'); g.innerHTML = '';
-    $('who').textContent = `👤 ${root.cur}　▾`;
+    for (const id of ['play', 'rec', 'chap', 'menu']) $(id).classList.remove('on');
+    if (view === null) home(); else chapter(view);
+  }
+  function home() {
+    $('menu').classList.add('on');
+    $('who').textContent = `👤 ${root.cur} ▾`;
+    const box = $('chapters'); box.innerHTML = '';
+    CHAPS.forEach(([icon_, name, sub], k) => {
+      const b = document.createElement('button'), n = cleared(k); b.className = 'cc t' + k;
+      b.innerHTML = `<em>${icon_}</em><div><b>${name}</b><small>第 ${k * 20 + 1}–${k * 20 + 20} 關　${sub}</small><i><u style="width:${n * 5}%"></u></i></div><strong>›</strong>`;
+      b.onclick = () => { view = k; save.chap = k; store(); menu(); };
+      box.appendChild(b);
+    });
     const d = 'd' + today();
-    $('endless').textContent = `♾️ 無限模式　第 ${nextEndless(save) - 2999} 關`;
-    $('daily').textContent = `📅 每日挑戰　${save.best[d] ? '今天 ' + Math.round(save.best[d]) + ' 秒 ✓' : '今天的新迷宮'}`;
-    for (let i = save.chap * 20; i < save.chap * 20 + 20; i++) {
-      const b = document.createElement('button'); b.disabled = !open(i);
-      const mark = save.best[i] ? (save.stars[i] ? '★'.repeat(save.stars[i]) : '✓ ' + Math.round(save.best[i]) + '秒') : save.done[i] ? '已跳過' : '';
+    $('daily').querySelector('small').textContent = save.best[d] ? `今天 ${Math.round(save.best[d])} 秒 ✓` : '今天的新迷宮';
+    $('endless').querySelector('small').textContent = `第 ${nextEndless(save) - 2999} 關`;
+    $('sens').querySelector('span').textContent = '靈敏度 ' + SENS[save.sens][0];
+    $('snd').querySelector('em').textContent = save.sound ? '🔊' : '🔇';
+    $('snd').querySelector('span').textContent = '聲音' + (save.sound ? '開' : '關');
+  }
+  function chapter(k) {
+    $('chap').className = 'screen on c' + k;
+    $('cname').textContent = CHAPS[k][1];
+    const stars = [...Array(20).keys()].reduce((a, i) => a + (save.stars[k * 20 + i] || 0), 0);
+    $('cprog').textContent = `過了 ${cleared(k)} / 20 關` + (k ? `　⭐ ${stars} / 60` : '');
+    $('chint').textContent = '👑 是有中途存檔點的大關卡';
+    const g = $('grid'); g.innerHTML = '';
+    for (let i = k * 20; i < k * 20 + 20; i++) {
+      const b = document.createElement('button'); if (i % 10 === 9) b.className = 'boss';
+      const st = save.stars[i] || 0;
+      const mark = save.best[i] ? (k ? '★'.repeat(st) + '☆'.repeat(3 - st) : '✓' + Math.round(save.best[i]) + '秒') : save.done[i] ? '跳過' : k ? '☆☆☆' : '';
       b.innerHTML = `${i + 1}<small>${mark}</small>`;
       b.onclick = () => start(i);
       g.appendChild(b);
     }
-    document.querySelectorAll('#tabs button').forEach((b, k) => b.className = 'pill' + (k === save.chap ? ' on' : ''));
-    $('sens').textContent = '靈敏度：' + SENS[save.sens][0];
-    $('snd').textContent = '聲音：' + (save.sound ? '開' : '關');
   }
   async function start(i) {
     daily = typeof i === 'string' ? +i.slice(1) : 0;
-    if (!daily && i < 1000 && (i / 20 | 0) !== save.chap) { save.chap = i / 20 | 0; store(); }
+    view = !daily && i < 100 ? i / 20 | 0 : null;
+    if (view !== null && view !== save.chap) { save.chap = view; store(); }
     initSound(); await askTilt(); awake();
     idx = i; lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : Levels.make(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
-    $('menu').classList.remove('on'); $('play').classList.add('on');
+    $('menu').classList.remove('on'); $('chap').classList.remove('on'); $('play').classList.add('on');
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
     respawn(); footer(); state = 'ready'; layout(); ready();
@@ -615,7 +638,7 @@
   async function awake() { try { if (navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch (e) { } }
 
   $('back').onclick = menu;
-  document.querySelectorAll('#tabs button').forEach((b, k) => b.onclick = () => { save.chap = k; store(); menu(); });
+  $('cback').onclick = () => { view = null; menu(); };
   $('cal').onclick = () => { if (state === 'play') ready(); };
   $('hint').onclick = () => { showHint = !showHint; };
   $('skip').onclick = () => { record({ skip: true, s: Math.round(time), f: falls, st: got.size }); save.done[idx] = true; store(); start(idx + 1); };
@@ -626,7 +649,7 @@
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = null; dragVec = [0, 0]; });
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
-  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#card')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#chap,#card')) e.preventDefault(); }, { passive: false });
 
   window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
   menu();
