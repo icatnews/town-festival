@@ -472,7 +472,8 @@
     $('hint').style.display = falls >= 5 ? '' : 'none';
     $('skip').style.display = falls >= 5 && idx < Levels.count - 1 ? '' : 'none';
   }
-  const open = () => true; // 試玩期間全部開放
+  // 過一關開下一關；玩過的可以重玩。root.free 是藏起來的全開開關
+  const open = i => root.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
   const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖']];
   let view = null;                                      // null＝首頁，0–4＝某一章的選關
   const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
@@ -486,9 +487,9 @@
     $('who').textContent = `👤 ${root.cur} ▾`;
     const box = $('chapters'); box.innerHTML = '';
     CHAPS.forEach(([icon_, name, sub], k) => {
-      const b = document.createElement('button'), n = cleared(k); b.className = 'cc t' + k;
-      b.innerHTML = `<em>${icon_}</em><div><b>${name}</b><small>第 ${k * 20 + 1}–${k * 20 + 20} 關　${sub}</small><i><u style="width:${n * 5}%"></u></i></div><strong>›</strong>`;
-      b.onclick = () => { view = k; save.chap = k; store(); menu(); };
+      const b = document.createElement('button'), n = cleared(k); b.className = 'cc t' + k + (open(k * 20) ? '' : ' shut');
+      b.innerHTML = `<em>${icon_}</em><div><b>${name}</b><small>第 ${k * 20 + 1}–${k * 20 + 20} 關　${sub}</small><i><u style="width:${n * 5}%"></u></i></div><strong>${open(k * 20) ? '›' : '🔒'}</strong>`;
+      b.onclick = () => { if (!open(k * 20)) return popup('還沒解鎖', `先過完第 ${k * 20} 關，才能進入「${name}」。`, [['好', menu]]); view = k; save.chap = k; store(); menu(); };
       box.appendChild(b);
     });
     const d = 'd' + today();
@@ -509,7 +510,8 @@
       const b = document.createElement('button'); if (i % 10 === 9) b.className = 'boss';
       const st = save.stars[i] || 0;
       const mark = save.best[i] ? (k ? '★'.repeat(st) + '☆'.repeat(3 - st) : '✓' + Math.round(save.best[i]) + '秒') : save.done[i] ? '跳過' : k ? '☆☆☆' : '';
-      b.innerHTML = `${i + 1}<small>${mark}</small>`;
+      b.disabled = !open(i);
+      b.innerHTML = `${i + 1}<small>${open(i) ? mark : '🔒'}</small>`;
       b.onclick = () => start(i);
       g.appendChild(b);
     }
@@ -624,12 +626,18 @@
     for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; store(); collection(); };
   }
   function pickMode(base, title, text) {
-    popup(title, `${text}<div class="modes">${[...Array(10).keys()].map(k => `<button data-i="${base + k}">${k + 1}<small>${save.best[base + k] ? '✓' : ''}</small></button>`).join('')}</div>`, [['回首頁', menu, true]]);
+    popup(title, `${text}<div class="modes">${[...Array(10).keys()].map(k => `<button data-i="${base + k}" ${open(base + k) ? '' : 'disabled'}>${k + 1}<small>${save.best[base + k] ? '✓' : open(base + k) ? '' : '🔒'}</small></button>`).join('')}</div>`, [['回首頁', menu, true]]);
     for (const b of $('card').querySelectorAll('.modes button')) b.onclick = () => { $('pop').classList.remove('on'); start(+b.dataset.i); };
   }
   $('twin').onclick = () => pickMode(1000, '雙珠模式', '一次控制兩顆珠子，都要到家。');
   $('memo').onclick = () => pickMode(2000, '記憶迷宮', '先看清楚洞在哪，然後憑記憶走。');
   $('endless').onclick = () => start(nextEndless(save));
+  // 連點首頁標題 7 下：全部開放／恢復上鎖（只影響這支手機）
+  let taps = 0, lastTap = 0;
+  document.querySelector('.head h1').onclick = () => {
+    const t = Date.now(); taps = t - lastTap < 700 ? taps + 1 : 1; lastTap = t;
+    if (taps === 7) { taps = 0; root.free = !root.free; store(); popup(root.free ? '🔓 全部開放' : '🔒 恢復上鎖', root.free ? '這支手機可以任選關卡。' : '要一關一關過。', [['好', menu]]); }
+  };
   $('who').onclick = choosePlayer;
   $('bag').onclick = collection;
   $('daily').onclick = () => start('d' + today());
