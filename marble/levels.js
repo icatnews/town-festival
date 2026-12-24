@@ -18,12 +18,26 @@
     [6,9,.10,4,1,0,{stars:3,night:1}],    [7,10,0,6,2,0,{stars:3,night:1,key:1}],
     [6,10,.10,5,1,0,{stars:3,crack:7}],   [7,10,0,7,2,0,{stars:3,portal:1,wind:6,crack:4}],
     [7,11,0,9,3,0,{stars:3,key:1,bug:3,bump:4,clover:1}],
-    [8,12,0,11,4,1,{stars:3,portal:1,bump:5,mud:5,wind:5,crack:4,bug:3,clover:1}]
+    [8,12,0,11,4,1,{stars:3,portal:1,bump:5,mud:5,wind:5,crack:4,bug:3,clover:1}],
+    // 第 3 章・冰雪
+    [6,9,.10,5,2,0,{stars:3,ice:14}],              [7,10,.08,7,3,0,{stars:3,ice:24}],
+    [7,10,.10,6,3,0,{stars:3,ice:10,hidden:6}],    [7,10,.08,8,3,0,{stars:3,ice:14,hidden:8}],
+    [7,10,.10,6,2,0,{stars:3,ice:10,drift:3}],     [7,10,.08,8,3,0,{stars:3,ice:14,drift:4}],
+    [7,10,.10,8,3,0,{stars:3,ice:14,limit:1}],     [7,11,0,8,3,0,{stars:3,ice:14,key:1,limit:1}],
+    [7,11,.10,8,3,0,{stars:3,wind:10,ice:12}],     [8,11,0,11,4,1,{stars:3,ice:20,key:1,bump:5,hidden:5}],
+    [7,11,.10,10,4,0,{stars:3,ice:30,clover:1}],   [7,11,0,8,3,0,{stars:3,ice:12,portal:1,drift:4}],
+    [8,11,.08,10,4,0,{stars:3,ice:16,bug:4,crack:6}], [7,11,.10,8,3,0,{stars:3,ice:16,night:1,hidden:4}],
+    [8,11,.08,11,4,1,{stars:3,ice:14,drift:3,limit:1}], [8,12,0,11,4,0,{stars:3,key:1,wind:10,crack:6,ice:12}],
+    [8,12,.08,13,6,0,{stars:3,ice:24,hidden:10,clover:1}], [8,12,0,10,4,1,{stars:3,portal:1,bug:5,drift:4,ice:16,limit:1}],
+    [8,12,.06,15,7,1,{stars:3,ice:20,hidden:8,drift:5,clover:1}],
+    [8,12,0,12,5,1,{stars:3,key:1,ice:20,bump:5,wind:6,crack:5,drift:4,hidden:6,limit:1,clover:1}]
   ];
   const NAMES = ['第一次傾斜','小心腳下','轉角','四個洞','走窄路','岔路口','繞遠一點','貼著牆走','慢慢來','小考驗',
     '開闊盤面','長廊','左右為難','穩住','深呼吸','步步為營','迷魂陣','大木盒','最後一段','原木大師',
     '撿星星','林間小路','彈彈菇','蘑菇園','鑰匙與柵欄','找鑰匙','爛泥巴','落葉風','樹洞傳送','森林守門人',
-    '幸運草','再一次機會','甲蟲散步','甲蟲大街','螢火蟲之夜','夜裡找鑰匙','枯葉陷阱','風與樹洞','深林','森林之王'];
+    '幸運草','再一次機會','甲蟲散步','甲蟲大街','螢火蟲之夜','夜裡找鑰匙','枯葉陷阱','風與樹洞','深林','森林之王',
+    '初雪','溜冰場','看不見的洞','霧裡探路','漂流冰洞','左閃右躲','融冰倒數','趕在融化前','暴風雪','雪人守衛',
+    '大冰原','冰下傳送','裂冰甲蟲','極夜','冰河急流','寒風鑰匙','步步驚心','冰封樹洞','暴雪之巔','冰雪之王'];
 
   function rng(seed) {
     let a = seed >>> 0;
@@ -81,7 +95,7 @@
     };
     for (const s of lv.walls.concat(extra)) block(s[0], s[1], s[2], s[3], WALL + R, (x,y) => segDist(x,y,s) < WALL + R);
     for (const h of lv.holes) block(h[0], h[1], h[0], h[1], CATCH + .04, (x,y) => Math.hypot(x-h[0], y-h[1]) < CATCH + .04);
-    for (const h of lv.cracks || []) block(h[0], h[1], h[0], h[1], CATCH + .04, (x,y) => Math.hypot(x-h[0], y-h[1]) < CATCH + .04);
+    for (const h of (lv.cracks || []).concat(lv.hidden || [])) block(h[0], h[1], h[0], h[1], CATCH + .04, (x,y) => Math.hypot(x-h[0], y-h[1]) < CATCH + .04);
     for (const h of lv.bumps || []) block(h[0], h[1], h[0], h[1], BUMP + R, (x,y) => Math.hypot(x-h[0], y-h[1]) < BUMP + R);
     const at = p => Math.round(p[1]*N) * W + Math.round(p[0]*N);
     const start = at(a), end = at(b), prev = new Int32Array(W*H).fill(-2), q = [start]; prev[start] = -1;
@@ -104,7 +118,7 @@
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
     const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
-      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night };
+      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
     let cpCell = -1;
     if (hasCp) { cpCell = onPath[f.key || f.portal ? Math.round(onPath.length * .75) : onPath.length >> 1]; lv.cp = center(cpCell); }
     const used = new Set([0, goalCell, onPath[1]]);
@@ -167,10 +181,18 @@
     scatter(f.bump || 0, c => place(c, lv.bumps, .26));
     scatter(f.crack || 0, c => place(c, lv.cracks, .18));
     scatter(f.mud || 0, c => { lv.mud.push([c % cols, c / cols | 0]); used.add(c); return true; });
+    if (f.hidden) scatter(f.hidden, c => place(c, lv.hidden));
+    // 漂流冰洞：在走道裡左右漂，漂到一邊時從另一邊過
+    if (f.drift) scatter(f.drift, c => {
+      const o = m.open[c], across = o[0] && o[2] && !o[1] && !o[3] ? [1, 0] : o[1] && o[3] && !o[0] && !o[2] ? [0, 1] : null;
+      if (!across) return false;
+      const [x, y] = center(c); lv.drift.push({ x, y, dx: across[0], dy: across[1], phase: rand() * 6.28 }); used.add(c); return true;
+    });
     scatter(f.wind || 0, c => {
       const d = [0,1,2,3].filter(d => m.open[c][d]); if (!d.length) return false;
       lv.wind.push([c % cols, c / cols | 0, ...DIRS[d[rand() * d.length | 0]]]); used.add(c); return true;
     });
+    if (f.ice) for (const c of shuffle([...Array(n).keys()].filter(c => c && c !== goalCell)).slice(0, f.ice)) lv.ice.push([c % cols, c / cols | 0]);
     // 甲蟲：在走道裡左右來回爬
     scatter(f.bug || 0, c => {
       const o = m.open[c], across = o[0] && o[2] && !o[1] && !o[3] ? [1, 0] : o[1] && o[3] && !o[0] && !o[2] ? [0, 1] : null;
