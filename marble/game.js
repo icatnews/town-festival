@@ -57,7 +57,7 @@
     ctx.globalAlpha = 1;
   }
   let shopTab = 'orb', shopCat = '寶石';
-  const CATS = ['寶石', '球類', '星球', '點心', '動物', '特別'];
+  const CATS = ['寶石', '球類', '星球', '點心', '動物', '花草', '海洋', '特別'];
   const goods = () => [...SHOP, ...Looks.ORBS.map(o => ['orb', o[0], o[2], o[3]]), ...Looks.BOARDS.map(b => ['board', b[0], b[1], b[2]])];
   function shop(keep) {
     const top = keep === true ? $('card').scrollTop : 0;
