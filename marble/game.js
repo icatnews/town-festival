@@ -925,6 +925,41 @@
     }
     return rows;
   }
+  /* ---------- 備份：整份紀錄存成檔案，清掉瀏覽器資料或換手機都能放回來。不經過任何伺服器 ---------- */
+  const MARK = '===滾珠小木盒紀錄===';
+  const bkFile = () => {
+    const t = new Date();
+    return new File([`這是「滾珠小木盒」的紀錄，請不要改裡面的字。\n${MARK}\n${JSON.stringify(root)}`], `滾珠小木盒紀錄_${today()}.txt`, { type: 'text/plain' });
+  };
+  const clean = v => typeof v === 'string' ? v.replace(/[<>]/g, '') : Array.isArray(v) ? v.map(clean)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== '__proto__').map(([k, x]) => [clean(k), clean(x)])) : v;
+  function readBackup(t) {
+    const at = t.indexOf(MARK); if (at < 0 || t.length > 4e6) return null;
+    let r; try { r = clean(JSON.parse(t.slice(at + MARK.length))); } catch (e) { return null; }
+    const obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+    if (!obj(r) || !obj(r.data) || !obj(r.data[r.cur]) || !Object.values(r.data).every(obj)) return null;
+    return r;
+  }
+  const pick = document.createElement('input'); pick.type = 'file'; pick.accept = '.txt,text/plain'; pick.hidden = true; document.body.appendChild(pick);
+  pick.onchange = async () => {
+    const f = pick.files[0]; pick.value = ''; if (!f) return;
+    const r = f.size > 4e6 ? null : readBackup(await f.text());
+    if (!r) return popup('看不懂這個檔案', '請選名字是「滾珠小木盒紀錄」的檔案。', [['好', records]]);
+    const who = Object.entries(r.data).map(([n, d]) => `${esc(n)}：過 ${Object.keys(d.best || {}).length} 關`).join('<br>');
+    popup('放回紀錄？', `${who}<br><br>現在這支手機的紀錄會被換掉。`, [['放回去', () => {
+      try { localStorage.setItem('marble-family', JSON.stringify(r)); } catch (e) { return popup('存不進去', '可能是空間不夠，或正在用無痕模式。', [['好', records]]); }
+      location.reload();
+    }], ['先不要', records, true]]);
+  };
+  function backup() {
+    const f = bkFile(), buttons = [['💾 存一份', async () => {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { } return records(); }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); records();
+    }], ['📂 放回紀錄', () => { records(); pick.click(); }], ['取消', records, true]];
+    popup('備份紀錄', '紀錄平常就存在這支手機裡。另外存一份檔案，清掉瀏覽器資料或換手機時可以放回來。', buttons);
+  }
+  $('bk').onclick = backup;
+  if (navigator.storage && navigator.storage.persist && location.protocol === 'https:') navigator.storage.persist().catch(() => { });
   $('book').onclick = records;
   $('rback').onclick = () => { $('rec').classList.remove('on'); menu(); };
   document.querySelectorAll('#rtabs button').forEach((b, k) => b.onclick = () => { tab = k; records(); });
