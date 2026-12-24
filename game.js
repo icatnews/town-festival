@@ -193,15 +193,18 @@ function goTravel(to) {
   ding(); $('trip').hidden = true; $('mode').hidden = true; $('menu').classList.add('traveling');
   if (sub) to === 'deep' ? say('上潛水艇囉！準備下潛！', 'go_sub') : say('往上浮囉！', 'go_up');
   else say(...{ plane: ['上飛機囉！繫好安全帶，出發！', 'go_plane'], boat: ['上船囉！出發！', 'go_boat'], train: ['火車要開囉！牛牛擋路，就點牠一下！', 'go_train'], rocket: ['火箭準備發射！三、二、一！', 'go_rocket'] }[kind] || [rideOf(kind).go, 'go_' + kind]);
+  const lv = Meteor.start(kind, nowKeys(), to === 'deep'), rank = lv > 1 ? `・第 ${lv} 級` : '';
+  if (lv > 1) Notebook.toast([{ icon: '🌠', text: `第 ${lv} 級：${Meteor.NEWS[lv]}` }]);
   TownMap.travel(kind, here, to, {
     engine: () => kind === 'train' ? (beep(622, .35, 0, 'triangle', .2), beep(784, .35, 0, 'triangle', .2), beep(622, .8, .45, 'triangle', .2), beep(784, .8, .45, 'triangle', .2)) : kind === 'rocket' ? (beep(90, 1.8, 0, 'sawtooth', .09), beep(60, 2.2, .1, 'sawtooth', .09)) : sub ? (beep(110, .8, 0, 'sine', .3), beep(740, .5, .2, 'sine', .15)) : plane ? beep(130, .9, 0, 'sawtooth', .05) : (beep(196, .5, 0, 'triangle', .3), beep(196, .9, .6, 'triangle', .3)),
     tap: () => { beep(660, .1); beep(880, .15, .08); },
-    star: (n, got = 1) => { if (got > 0) ding(); $('goal').textContent = sub ? `⚪ 撿到 ${n} 個寶貝（到了會變成流星 🌠）` : `🌠 撿到 ${n} 顆流星，可以換禮物`; },
-    done: n => {
+    star: (n, got = 1) => { if (got > 0) ding(); else buzz(); if (got > 2) { beep(1319, .2, .2); beep(1568, .3, .3); } $('goal').textContent = (got < 0 ? '💥 少 1 顆！' : got > 2 ? `✨ +${got}！` : '') + (sub ? `⚪ 撿到 ${n} 個寶貝${rank || '（到了會變成流星 🌠）'}` : `🌠 撿到 ${n} 顆流星${rank || '，可以換禮物'}`); },
+    done: score => {
+      const r = Meteor.done(score), n = r.n;
       // 路上一起撿的是流星，每個人都拿到一樣多，可以到流星小舖換禮物
       if (n) for (const k of nowKeys()) record(k).coins = (record(k).coins || 0) + n;
       store.townNow = to; (store.been = store.been || {})[to] = true; save(); fanfare(); home();
-      if (n) Notebook.toast([{ icon: '🌠', text: `撿到 ${n} 顆流星！到「流星小舖」換禮物` }]);
+      if (n) Notebook.toast([{ icon: '🌠', text: r.all ? `全部撿到！一共 ${n} 顆流星（多送 ${r.bonus} 顆）` : `撿到 ${n} 顆流星！到「流星小舖」換禮物` }, ...(r.up ? [{ icon: '🎖️', text: `撿流星升到第 ${r.up} 級：${Meteor.NEWS[r.up]}` }] : [])]);
     },
   });
   $('goal').textContent = sub ? '🫧 咕嚕咕嚕…' : kind === 'train' ? '👆 點星星撿起來，點牛牛請牠讓路！' : kind === 'rocket' ? '🚀 準備發射…' : rideOf(kind) ? rideOf(kind).hint : '👆 點星星可以撿起來！';

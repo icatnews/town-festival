@@ -37,6 +37,7 @@ const Wardrobe = (() => {
     ['太空人', '🚀', { head: 'galaxy', body: 'space', back: 'jetpack', pet: 'ufo' }], ['海底公主', '🧜', { head: 'pearlCrown', face: 'snorkel', body: 'mermaid', pet: 'seahorse' }],
     ['馬戲團長', '🎪', { head: 'circusHat', body: 'ringmaster', pet: 'coasterCar' }], ['恐龍探險家', '🦕', { head: 'skullHat', body: 'dino', back: 'leafCape', pet: 'babyDino' }], ['超級機器人', '🤖', { head: 'antenna', face: 'goggles', body: 'robotSuit', back: 'gearBack', pet: 'robo' }],
     ['雪地小精靈', '⛄', { head: 'beanie', back: 'skiBack', pet: 'snowPet' }], ['舞龍舞獅', '🏮', { head: 'lionHat', body: 'tang', back: 'fanBack', pet: 'bunPet' }], ['小小科學家', '🔬', { face: 'goggles', body: 'labCoat', back: 'magnetBack', pet: 'parrot' }],
+    ['銀河守護者', '🌌', { head: 'auroraCrown', body: 'meteorSuit', back: 'galaxyWings', pet: 'starDragon' }], ['外星朋友', '👽', { head: 'ufoHat', face: 'starGlasses', body: 'galaxyRobe', pet: 'alienPet' }],
     ['流星旅人', '🌠', { head: 'cometCrown', back: 'cometBack', pet: 'starPet' }],
     ['夢幻公主', '👸', { head: 'crown', body: 'dress', back: 'rainbowWings', pet: 'unicorn' }],
   ].map(([name, icon, parts]) => ({ name, icon, parts }));
@@ -114,7 +115,7 @@ const Wardrobe = (() => {
   // 進度條：離拿到還有多遠（0–1）
   const progress = (who, x) => Math.min(1, x.coin ? (who.coins || 0) / x.coin : x.solved ? solved(who) / x.solved : x.area ? (who.area || 0) / x.area : x.page ? Notebook.icons(x.page).filter((_, i) => (who.stk || {})[x.page + i]).length / 10 : x.kraken ? (who.kraken || 0) / x.kraken : x.lab ? (who.lab || 0) / x.lab : x.boss ? ((who.bests || {}).boss || 0) / x.boss : x.shop ? winsOf(who, x.shop) / RARE_WINS : who.stars / x.at);
   // 三種等級：一般、稀有、傳說
-  const LEGEND = ['crown', 'rainbowWings', 'unicorn', 'goldWings', 'laurel', 'jellypet', 'cloudlet', 'sunBack'];
+  const LEGEND = ['crown', 'rainbowWings', 'unicorn', 'goldWings', 'laurel', 'jellypet', 'cloudlet', 'sunBack', 'galaxyWings', 'starDragon', 'auroraCrown'];
   const tier = x => LEGEND.includes(x.id) ? 'legend' : x.at === undefined && !x.solved ? 'rare' : 'plain';
   const BADGE = { plain: '', rare: '💎 稀有', legend: '👑 傳說' };
   const STEP = Math.PI / 12; // 轉玩偶：一格 15 度

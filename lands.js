@@ -145,11 +145,14 @@ function makeLands(k) {
     const s = new T.Scene(); s.background = bg; s.add(new T.HemisphereLight(0xffffff, 0xffd9b0, 2.1)); const l = new T.DirectionalLight(0xfff0d8, 1.5); l.position.set(-6, 14, 12); s.add(l);
     const cam = new T.PerspectiveCamera(32, o.aspect, .1, 300), moves = [], hits = [], ray = new T.Raycaster(), fade = o.host.querySelector('#fade'); fade.classList.add('on');
     const target = (g, r, fn) => { const h = new T.Mesh(new T.SphereGeometry(r, 8, 8), new T.MeshBasicMaterial({ visible: false })); g.add(h); h.userData.fn = fn; hits.push(h); return h; };
-    const st = { s, cam, moves, target, count: 0, over: false, start: 0, hop: -9, fade };
-    st.star = (x, y, z) => {
+    const st = { s, cam, moves, hits, target, count: 0, over: false, start: 0, hop: -9, fade };
+    st.take = g => { g.userData.got = true; const w = Meteor.pick(g); st.count += w; o.on.star(st.count, w); };
+    st.lose = () => { st.count = Math.max(0, st.count - 1); o.on.star(st.count, -1); };
+    st.star = (x, y, z, cap) => {
       const g = group(s, x, y, z); glow(mesh(starShape(), 0xffd23f, 0, 0, 0, g), 0xffd23f, .4);
-      target(g, 1.4, h => { if (g.userData.got) return; g.userData.got = true; hits.splice(hits.indexOf(h), 1); o.on.star(++st.count); });
-      moves.push(t => { g.rotation.y = Math.sin(t * 2.4 + x) * .7; if (g.userData.got) g.scale.multiplyScalar(.86); }); return g;
+      target(g, 1.4, h => { if (g.userData.got) return; hits.splice(hits.indexOf(h), 1); st.take(g); });
+      const sway = Meteor.dress(g, cap);
+      moves.push(t => { g.rotation.y = Math.sin(t * 2.4 + x) * .7; g.position.y = y + sway(t); if (g.userData.got) g.scale.multiplyScalar(.86); }); return g;
     };
     st.trip = {
       scene: s, cam,
@@ -182,6 +185,7 @@ function makeLands(k) {
     for (const x of [26, 58]) { const g = group(s, x, 0, -13); cyl(.8, 1.2, 4, 0xfffaf0, 0, 2, 0, g); cone(1.1, 1, 0xe2574c, 0, 4.4, 0, g); const w = group(g, 0, 3.7, 1); for (let i = 0; i < 4; i++) { const b = group(w); b.rotation.z = i * 1.57; box(.55, 2, .06, 0xffb0c4, .2, 1.1, 0, b); } moves.push(t => w.rotation.z = -t); }
     for (let i = 0; i < 10; i++) { const c = cloud(s, i * 11, 11 + i % 3 * 1.4, -20, 1.4 + i % 2 * .5); moves.push(t => c.position.x = i * 11 + Math.sin(t * .3 + i)); } k.rainbow(s, DIST * .55, 1, -26, 2);
     for (let i = 0; i < 8; i++) st.star(14 + i * 9.2, 5.2 + i % 2 * 1.5, 1);
+    for (let i = 0; i < Meteor.traps(); i++) { const g = Meteor.trap(), [x, y] = [23.2 + i * 18.4 - 4.6, 7.6]; g.position.set(x, y, 1); s.add(g); let hit = 0; st.target(g, 1.05, h => { if (hit) return; hit = performance.now() / 1000; st.hits.splice(st.hits.indexOf(h), 1); st.lose(); }); moves.push(t => { g.position.y = y + Math.sin(t * 1.6 + i) * .5; g.rotation.z = Math.sin(t * 3 + i) * .2; if (hit) g.scale.setScalar(Math.max(.001, 1 - (performance.now() / 1000 - hit) * 3)); }); }
     // 牛牛擋住鐵軌：點一下牠就讓開（等太久也會自己走）
     const cows = [30, 62].map((x, n) => { const g = group(s, x, .2, 0); ball(.9, 0xffffff, 0, 1.2, 0, g).scale.set(1.35, .95, .9); ball(.4, 0x4a3a36, .4, 1.5, .55, g).scale.z = .5; ball(.35, 0x4a3a36, -.5, 1.1, .68, g).scale.z = .4; const h = group(g, -1.35, 1.8, .2); ball(.58, 0xffffff, 0, 0, 0, h); ball(.36, 0xffb8c0, -.2, -.22, .38, h).scale.set(1.2, .7, .7); face(h, -.05, .1, .52, .42); for (const q of [-1, 1]) for (const z of [-.4, .4]) cyl(.15, .15, .7, 0xffffff, q * .7, .35, z, g); const c = { g, x, away: 0, wait: 0 }; st.target(g, 1.9, () => { if (!c.away && c.near) { c.away = performance.now() / 1000; o.on.engine(); o.on.star(++st.count); } }).position.y = 1.2; moves.push(t => { if (!c.away) g.rotation.z = Math.sin(t * 2 + n) * .05; }); return c; });
 
@@ -216,10 +220,11 @@ function makeLands(k) {
     const fire = group(ship, 0, .1, 0); glow(cone(.75, 2.4, 0xff9a2f, 0, -1, 0, fire), 0xff9a2f, .8).rotation.x = Math.PI; glow(cone(.42, 1.5, 0xffe14d, 0, -.6, .2, fire), 0xffe14d, .9).rotation.x = Math.PI;
     const riders = st.riders(ship, .5), smoke = Array.from({ length: 12 }, (_, i) => { const b = ball(.8, 0xffffff, 0, 0, 0, s, false); b.material = k.cloudMat; return b; });
     for (let i = 0; i < 8; i++) st.star((i % 2 ? 1 : -1) * (3.2 + i % 3), 15 + i * 6.6, 1);
+    for (let i = 0; i < Meteor.traps(); i++) { const g = Meteor.trap(), [x, y] = [i % 2 ? 3.4 : -3.4, 24.9 + i * 13.2]; g.position.set(x, y, 1); s.add(g); let hit = 0; st.target(g, 1.05, h => { if (hit) return; hit = performance.now() / 1000; st.hits.splice(st.hits.indexOf(h), 1); st.lose(); }); moves.push(t => { g.position.y = y + Math.sin(t * 1.6 + i) * .5; g.rotation.z = Math.sin(t * 3 + i) * .2; if (hit) g.scale.setScalar(Math.max(.001, 1 - (performance.now() / 1000 - hit) * 3)); }); }
     // 隕石：點一下就變成星星
     for (let i = 0; i < 5; i++) { const y = 26 + i * 9.5, g = group(s, 0, y, 2), m = mesh(new T.DodecahedronGeometry(1, 0), 0xb08a70, 0, 0, 0, g); face(g, 0, .05, .85, .5); const side = i % 2 ? 1 : -1; let hit = 0; st.target(g, 1.7, () => { if (hit) return; hit = performance.now() / 1000; o.on.star(++st.count); }); moves.push(t => { g.position.x = side * (5.4 + Math.sin(t * .9 + i) * 1.6); m.rotation.y = t; if (hit) g.scale.setScalar(Math.max(.001, 1 - (performance.now() / 1000 - hit) * 3)); }); }
 
-    const BOARD = 3.4, RIDE = 12; let blown = false, said = 0; const hud = $('goal');
+    const BOARD = 3.4, RIDE = 12 / (1 + .05 * (Meteor.lv() - 1)); let blown = false, said = 0; const hud = $('goal');
     st.trip.step = now => {
       st.start = st.start || now; const t = (now - st.start) / 1000, q = clamp((t - BOARD) / RIDE), e = q * q * (3 - 2 * q), k2 = up ? e : 1 - e, y = .4 + k2 * H, flying = q > 0 && q < 1;
       if (t > .1 && st.fade.lit !== st) { st.fade.lit = st; st.fade.classList.remove('on'); } const n = 3 - Math.floor(t - .4); if (t > .4 && n > 0 && n !== said) { said = n; hud.textContent = `🚀 ${n}…`; beep(520, .15); }

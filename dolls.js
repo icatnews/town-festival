@@ -96,6 +96,9 @@ const Dolls = (() => {
   /* ---------- 配件（id 對應 wardrobe.js） ---------- */
   const TOP = .6; // 頭頂高度（相對頭的中心）
   const HEAD = {
+    ufoHat: h => { const g = group(h, 0, .72, 0); g.rotation.z = .12; ball(.95, 0x8f9be8, 0, 0, 0, g, 30).scale.set(1, .24, 1); ball(.45, 0xaef0ff, 0, .14, 0, g, 24).scale.y = .95; ring(.93, .05, 0x5a5fc0, 0, 0, 0, g).rotation.x = Math.PI / 2; for (let i = 0; i < 8; i++) { const a = i * .785; ball(.09, [0xffd23f, 0xff8fc0, 0x8fe08a][i % 3], Math.sin(a) * .8, -.1, Math.cos(a) * .8, g, 10); } },
+    planetHat: h => { const g = group(h, .1, .98, 0); ball(.5, 0xffa86b, 0, 0, 0, g, 28); for (const [y, r] of [[.17, .475], [-.13, .488]]) ring(r, .03, 0xffd9a8, 0, y, 0, g).rotation.x = Math.PI / 2; const o = ring(.78, .07, 0x9b8cf0, 0, 0, 0, g); o.rotation.set(1.25, .3, 0); star(.13, 0xffe14d, .62, .42, .1, g); },
+    auroraCrown: h => { const g = group(h, 0, .55, 0); cyl(.62, .58, .16, 0xe8ecff, 0, 0, 0, g, 32); for (let i = 0; i < 9; i++) { const a = (i - 4) * .4, c = cone(.11, .85 - Math.abs(i - 4) * .11, [0x7df0c0, 0x7fd8ff, 0xb49cff, 0xff9ee0][i % 4], Math.sin(a) * .56, .45 - Math.abs(i - 4) * .05, Math.cos(a) * .56, g, 6); c.rotation.set(Math.cos(a) * .15, 0, -Math.sin(a) * .25); } star(.17, 0xffffff, 0, .04, .6, g); },
     beanie: h => { mesh(new T.SphereGeometry(.86, 28, 14, 0, Math.PI * 2, 0, 1.3), 0x5fb8f0, 0, .1, -.02, h); ring(.8, .13, 0xffffff, 0, .3, 0, h).rotation.x = Math.PI / 2; ball(.2, 0xffffff, 0, 1.05, 0, h); for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4; ball(.055, 0xffffff, Math.sin(a) * .7, .6, Math.cos(a) * .7 - .02, h, 8); } },
     cocoaHat: h => { const g = group(h, 0, TOP - .08, 0); cyl(.4, .32, .55, 0xe2574c, 0, .24, 0, g, 28); cyl(.36, .36, .06, 0x7a4a2e, 0, .5, 0, g, 28); ring(.17, .06, 0xe2574c, .46, .24, 0, g); for (const [x, z] of [[-.12, .08], [.13, .02], [0, -.14]]) box(.16, .12, .16, 0xffffff, x, .56, z, g).rotation.y = x * 5; for (const s of [-1, 1]) ball(.035, 0x33241f, s * .12, .28, .37, g, 8); },
     starBand: h => { ring(.84, .05, 0x5a5fc0, 0, .02, 0, h, Math.PI).rotation.set(0, 0, 0); for (const s of [-1, 1]) { const a = capsule(.022, .34, 0x5a5fc0, s * .4, .95, 0, h); a.rotation.z = -s * .35; star(.24, s > 0 ? 0xffd23f : 0xff9ec4, s * .5, 1.24, 0, h); } },
@@ -146,6 +149,7 @@ const Dolls = (() => {
     knightHelm: h => { mesh(new T.SphereGeometry(.75, 30, 16, 0, Math.PI * 2, 0, 1.32), 0xc8d0da, 0, .04, -.05, h); ring(.735, .05, 0xffc21f, 0, .22, -.03, h).rotation.x = Math.PI / 2 - .2; box(.1, .5, .08, 0xffc21f, 0, .5, .56, h).rotation.x = -.72; for (let i = 0; i < 6; i++) ball(.17 - i * .012, 0xe5484d, 0, .96 - i * i * .025, -.02 - i * .17, h, 14); },
   };
   const FACE = {
+    starGlasses: h => { for (const s of [-1, 1]) { star(.27, 0xffd23f, s * .27, .01, .62, h); star(.17, 0x5a5fc0, s * .27, .01, .7, h); } box(.12, .05, .05, 0xffd23f, 0, .03, .7, h); },
     goggles: h => { for (const s of [-1, 1]) { ring(.2, .055, 0xc98a3a, s * .24, .02, .64, h); const l = cyl(.18, .18, .03, 0x9fe8ff, s * .24, .02, .63, h, 24); l.rotation.x = Math.PI / 2; l.material = new T.MeshLambertMaterial({ color: 0x9fe8ff, transparent: true, opacity: .35 }); } box(.12, .06, .05, 0xc98a3a, 0, .04, .68, h); ring(.66, .04, 0x6b4a30, 0, .05, 0, h).rotation.x = Math.PI / 2; },
     sunglasses: h => { for (const s of [-1, 1]) { ball(.2, 0x26242e, s * .25, -.02, .6, h).scale.set(1.05, .85, .42); ball(.05, 0xffffff, s * .25 - .06, .05, .685, h, 8).scale.set(1.3, .5, .3); } box(.14, .05, .05, 0x26242e, 0, .03, .68, h); },
     whiskers: h => { ball(.075, 0xff7f95, 0, -.13, .69, h, 12).scale.set(1.25, .9, .7); for (const s of [-1, 1]) for (const k of [-1, 0, 1]) box(.27, .018, .018, 0x4a3a3a, s * .47, -.2 + k * .06, .54, h).rotation.set(0, s * .5, s * k * .16); },
@@ -159,6 +163,8 @@ const Dolls = (() => {
     clown: h => { ball(.11, 0xff4444, 0, -.14, .7, h); },
   };
   const BACK = {
+    galaxyWings: b => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = .5 + i * .42, l = .95 - i * .14, f = capsule(.14 - i * .012, l, [0x5a5fd0, 0x7f6fe8, 0xb48cf5, 0xff9ee0][i], s * (.3 + Math.sin(a) * l * .55), .95 + Math.cos(a) * l * .55, -.45 - i * .02, b); f.rotation.z = -s * a; f.scale.z = .4; star(.1, 0xffe14d, s * (.3 + Math.sin(a) * l * 1.02), .95 + Math.cos(a) * l * 1.02, -.5, b); } },
+    orbitBack: b => { const g = group(b, 0, .95, -.5); ball(.34, 0xffd23f, 0, 0, 0, g, 24); for (const [r, x, z, c, q] of [[.62, 1.2, .35, 0x6fc3ff, .6], [.85, 1.3, -.4, 0xff8fc0, 2.4]]) { const o = group(g); o.rotation.set(x, 0, z); ring(r, .025, 0xcfd4ff, 0, 0, 0, o); ball(.13, c, Math.cos(q) * r, Math.sin(q) * r, 0, o, 14); ball(.1, 0x8fe08a, Math.cos(q + 3) * r, Math.sin(q + 3) * r, 0, o, 12); } },
     leafCape: b => { for (const [x, r] of [[-.34, -.45], [.34, .45], [0, 0]]) { const l = ball(.42, x ? 0x6fbf55 : 0x8fd86a, x, .62, -.42 - (x ? 0 : .05), b); l.scale.set(.62, 1.5, .16); l.rotation.z = r; } for (const s of [-1, 1]) ball(.09, 0xffb03a, s * .2, 1.06, .2, b); },
     gearBack: b => { for (const [r, c, x, y] of [[.42, 0xffb03a, -.42, .95], [.3, 0x5fb0f0, .42, 1.2], [.24, 0xff8fa8, .48, .6]]) { const g = group(b, x, y, -.42); cyl(r, r, .12, c, 0, 0, 0, g, 26).rotation.x = Math.PI / 2; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; box(r * .32, r * .3, .12, c, Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1, 0, g).rotation.z = a; } cyl(r * .35, r * .35, .15, 0xffffff, 0, 0, 0, g, 18).rotation.x = Math.PI / 2; } },
     turtleShell: b => { ball(.52, 0x4aa66a, 0, .78, -.36, b).scale.set(1, 1.1, .55); for (const [x, y] of [[0, .8], [-.26, 1], [.26, 1], [-.26, .58], [.26, .58]]) ball(.15, 0x9fe08a, x, y, -.6, b, 6).scale.z = .35; },
@@ -185,6 +191,8 @@ const Dolls = (() => {
     shieldBack: b => { const g = group(b, 0, .88, -.48); cyl(.56, .56, .1, 0x3f72d5, 0, 0, 0, g, 32).rotation.x = Math.PI / 2; ring(.55, .06, 0xffc21f, 0, 0, 0, g); const st = star(.3, 0xffe14d, 0, 0, -.1, g); st.rotation.y = Math.PI; },
   };
   const BODY = {
+    galaxyRobe: b => { cyl(.31, .64, .92, 0x3d3f8f, 0, .58, 0, b, 30); ring(.6, .05, 0xb48cf5, 0, .15, 0, b).rotation.x = Math.PI / 2; ring(.33, .07, 0xb48cf5, 0, 1.04, 0, b).rotation.x = Math.PI / 2; for (const [x, y, z, s] of [[-.2, .72, .42, .1], [.2, .5, .47, .12], [-.1, .34, .54, .07], [.12, .88, .36, .06]]) star(s, 0xffe14d, x, y, z, b); },
+    meteorSuit: b => { cyl(.37, .46, .7, 0x4a55c8, 0, .72, 0, b, 28); for (const y of [.42, 1.03]) ring(.44 - (y - .42) * .12, .055, 0xffd23f, 0, y, 0, b).rotation.x = Math.PI / 2; star(.19, 0xffd23f, .03, .76, .43, b); for (const [y, c] of [[.68, 0xff9ec4], [.76, 0xffffff], [.84, 0x8fe8ff]]) box(.2, .045, .04, c, -.23, y, .39, b).rotation.set(0, -.5, 0); },
     ringmaster: b => { cyl(.33, .48, .7, 0xe5484d, 0, .7, 0, b, 28); box(.24, .6, .06, 0xffffff, 0, .72, .37, b).rotation.x = -.2; for (const s of [-1, 1]) { box(.05, .62, .05, 0xffd23f, s * .15, .72, .4, b).rotation.x = -.2; ball(.1, 0xffd23f, s * .36, 1.02, 0, b); } for (const y of [.55, .72, .88]) ball(.035, 0x3a2f4a, 0, y, .47 - (y - .5) * .2, b, 8); for (const s of [-1, 1]) ball(.1, 0xffd23f, s * .1, 1.04, .32, b).scale.set(1.2, .8, .5); },
     robotSuit: b => { cyl(.4, .46, .66, 0xdfe8f4, 0, .72, 0, b, 28); box(.46, .3, .08, 0x2a3a5a, 0, .78, .38, b).rotation.x = -.08; for (let i = 0; i < 3; i++) ball(.05, [0xff5a6a, 0xffd23f, 0x6fe08a][i], -.13 + i * .13, .84, .44, b, 10); heart(.07, 0x7fe8ff, 0, .7, .44, b); for (const y of [.42, 1.02]) ring(.43 - (y > 1 ? .07 : -.03), .05, 0x7f9ac0, 0, y, 0, b).rotation.x = Math.PI / 2; },
     beeSuit: b => { cyl(.32, .42, .66, 0xffd23f, 0, .72, 0, b, 28); for (const y of [.5, .72, .94]) { const r = .43 - (y - .39) * .15; cyl(r, r + .012, .1, 0x3a3030, 0, y, 0, b, 28); } cone(.09, .25, 0x3a3030, 0, .5, -.5, b).rotation.x = -Math.PI / 2; },
@@ -210,6 +218,8 @@ const Dolls = (() => {
     robe: b => { cyl(.3, .62, .92, 0x5b4bb5, 0, .58, 0, b, 28); ring(.58, .045, 0xffd23f, 0, .15, 0, b).rotation.x = Math.PI / 2; for (const [x, y, z] of [[-.2, .66, .42], [.22, .38, .48], [.08, .88, .36]]) star(.08, 0xffe14d, x, y, z, b); },
   };
   const PET = {
+    alienPet: p => { const c = 0x8fe08a; ball(.22, c, 0, .24, 0, p).scale.y = 1.1; ball(.33, c, 0, .7, .02, p, 24).scale.set(1.15, .92, .95); for (const s of [-1, 1]) { ball(.11, 0x2a2440, s * .15, .72, .29, p, 14).scale.set(.85, 1.15, .5); ball(.035, 0xffffff, s * .15 + .03, .77, .35, p, 8); const a = capsule(.022, .22, c, s * .16, 1.08, 0, p); a.rotation.z = -s * .35; ball(.065, 0xffd23f, s * .22, 1.23, 0, p, 10); capsule(.05, .14, c, s * .25, .3, .05, p).rotation.z = s * .8; } ring(.05, .014, 0x3d7a4a, 0, .57, .33, p, Math.PI).rotation.z = Math.PI; },
+    starDragon: p => { const c = 0x7a84f0, k = 0xd9d4ff; ball(.28, c, 0, .32, 0, p); ball(.2, k, 0, .29, .14, p); ball(.27, c, 0, .78, .05, p, 22); ball(.15, k, 0, .69, .26, p, 14).scale.set(1.2, .8, .8); for (const s of [-1, 1]) { ball(.04, 0x33241f, s * .11, .84, .28, p, 8); ball(.04, 0xff9ec4, s * .19, .74, .25, p, 8).scale.z = .4; const h = cone(.05, .22, 0xffd23f, s * .13, 1.08, 0, p, 8); h.rotation.z = -s * .25; const w = ball(.26, 0xb48cf5, s * .36, .55, -.16, p, 16); w.scale.set(1, .75, .16); w.rotation.z = s * .6; ball(.1, c, s * .17, .07, .08, p, 12).scale.y = .7; } star(.13, 0xffe14d, .4, .2, -.25, p); const t = capsule(.07, .3, c, .22, .14, -.2, p); t.rotation.z = -1.1; },
     coasterCar: p => { const b = box(.62, .3, .42, 0xe5484d, 0, .26, 0, p); ball(.24, 0xe5484d, .28, .26, 0, p).scale.set(.8, .75, .9); ball(.17, 0xffe1cc, -.05, .52, 0, p); for (const s of [-1, 1]) { ball(.025, 0x33241f, -.05 + s * .06, .55, .15, p, 8); for (const x of [-.2, .2]) cyl(.1, .1, .06, 0x4a3b34, x, .1, s * .22, p, 14).rotation.x = Math.PI / 2; } star(.1, 0xffd23f, 0, .27, .24, p); },
     babyDino: p => { const c = 0x8fd06a; ball(.27, c, 0, .3, 0, p); ball(.2, 0xd8f4b8, 0, .27, .13, p); ball(.24, c, 0, .72, .05, p); ball(.14, 0xd8f4b8, 0, .64, .23, p, 14).scale.set(1.2, .8, .8); for (const s of [-1, 1]) { ball(.035, 0x33241f, s * .1, .78, .26, p, 8); ball(.1, c, s * .16, .07, .08, p, 12).scale.y = .7; } for (let i = 0; i < 4; i++) cone(.06, .14, 0xffb03a, 0, .97 - i * .16, -.06 - i * .07, p, 4); },
     dinoEgg: p => { ball(.32, 0xfff0cf, 0, .38, 0, p).scale.y = 1.22; for (const [x, y] of [[-.13, .5], [.12, .38], [-.05, .22], [.1, .62]]) ball(.055, 0xffb03a, x, y, .26, p, 10).scale.z = .5; for (const s of [-1, 1]) ball(.03, 0x33241f, s * .09, .44, .3, p, 8); ring(.05, .013, 0x9a4a40, 0, .37, .32, p, Math.PI).rotation.z = Math.PI; },
@@ -325,7 +335,7 @@ const Dolls = (() => {
     if (c.style === 'spiky' && !covered) for (const [x, y, z, r] of [[0, .72, .08, 0], [-.27, .66, .06, .45], [.27, .66, .06, -.45], [-.5, .46, 0, .95], [.5, .46, 0, -.95], [-.14, .68, -.25, .2], [.16, .68, -.25, -.2]]) { const k = cone(.19, .42, H, x, y, z, head, 10); k.rotation.z = r; }
     if (c.style === 'afro') { ball(.8, H, 0, .2, -.24, head, 28).scale.set(1.08, .98, .85); if (!covered) for (let i = 0; i < 11; i++) { const a = -1.75 + i * .35; ball(.2, H, Math.sin(a) * .78, .22 + Math.cos(a) * .7, -.05, head, 14); } }
   }
-  const SLEEVE = { tang: 0xe0483e, labCoat: 0xffffff, ringmaster: 0xe5484d, robotSuit: 0xb8c8dc, space: 0xf4f6fa, dino: 0x62c254, beeSuit: 0x3a3030, santaSuit: 0xe5484d, jersey: 0xffffff, pandaSuit: 0x33303a, fireCoat: 0x34405c, iceDress: 0xc9f0ff, ninjaSuit: 0x3d4a6b, armor: 0xc8d0da };
+  const SLEEVE = { tang: 0xe0483e, labCoat: 0xffffff, ringmaster: 0xe5484d, robotSuit: 0xb8c8dc, space: 0xf4f6fa, dino: 0x62c254, beeSuit: 0x3a3030, santaSuit: 0xe5484d, jersey: 0xffffff, pandaSuit: 0x33303a, fireCoat: 0x34405c, iceDress: 0xc9f0ff, ninjaSuit: 0x3d4a6b, armor: 0xc8d0da, galaxyRobe: 0x3d3f8f, meteorSuit: 0x4a55c8 };
 
   function build(def, wear = {}, mood = '', id) {
     const g = new T.Group(), c = styled(def, wear.look && wear.look[id]);
@@ -411,8 +421,10 @@ const Dolls = (() => {
     m.traverse(o => o.geometry && o.geometry.dispose());
     cache.set(k, url); return url;
   }
-  // 流星小舖才換得到的配件：[部位, 編號, 名字, 圖示, 要幾顆流星]
-  const COIN = [['head', 'starBand', '星星髮箍', '⭐', 10], ['pet', 'starPet', '星星寶寶', '🌟', 18], ['back', 'moonBack', '月亮背飾', '🌙', 20], ['head', 'moonHat', '月亮睡帽', '🌙', 26], ['pet', 'moonRabbit', '月兔', '🐇', 32], ['back', 'cometBack', '流星尾巴', '☄️', 42], ['pet', 'planetPet', '小行星寶寶', '🪐', 50], ['head', 'cometCrown', '流星皇冠', '🌠', 60]];
+  // 流星小舖才換得到的配件：[部位, 編號, 名字, 圖示, 要幾顆流星, 第幾層貨架]。新的只能加在最後面
+  const COIN = [['head', 'starBand', '星星髮箍', '⭐', 10], ['pet', 'starPet', '星星寶寶', '🌟', 18], ['back', 'moonBack', '月亮背飾', '🌙', 20], ['head', 'moonHat', '月亮睡帽', '🌙', 26], ['pet', 'moonRabbit', '月兔', '🐇', 32], ['back', 'cometBack', '流星尾巴', '☄️', 42], ['pet', 'planetPet', '小行星寶寶', '🪐', 50], ['head', 'cometCrown', '流星皇冠', '🌠', 60],
+    ['face', 'starGlasses', '星星眼鏡', '🤩', 30, 2], ['head', 'ufoHat', '飛碟帽', '🛸', 36, 2], ['head', 'planetHat', '行星帽', '🪐', 54, 2], ['pet', 'alienPet', '外星小寶', '👽', 62, 2], ['body', 'galaxyRobe', '銀河長袍', '🌌', 72, 2],
+    ['back', 'orbitBack', '星球環繞', '💫', 90, 3], ['body', 'meteorSuit', '流星戰衣', '🦸', 110, 3], ['head', 'auroraCrown', '極光皇冠', '👑', 130, 3], ['back', 'galaxyWings', '銀河翅膀', '🪽', 150, 3], ['pet', 'starDragon', '星星小龍', '🐉', 180, 3]];
   return {
     COIN,
     count: KIDS.length,

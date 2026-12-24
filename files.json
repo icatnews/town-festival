@@ -26,6 +26,7 @@
 "maker.js",
 "manifest.json",
 "map.js",
+"meteor.js",
 "park.js",
 "party.js",
 "sea.js",

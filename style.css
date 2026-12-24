@@ -743,3 +743,8 @@ button.read{position:absolute;left:6px;bottom:4px;font-size:clamp(13px,2.2vh,19p
 #trip .whose button{min-height:28px}#trip .ticket .stamps i{white-space:nowrap}
 #trip .ticket .stamps i small{font-size:clamp(9px,min(1.9vh,1.12vw),16px);letter-spacing:-.02em}
 @media (max-aspect-ratio:3/2){#trip .ticket{padding-top:.3vh;padding-bottom:.3vh;gap:.1vh}#trip .ticket .stamps i b{width:4.6vh;height:4.6vh}}
+
+/* 流星小舖：等級、分層貨架 */
+.goods .ranks,.goods .shelf{grid-column:1/-1}.ranks{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;font-size:clamp(13px,2.1vh,18px)}.ranks span{background:#ece8ff;border-radius:99px;padding:.1em .6em;font-weight:700;white-space:nowrap}.ranks span.max{background:#ffd76a}.ranks small,.shelf small{color:#8a7a68;font-weight:500}
+.goods .shelf{margin:.5em 0 0;font-size:clamp(17px,3vh,25px);text-align:left}.shelf small{margin-left:.7em;font-size:.72em}
+.goods .shut img{filter:brightness(0) opacity(.28)}.goods .shut{background:#eeeae2}

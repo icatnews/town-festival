@@ -74,10 +74,11 @@ function makeDive(k, down, on) {
     const legs = [-.5, -.17, .17, .5].map(q => { const l = mesh(new T.CapsuleGeometry(.08, .7, 4, 8), hue, q, -.5, 0, g); return l; });
     things.push({ kind: 'jelly', g, r: 1.75, x: g.position.x, sway: rnd(.4, 1.3), at: rnd(0, 6), legs });
   }
+  let pearls = 0;
   function pearl() {
-    const g = group(s, rnd(-6.5, 6.5), -9, 0); ball(.42, 0xfff6ff, 0, 0, 0, g); ball(.12, 0xffffff, .15, .18, .36, g);
-    const halo = mesh(new T.TorusGeometry(.62, .06, 8, 28), 0xffe14d, 0, 0, 0, g); halo.material = new T.MeshBasicMaterial({ color: 0xffe14d });
-    things.push({ kind: 'pearl', g, r: 1.9, x: g.position.x, sway: .2, at: 0 });
+    const lv = Meteor.lv(), rare = lv > 1 && ++pearls % (lv > 3 ? 2 : 3) === 0, g = group(s, rnd(-6.5, 6.5), -9, 0); ball(.42, rare ? 0xff9ade : 0xfff6ff, 0, 0, 0, g); ball(.12, 0xffffff, .15, .18, .36, g);
+    const halo = mesh(new T.TorusGeometry(.62, .06, 8, 28), 0xffe14d, 0, 0, 0, g); halo.material = new T.MeshBasicMaterial({ color: rare ? 0x7fe6ff : 0xffe14d });
+    things.push({ kind: 'pearl', worth: rare ? 3 : 1, g, r: 1.9, x: g.position.x, sway: .2, at: 0 });
   }
   /* 泡泡砲：把附近的水母輕輕推開 */
   let ready = 0, lastBeat = -1;
@@ -158,7 +159,7 @@ function makeDive(k, down, on) {
       const note = n => [NOTES[n][2], on => on && sing(n), '#' + NOTES[n][1].toString(16).padStart(6, '0')];
       pad(L, who[0], [note(0), note(1)]); pad(R, who[1], [note(2), note(3)]);
       // 兩個人的顏色都一定會用到
-      song = shuffle([rand(2), 2 + rand(2), rand(4), rand(4)]);
+      song = shuffle([rand(2), 2 + rand(2), rand(4), rand(4), ...[rand(4), rand(4)].slice(0, Math.floor(Meteor.lv() / 2))]); // 第 2、4 級各多記一個音
       setTimeout(() => { if (!over) playSong(); }, 3600);
     }
     if (p === 'dark') {
@@ -193,7 +194,7 @@ function makeDive(k, down, on) {
       if (phase === 'shallow') {
         fall = 1; tint = p > 14 ? MID : SHALLOW;
         if (p > 2.5 && p < 21) { // 每隔一下出現一個，越下面越密
-          const beat = Math.floor((p - 2.5) / Math.max(.75, 1.05 - p * .012));
+          const beat = Math.floor((p - 2.5) / Math.max(.75, 1.05 - p * .012) * (1 + .07 * (Meteor.lv() - 1)));
           if (beat !== lastBeat) { lastBeat = beat; beat % 2 ? jelly() : pearl(); }
         }
         if (p > 25) begin('whale');
@@ -243,7 +244,7 @@ function makeDive(k, down, on) {
         if (!o.hit && !o.push && Math.abs(dx) < (o.legs ? 2.2 : 2.6) && Math.abs(dy) < (o.legs ? 1.1 : 1.8)) {
           o.hit = true;
           if (o.legs) { hurt = .9; o.push = Math.sign(dx) || 1; beep(180, .3, 0, 'sawtooth', .1); if (count) gain(-1); }
-          else { ding(); gain(1); drop(o); continue; }
+          else { gain(o.worth); drop(o); continue; }
         }
         if (o.g.position.y > 9.5) drop(o);
       }
@@ -260,12 +261,12 @@ function makeDive(k, down, on) {
       spot.intensity = lightOn ? 40 : 0; lamp.intensity = lightOn ? 14 : 0;
       const bx = x, by = sub.position.y - .6; spot.position.set(bx, by, .8); spot.target.position.set(bx + Math.sin(aim) * 6, by - Math.cos(aim) * 6, 0); lamp.position.set(bx, by + 2.4, 3.2);
       if (phase === 'dark') for (const o of things.slice()) {
-        o.g.position.set(o.x + Math.sin(t * .7 + o.at) * .8, o.y + Math.sin(t * 1.3 + o.at) * .25, 0);
+        o.g.position.set(o.x + Math.sin(t * .7 + o.at) * (.8 + .2 * (Meteor.lv() - 1)), o.y + Math.sin(t * 1.3 + o.at) * .25, 0);
         const dx = o.g.position.x - bx, dy = by - o.g.position.y, lit = Math.hypot(dx, dy) < LONG && Math.abs(Math.atan2(dx, dy) - aim) < .24;
         o.seen = lit ? o.seen + dt : Math.max(0, o.seen - dt * 2);
         o.m.emissiveIntensity = o.got ? 1 : .13 + Math.sin(t * 2 + o.at) * .06 + o.seen * 1.4;
         o.g.scale.setScalar(1 + o.seen * .5);
-        if (o.seen > .45) { found++; ding(); gain(1); drop(o); if (found + things.length < FIND) glowFish(); }
+        if (o.seen > .45) { found++; gain(Meteor.lv() > 3 ? 2 : 1); drop(o); if (found + things.length < FIND) glowFish(); }
       }
 
       const far = Math.max(1, 1.45 / c.aspect); c.position.set(0, .3, 26 * far); c.lookAt(0, .3, 0);

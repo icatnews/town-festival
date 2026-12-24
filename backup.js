@@ -23,7 +23,7 @@ const Backup = (() => {
     let s; try { s = clean(JSON.parse(t.slice(at + MARK.length))); } catch (e) { return null; }
     if (!isObj(s) || !isObj(s.who) || !isObj(s.town) || !Array.isArray(s.setup) || s.setup.length !== 2 || !s.setup.every(isObj)) return null;
     for (const x of s.setup) { x.doll = Math.max(0, Math.min(Dolls.count - 1, Math.floor(+x.doll) || 0)); x.level = Math.max(0, Math.min(3, Math.floor(+x.level) || 0)); x.name = String(x.name || '').slice(0, 12); }
-    for (const [k, w] of Object.entries(s.who)) { if (!isObj(w)) { delete s.who[k]; continue; } w.stars = +w.stars || 0; w.best = +w.best || 0; w.coins = Math.max(0, +w.coins || 0); if (w.buy && !Array.isArray(w.buy)) delete w.buy; if (w.shop) { if (!isObj(w.shop)) delete w.shop; else for (const i in w.shop) w.shop[i] = +w.shop[i] || 0; } }
+    for (const [k, w] of Object.entries(s.who)) { if (!isObj(w)) { delete s.who[k]; continue; } w.stars = +w.stars || 0; w.best = +w.best || 0; w.coins = Math.max(0, +w.coins || 0); if (w.buy && !Array.isArray(w.buy)) delete w.buy; if (w.ride) { if (!isObj(w.ride)) delete w.ride; else for (const i in w.ride) w.ride[i] = Math.max(1, Math.min(5, Math.floor(+w.ride[i]) || 1)); } if (w.shop) { if (!isObj(w.shop)) delete w.shop; else for (const i in w.shop) w.shop[i] = +w.shop[i] || 0; } }
     for (const k in s.town) s.town[k] = +s.town[k] || 0;
     return s;
   }

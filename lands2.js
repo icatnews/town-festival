@@ -12,7 +12,7 @@ function makeRide(k, o, cfg) {
   };
   cfg.scene(s, moves, DIST, st); station(0, o.from); station(DIST, o.to);
   const v = cfg.vehicle(s), seats = v.userData.seats, riders = st.riders(v, cfg.riderSize || .8), low = cfg.low || 0, stars = [], foes = [];
-  for (let i = 0; i < 10; i++) { const x = 13 + i * (DIST - 24) / 9, y = fly ? 3.4 + (i * 37 % 5) * 1.15 : i % 2 ? 4.6 : 2.2; stars.push(st.star(x, y, .6)); }
+  for (let i = 0; i < 10; i++) { const x = 13 + i * (DIST - 24) / 9, y = fly ? 3.4 + (i * 37 % 5) * 1.15 : i % 2 ? 4.6 : 2.2; stars.push(st.star(x, y, .6, fly ? 1.6 : .8)); }
   for (let i = 0; i < 6; i++) { const x = 19 + i * (DIST - 34) / 5, g = group(s, x, 0, .4), y = fly ? 3 + (i * 53 % 4) * 1.5 : 0; const f = { g, x, y, hit: 0, tick: cfg.foe(g, i) }; g.position.y = y; foes.push(f); }
   let x = 0, y = low, vy = 0, last = 0, bump = -9, arrived = 0, blown = false; const tap0 = st.trip.tap;
   st.trip.tap = (a, b) => { tap0(a, b); if (x > .5 && x < DIST - 2) { if (fly) vy = 5.2; else if (y <= low + .05) vy = 10.5; } };
@@ -20,11 +20,11 @@ function makeRide(k, o, cfg) {
   st.trip.step = now => {
     st.start = st.start || now; const t = (now - st.start) / 1000, dt = Math.min(.05, t - last); last = t; if (t > .1 && !arrived) st.fade.classList.remove('on');
     if (t > BOARD - .3 && !blown) { blown = true; o.on.engine(); }
-    const go = t > BOARD, slow = t - bump < .9, end = x > DIST - 9; x = Math.min(DIST, x + (go ? Math.min(cfg.speed || 8.6, Math.max(.6, (DIST - x) * 1.1), (t - BOARD) * 5 + .5) * (slow ? .35 : 1) : 0) * dt);
+    const go = t > BOARD, slow = t - bump < .9, end = x > DIST - 9; x = Math.min(DIST, x + (go ? Math.min((cfg.speed || 8.6) * (1 + .04 * (Meteor.lv() - 1)), Math.max(.6, (DIST - x) * 1.1), (t - BOARD) * 5 + .5) * (slow ? .35 : 1) : 0) * dt);
     if (fly) { const floor = !go || end ? low + Math.max(0, Math.min(2.4, (DIST - 1 - x) * .35)) * (go ? 1 : 0) : low + Math.min(2.4, x * .5); vy -= 6.4 * dt; y += vy * dt; if (y < floor) { y += (floor - y) * Math.min(1, dt * 4); vy = Math.max(vy, 0); } if (end) y += (floor - y) * dt * 2.5; if (y > 8.6) { y = 8.6; vy = 0; } if (!go) y = low; }
     else { vy -= 24 * dt; y += vy * dt; if (y < low) { y = low; vy = 0; } }
     const mid = y + (cfg.body || 1.2);
-    for (const g of stars) if (!g.userData.got && Math.abs(g.position.x - x) < 1.9 && Math.abs(g.position.y - mid) < 2) { g.userData.got = true; o.on.star(++st.count); }
+    for (const g of stars) if (!g.userData.got && Math.abs(g.position.x - x) < 1.9 && Math.abs(g.position.y - mid) < 2) st.take(g);
     for (const f of foes) { if (!f.hit && Math.abs(f.g.position.x - x) < 1.7 && Math.abs(f.g.position.y + (fly ? 0 : .7) - (fly ? mid : y + .7)) < (fly ? 1.5 : 1.15)) { f.hit = t; bump = t; beep(200, .25, 0, 'triangle', .2); beep(150, .25, .12, 'triangle', .2); if (!fly) vy = 5; } f.tick(t, f.hit ? clamp((t - f.hit) / .8) : 0, f); }
     moves.forEach(f => f(t, x)); v.position.set(x, y, 0); v.rotation.z = slow ? Math.sin(t * 26) * .12 : fly ? Math.sin(t * 1.6) * .05 : 0; v.userData.spin(t, go && x < DIST - .3, x, y);
     riders.forEach((m, i) => { const [a, b, c] = seats[i], q = clamp((t - .7 - i * .8) / .9), j = clamp((now / 1000 - st.hop - i * .1) / .6); m.position.set(a - 3 * (1 - q), b * q + (.1 - low) * (1 - q) + Math.sin(q * Math.PI) * 2 + (q >= 1 && !fly ? 0 : 0) + (q >= 1 ? Math.sin(j * Math.PI) * .25 : 0), c + (1 - q) * 2.4); m.rotation.y = .4 * q; m.userData.arms.forEach((r, n) => r.rotation.z = (n ? 1 : -1) * (q >= 1 ? 2.3 + Math.sin(t * 7 + i + n) * .3 : .5)); });

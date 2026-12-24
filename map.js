@@ -689,7 +689,7 @@ const TownMap = (() => {
     }
     const nt = Object.keys(NEWTOWNS).find(t => NEWTOWNS[t].kind === kind);
     if (nt) { walk = null; trip = newLands[nt].ride({ host, dolls: lastDolls, aspect: cam.aspect, from, to, on, bg: airBg }); return; }
-    const plane = kind === 'plane', DIST = plane ? 96 : 66, BOARD = 3, RIDE = plane ? 11 : 10, SKY = 9;
+    const plane = kind === 'plane', DIST = plane ? 96 : 66, BOARD = 3, RIDE = (plane ? 11 : 10) / (1 + .05 * (Meteor.lv() - 1)), SKY = 9;
     const s = new T.Scene(); s.background = airBg;
     s.add(new T.HemisphereLight(0xffffff, 0xffd9b0, 2.1)); const l = new T.DirectionalLight(0xfff0d8, 1.5); l.position.set(-6, 14, 12); s.add(l);
     const c = new T.PerspectiveCamera(32, cam.aspect, .1, 300), moves = [];
@@ -738,10 +738,15 @@ const TownMap = (() => {
     for (let i = 0; i < 8; i++) {
       const k = .2 + i * .085, g = group(s, DIST * k, 0, 1.5), y = height(k) + (plane ? 1.8 : 4.4) + (i % 2 ? 1.6 : plane ? -2.4 : .2) + (plane ? 1.6 : 0);
       mesh(new T.ExtrudeGeometry(shp, { depth: .2, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2 }), 0xffd23f, 0, 0, 0, g).material = new T.MeshLambertMaterial({ color: 0xffd23f, emissive: 0xd08a00, emissiveIntensity: .45 });
-      const h = new T.Mesh(new T.SphereGeometry(1.35, 8, 8), new T.MeshBasicMaterial({ visible: false })); g.add(h); h.userData.g = g; stars.push(h);
-      moves.push(t => { g.position.y = y + Math.sin(t * 2 + i) * .3; g.rotation.y = Math.sin(t * 2.4 + i) * .7; if (g.userData.got) { g.scale.multiplyScalar(.86); g.position.y += (1 - g.scale.x) * 2; } });
+      const h = new T.Mesh(new T.SphereGeometry(1.35, 8, 8), new T.MeshBasicMaterial({ visible: false })); g.add(h); h.userData.g = g; stars.push(h); const sway = Meteor.dress(g);
+      moves.push(t => { g.position.y = y + sway(t); g.rotation.y = Math.sin(t * 2.4 + i) * .7; if (g.userData.got) { g.scale.multiplyScalar(.86); g.position.y += (1 - g.scale.x) * 2; } });
     }
 
+    for (let i = 0; i < Meteor.traps(); i++) { // 刺刺球：點到會少 1 顆
+      const j = 1.5 + i * 2, k = .2 + j * .085, g = Meteor.trap(), y = height(k) + (plane ? 4.6 : 5.6); g.position.set(DIST * k, y, 1.5); s.add(g);
+      const h = new T.Mesh(new T.SphereGeometry(1.05, 8, 8), new T.MeshBasicMaterial({ visible: false })); g.add(h); h.userData.g = g; g.userData.trap = true; stars.push(h);
+      moves.push(t => { g.position.y = y + Math.sin(t * 1.6 + i) * .5; g.rotation.z = Math.sin(t * 3 + i) * .2; if (g.userData.got) g.scale.multiplyScalar(.86); });
+    }
     let start = 0, hop = -9, count = 0, blown = false, over = false;
     const fade = host.querySelector('#fade'); fade.classList.add('on');
     trip = {
@@ -749,10 +754,11 @@ const TownMap = (() => {
       tap(x, y) {
         ray.setFromCamera(new T.Vector2(x, y), c);
         const hit = ray.intersectObjects(stars.filter(h => !h.userData.g.userData.got))[0];
-        if (hit) { hit.object.userData.g.userData.got = true; on.star(++count); } else on.tap();
+        if (hit) { const g = hit.object.userData.g, w = g.userData.trap ? -1 : Meteor.pick(g); g.userData.got = true; count = Math.max(0, count + w); on.star(count, w); } else on.tap();
         hop = performance.now() / 1000;
       },
       finish() { if (over) return; over = true; on.done(count); },
+      debug: () => ({ stars, k: DIST, x: v.position.x }),
       step(now) {
         start = start || now;
         const t = (now - start) / 1000, k = clamp((t - BOARD) / RIDE), go = ease(k);
@@ -826,5 +832,5 @@ const TownMap = (() => {
     requestAnimationFrame(frame);
   }
 
-  return { init, open, close, visit, visitHome, goTo, celebrate, travel, skip: () => trip && trip.finish(), STEPS };
+  return { init, open, close, visit, visitHome, goTo, celebrate, travel, skip: () => trip && trip.finish(), now: () => trip, STEPS };
 })();
