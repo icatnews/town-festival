@@ -140,10 +140,16 @@
       if (f.key) { lv.gate = seg; lv.key = center(spot); }
       else { lv.walls.push(seg); lv.portal = { a: center(spot), b: center(c2) }; }
     }
+    if (f.twin) {                                 // 第二顆珠子從右上角出發，有自己的終點
+      const c2 = cols - 1, far = cellPath(m, n, c2).dist;
+      const g2 = [...Array(n).keys()].filter(c => c !== goalCell && c !== 0 && c !== c2).sort((a, b) => far[b] - far[a])[0];
+      lv.start2 = center(c2); lv.goal2 = center(g2); used.add(c2); used.add(g2);
+    }
     const shut = lv.gate ? [lv.gate] : [];
     const legs = () => {
       const l = lv.key ? [[lv.start, lv.key, shut], [lv.key, lv.goal, []]]
         : lv.portal ? [[lv.start, lv.portal.a, []], [lv.portal.b, lv.goal, []]] : [[lv.start, lv.goal, []]];
+      if (lv.start2) l.push([lv.start2, lv.goal2, []]);
       if (lv.cp) l.push([lv.portal ? lv.portal.b : lv.start, lv.cp, []], [lv.cp, lv.goal, []]);
       return l;
     };
@@ -210,5 +216,15 @@
   ];
   const daily = n => make(0, { cfg: DAILY[n % DAILY.length], seed: n * 31 + 7 });
 
-  g.Levels = { daily, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
+  // 雙珠模式（編號 1000 起）與記憶迷宮（編號 2000 起），各 10 關
+  const TWIN = [[4,6,.15,0,0],[5,7,.15,0,0],[5,7,.15,2,0],[5,8,.15,3,0],[5,8,.12,4,1],[6,8,.15,4,1],[6,9,.12,5,1],[6,9,.10,6,2],[7,10,.12,7,2],[7,10,.08,8,3]];
+  const MEMO = [[4,6,.10,3,0],[5,7,.10,4,0],[5,8,.10,5,1],[5,8,.10,6,1],[6,9,.10,7,1],[6,9,.10,8,2],[7,10,.10,9,2],[7,10,.08,10,3],[7,11,.08,12,3],[8,11,.08,13,4]];
+  const mode = i => {
+    const twin = i < 2000, k = i % 1000;
+    const lv = make(0, { cfg: [...(twin ? TWIN : MEMO)[k], 0, twin ? { twin: 1 } : {}], seed: i * 577 + 13 });
+    if (!twin) lv.peek = k < 3 ? 6 : k < 7 ? 5 : 4;
+    return lv;
+  };
+
+  g.Levels = { daily, mode, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
 })(typeof window !== 'undefined' ? window : globalThis);
