@@ -3,7 +3,7 @@
   const { R, WALL, HOLE, CATCH, BUMP } = Levels;
   const SENS = [['慢', .7], ['中', 1], ['快', 1.45]];
   const KEY = 'marble-v1';
-  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false, coins: 0, rate: {}, tips: {}, owned: [], orb: '', tail: '' });
+  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false, coins: 0, rate: {}, tips: {}, owned: [], orb: '', tail: '', streak: { last: 0, n: 0 }, quest: { day: 0, got: {} } });
   let root = null;
   try { root = JSON.parse(localStorage.getItem('marble-family')); } catch (e) { }
   if (!root) {                                   // 舊紀錄搬給第一位玩家
@@ -30,8 +30,8 @@
 
   /* ---------- 金幣商店 ---------- */
   const SHOP = [['orb', 'soccer', '⚽ 足球', 150], ['orb', 'earth', '🌍 地球', 300], ['orb', 'fire', '🔥 火球', 450], ['orb', 'rainbow', '🌈 彩虹', 600],
-    ['tail', 'spark', '✨ 閃光拖尾', 100], ['tail', 'heart', '💗 愛心拖尾', 250], ['tail', 'rain', '🌈 彩虹拖尾', 400], ['tail', 'gold', '👑 黃金拖尾', 0]];
-  const ORB = { soccer: '⚽', earth: '🌍', fire: '🔥' };
+    ['tail', 'spark', '✨ 閃光拖尾', 100], ['tail', 'heart', '💗 愛心拖尾', 250], ['tail', 'rain', '🌈 彩虹拖尾', 400], ['tail', 'gold', '👑 黃金拖尾', 0], ['orb', 'crystal', '🔮 水晶球', 0]];
+  const ORB = { soccer: '⚽', earth: '🌍', fire: '🔥', crystal: '🔮' };
   let tail = [], boss = null, foe = null, shots = [];
   function dressBall(px, py, r) {
     if (save.orb === 'rainbow') {
@@ -58,7 +58,7 @@
   function shop() {
     const item = ([kind, id, name, price]) => {
       const has = save.owned.includes(id), on = save[kind] === id;
-      return `<button data-id="${id}" class="pick${on ? ' sel' : ''}" ${!has && (!price || save.coins < price) ? 'disabled' : ''}>${name}${has ? '' : `<small>${price ? '🪙' + price : '寶藏關獎勵'}</small>`}</button>`;
+      return `<button data-id="${id}" class="pick${on ? ' sel' : ''}" ${!has && (!price || save.coins < price) ? 'disabled' : ''}>${name}${has ? '' : `<small>${price ? '🪙' + price : id === 'crystal' ? '連玩 7 天' : '寶藏關獎勵'}</small>`}</button>`;
     };
     popup('金幣商店', `你有 🪙 ${save.coins}。點一下購買或換上，再點一下脫掉。<h3>鋼珠造型</h3><div class="row">${SHOP.filter(x => x[0] === 'orb').map(item).join('')}</div><h3>拖尾</h3><div class="row">${SHOP.filter(x => x[0] === 'tail').map(item).join('')}</div>`,
       [['回我的收藏', collection], ['完成', menu, true]]);
@@ -105,6 +105,37 @@
   const rateSum = c => [...Array(20).keys()].reduce((a, i) => a + (save.rate[c * 20 + i] || 0), 0);
   const TREASURE = 48;
   const makeTreasure = i => Object.assign(Levels.make(0, { cfg: [7, 11, .15, 7 + (i - 500 >> 1), 3, 1, { stars: 8 }], seed: i * 911 }), { name: '黃金寶藏' });
+
+  /* ---------- 每日任務與連續天數 ---------- */
+  const QUESTS = [['win', '過 3 關', 3, 30], ['clean', '有 2 關一次都沒掉洞', 2, 40], ['three', '拿到 1 次三星評分 ★★★', 1, 40],
+    ['star', '撿到 5 顆 ⭐', 5, 30], ['mode', '過 1 關雙珠或記憶迷宮', 1, 40], ['daily', '完成今天的每日挑戰', 1, 40]];
+  const dayNo = offset => { const t = new Date(Date.now() - offset * 864e5); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
+  const todays = () => { const k = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); return [0, 1, 3].map(o => QUESTS[(k + o) % QUESTS.length]); };
+  const quest = () => { if (save.quest.day !== dayNo(0)) save.quest = { day: dayNo(0), got: {} }; return save.quest; };
+  const streakNow = () => save.streak.last === dayNo(0) || save.streak.last === dayNo(1) ? save.streak.n : 0;
+  function questWin(r) {                               // 過關時呼叫，回傳要顯示的獎勵訊息
+    let note = '';
+    if (save.streak.last !== dayNo(0)) {
+      const n = streakNow() + 1, bonus = 10 * Math.min(n, 7);
+      save.streak = { last: dayNo(0), n }; save.coins += bonus; note += `<br>🔥 連續第 ${n} 天　🪙 +${bonus}`;
+      if (n >= 7 && !save.owned.includes('crystal')) { save.owned.push('crystal'); save.orb = 'crystal'; note += '<br>🔮 得到限定「水晶球」！'; }
+    }
+    const q = quest(), add = { win: 1, clean: r.falls === 0 ? 1 : 0, three: r.rating === 3 ? 1 : 0, star: r.stars, mode: r.mode ? 1 : 0, daily: r.daily ? 1 : 0 };
+    for (const [id, name, goal, pay] of todays()) {
+      const before = q.got[id] || 0;
+      q.got[id] = Math.min(goal, before + add[id]);
+      if (before < goal && q.got[id] >= goal) { save.coins += pay; note += `<br>📋 任務完成：${name}　🪙 +${pay}`; }
+    }
+    store(); return note;
+  }
+  function questBoard() {
+    const q = quest(), n = streakNow();
+    popup('今日任務', `🔥 連續 ${n} 天${save.owned.includes('crystal') ? '　🔮 已拿到水晶球' : `　再 ${Math.max(1, 7 - n)} 天送 🔮 水晶球`}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d <= n ? 'on' : ''}">${d === 7 ? '🔮' : d}</i>`).join('')}</div>${todays().map(([id, name, goal, pay]) => { const v = q.got[id] || 0; return `<div class="tip"><b>${v >= goal ? '✅' : '⬜'} ${name}</b><br>${v} / ${goal}　🪙 ${pay}</div>`; }).join('')}<small>每天過第一關就算簽到，任務每天換。</small>`, [['好', menu]]);
+  }
+  function questCard() {
+    const q = quest(), done = todays().filter(([id, , goal]) => (q.got[id] || 0) >= goal).length;
+    $('qsub').textContent = `完成 ${done} / 3　🔥 連續 ${streakNow()} 天`;
+  }
 
   /* ---------- 新機關教學 ---------- */
   const TIPS = [
@@ -673,6 +704,7 @@
     if (view === null) home(); else chapter(view);
   }
   function home() {
+    questCard();
     $('menu').classList.add('on');
     $('who').textContent = `👤 ${root.cur} ▾`;
     const box = $('chapters'); box.innerHTML = '';
@@ -755,12 +787,13 @@
     const coins = 10 + rating * 5 + (first && !oldBest ? 10 : 0) + (boss ? 50 : 0) + (idx >= 500 && idx < 600 ? 200 : 0);
     save.rate[idx] = Math.max(save.rate[idx] || 0, rating); save.coins += coins;
     if (idx >= 500 && idx < 600 && !save.owned.includes('gold')) { save.owned.push('gold'); save.tail = 'gold'; }
+    const extra = questWin({ falls, rating, stars: got.size, mode: idx >= 1000 && idx < 3000, daily: !!daily });
     store(); confetti();
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
     const more = !daily && (idx >= 1000 || idx < Levels.count - 1);
     const earned = MEDALS.filter((m, k) => !had[k] && m[3](save)).map(m => `<br>${m[0]} 得到獎章「${m[1]}」`).join('');
     const secs = Math.max(1, Math.round(time));
-    const text = `<div class="rate">${'★'.repeat(rating)}<span>${'★'.repeat(3 - rating)}</span></div>${boss ? '<b>打敗魔王！</b><br>' : ''}🪙 +${coins}（共 ${save.coins}）<br>${rating < 3 ? `三星：不掉洞，而且 ${par} 秒內<br>` : ''}用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
+    const text = `<div class="rate">${'★'.repeat(rating)}<span>${'★'.repeat(3 - rating)}</span></div>${boss ? '<b>打敗魔王！</b><br>' : ''}🪙 +${coins}${extra}<br>（共 ${save.coins} 金幣）<br>${rating < 3 ? `三星：不掉洞，而且 ${par} 秒內<br>` : ''}用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
     if (daily) popup('今日挑戰完成！', text, [['分享成績', () => share(`滾珠小木盒 ${label(idx)} 挑戰：${root.cur} 用了 ${secs} 秒，掉洞 ${falls} 次，星星 ${got.size}/3！換你了：`)], ['回選關', menu, true]]);
     else popup(idx < 1000 && idx % 20 === 19 ? `第 ${(idx + 1) / 20} 章完成！` : '過關！', text, more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]]);
   }
@@ -860,6 +893,7 @@
   $('key').onclick = () => askCode(false);
   $('who').onclick = choosePlayer;
   $('bag').onclick = collection;
+  $('quest').onclick = questBoard;
   $('daily').onclick = () => start('d' + today());
 
   let lock = null;

@@ -136,6 +136,8 @@ canvas{display:block}
 #grid button.treasure{grid-column:1/-1;aspect-ratio:auto;height:auto;padding:12px;border-radius:16px;font-size:17px;color:#4a3000;background:linear-gradient(135deg,#ffe27a,#d99a1c,#ffe9a8);box-shadow:0 5px 0 #8a5f0e;text-shadow:none}
 #grid button.treasure:disabled{filter:grayscale(.6)}
 #card{max-height:88vh;overflow-y:auto}
+#modes #quest{grid-column:1/-1;background:linear-gradient(135deg,#f2b441,#c9731d);color:#fff}
+.days{display:flex;justify-content:center;gap:5px;margin:8px 0}.days i{font-style:normal;width:30px;height:30px;line-height:30px;border-radius:50%;background:#0000001a;font-size:14px}.days i.on{background:#f2a91e;color:#fff}
 </style>
 </head>
 <body>
@@ -143,7 +145,8 @@ canvas{display:block}
   <div class="head"><h1><i class="ball"></i>滾珠小木盒</h1><button class="chip" id="who"></button></div>
   <div id="chapters"></div>
   <div id="modes">
-    <button class="mode m1" id="daily"><em>📅</em><b>每日挑戰</b><small></small></button>
+    <button class="mode" id="quest"><em>📋</em><b>今日任務</b><small id="qsub"></small></button>
+      <button class="mode m1" id="daily"><em>📅</em><b>每日挑戰</b><small></small></button>
     <button class="mode m2" id="endless"><em>♾️</em><b>無限模式</b><small></small></button>
     <button class="mode m3" id="twin"><em>👯</em><b>雙珠模式</b><small>一次控兩顆</small></button>
     <button class="mode m4" id="memo"><em>🧠</em><b>記憶迷宮</b><small>記住洞的位置</small></button>
