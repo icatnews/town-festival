@@ -738,3 +738,8 @@ button.read{position:absolute;left:6px;bottom:4px;font-size:clamp(13px,2.2vh,19p
 .goods .pic{height:15vh;width:100%;display:flex;align-items:center;justify-content:center}.goods img{height:100%;max-width:100%;object-fit:contain}.goods i{font-style:normal;font-size:9vh;line-height:1}.goods em{position:absolute;left:8px;top:6px;font-style:normal;font-size:.95em}
 .goods small{border-radius:99px;padding:.1em .7em;background:#ddd8cc;font-size:.88em;line-height:1.35}.goods small.can{background:#4a4f9f;color:#fff}.goods small.yes{background:#ff8f3a;color:#fff}.goods small.own{background:none;color:#3d8a34}.goods .nope{animation:shake .4s}
 .stp{display:inline-block;margin-left:.5em;font-size:.5em;vertical-align:middle;background:#fff1c9;border-radius:99px;padding:.15em .7em;color:#5a4332}
+/* 票卡的名字按鈕：小一點，和下面的說明拉開 */
+#trip .whose button{padding:.05em .7em .05em .3em;font-size:clamp(13px,2.1vh,18px);box-shadow:0 2px 0 rgba(120,90,50,.22)}#trip .whose button.on{box-shadow:0 0 0 2px #ff8f3a inset,0 2px 0 rgba(120,90,50,.22)}#trip .whose img{height:1.65em;width:1.65em}#trip .rule{margin:max(8px,1.1vh) 0 max(5px,.7vh)}
+#trip .whose button{min-height:28px}#trip .ticket .stamps i{white-space:nowrap}
+#trip .ticket .stamps i small{font-size:clamp(9px,min(1.9vh,1.12vw),16px);letter-spacing:-.02em}
+@media (max-aspect-ratio:3/2){#trip .ticket{padding-top:.3vh;padding-bottom:.3vh;gap:.1vh}#trip .ticket .stamps i b{width:4.6vh;height:4.6vh}}
