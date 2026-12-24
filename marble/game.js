@@ -3,26 +3,150 @@
   const { R, WALL, HOLE, CATCH, BUMP } = Levels;
   const SENS = [['慢', .7], ['中', 1], ['快', 1.45]];
   const KEY = 'marble-v1';
-  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false });
+  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false, coins: 0, rate: {}, tips: {}, owned: [], orb: '', tail: '' });
   let root = null;
   try { root = JSON.parse(localStorage.getItem('marble-family')); } catch (e) { }
   if (!root) {                                   // 舊紀錄搬給第一位玩家
     let old = {}; try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
     root = { cur: '我', data: { '我': old } };
   }
-  for (const n in root.data) root.data[n] = Object.assign(blank(), root.data[n]);
+  for (const n in root.data) {
+    const d = root.data[n];                       // 以前過的關先補發金幣
+    if (d.coins === undefined) d.coins = Object.keys(d.done || {}).length * 10;
+    root.data[n] = Object.assign(blank(), d);
+  }
   let save = root.data[root.cur];
   const store = () => {
     try { localStorage.setItem('marble-family', JSON.stringify(root)); }
     catch (e) { for (const n in root.data) root.data[n].ghost = {}; try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e2) { } }
   };
-  const label = k => typeof k === 'number' && k >= 3000 ? `無限 ${k - 2999}` : typeof k === 'number' && k >= 1000 ? `${k < 2000 ? '雙珠' : '記憶'} ${k % 1000 + 1}` : typeof k === 'number' ? `第 ${k + 1} 關` : `每日 ${+String(k).slice(5, 7)}/${+String(k).slice(7)}`;
+  const label = k => k >= 500 && k < 600 && typeof k === 'number' ? `寶藏關 ${k - 499}` : typeof k === 'number' && k >= 3000 ? `無限 ${k - 2999}` : typeof k === 'number' && k >= 1000 ? `${k < 2000 ? '雙珠' : '記憶'} ${k % 1000 + 1}` : typeof k === 'number' ? `第 ${k + 1} 關` : `每日 ${+String(k).slice(5, 7)}/${+String(k).slice(7)}`;
   const today = () => { const t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const nextEndless = d => Math.max(2999, ...Object.keys(d.best).map(Number).filter(k => k >= 3000)) + 1;
   const starTotal = d => Object.values(d.stars).reduce((a, b) => a + b, 0);
-  const passed = d => Object.keys(d.best).filter(k => k[0] !== 'd' && k < 1000).length;
+  const passed = d => Object.keys(d.best).filter(k => k[0] !== 'd' && (k < 500)).length;
   const modeDone = (d, base) => [...Array(10).keys()].every(i => d.best[base + i]);
+
+  /* ---------- 金幣商店 ---------- */
+  const SHOP = [['orb', 'soccer', '⚽ 足球', 150], ['orb', 'earth', '🌍 地球', 300], ['orb', 'fire', '🔥 火球', 450], ['orb', 'rainbow', '🌈 彩虹', 600],
+    ['tail', 'spark', '✨ 閃光拖尾', 100], ['tail', 'heart', '💗 愛心拖尾', 250], ['tail', 'rain', '🌈 彩虹拖尾', 400], ['tail', 'gold', '👑 黃金拖尾', 0]];
+  const ORB = { soccer: '⚽', earth: '🌍', fire: '🔥' };
+  let tail = [], boss = null, foe = null, shots = [];
+  function dressBall(px, py, r) {
+    if (save.orb === 'rainbow') {
+      const g2 = ctx.createLinearGradient(px - r, py - r, px + r, py + r);
+      ['#ff5f6d', '#ffc371', '#f9f871', '#5ee7a0', '#4facfe', '#b06ab3'].forEach((c, i) => g2.addColorStop(i / 5, c));
+      ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff9'; ctx.beginPath(); ctx.arc(px - r * .35, py - r * .38, r * .22, 0, 7); ctx.fill();
+    } else if (ORB[save.orb]) { ctx.font = `${r * 2.15}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(ORB[save.orb], px, py + r * .07); }
+  }
+  function drawTail() {
+    if (!save.tail || !ball) return;
+    if (state === 'play') { const l = tail[tail.length - 1]; if (!l || Math.hypot(l[0] - ball.x, l[1] - ball.y) > .13) tail.push([ball.x, ball.y]); if (tail.length > 14) tail.shift(); }
+    tail.forEach(([x, y], i) => {
+      const k = (i + 1) / tail.length; ctx.globalAlpha = k * .75;
+      if (save.tail === 'heart') icon('💗', x, y, .1 + .18 * k);
+      else {
+        ctx.fillStyle = save.tail === 'rain' ? `hsl(${i * 26},90%,60%)` : save.tail === 'gold' ? '#ffcf3f' : '#fff';
+        ctx.beginPath(); ctx.arc(x * cell, y * cell, R * cell * k * (save.tail === 'spark' ? .4 : .7), 0, 7); ctx.fill();
+        if (save.tail === 'gold' && i % 3 === 0) icon('✨', x, y, .22);
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+  function shop() {
+    const item = ([kind, id, name, price]) => {
+      const has = save.owned.includes(id), on = save[kind] === id;
+      return `<button data-id="${id}" class="pick${on ? ' sel' : ''}" ${!has && (!price || save.coins < price) ? 'disabled' : ''}>${name}${has ? '' : `<small>${price ? '🪙' + price : '寶藏關獎勵'}</small>`}</button>`;
+    };
+    popup('金幣商店', `你有 🪙 ${save.coins}。點一下購買或換上，再點一下脫掉。<h3>鋼珠造型</h3><div class="row">${SHOP.filter(x => x[0] === 'orb').map(item).join('')}</div><h3>拖尾</h3><div class="row">${SHOP.filter(x => x[0] === 'tail').map(item).join('')}</div>`,
+      [['回我的收藏', collection], ['完成', menu, true]]);
+    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => {
+      const [kind, id, , price] = SHOP.find(x => x[1] === b.dataset.id);
+      if (!save.owned.includes(id)) { save.coins -= price; save.owned.push(id); tone(988, .2, .2); tone(1319, .3, .2, 'sine', .1); }
+      save[kind] = save[kind] === id ? '' : id; store(); shop();
+    };
+  }
+
+  /* ---------- 魔王：每章最後一關 ---------- */
+  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬']];
+  const bossFor = i => !daily && i < Levels.count && i % 20 === 19 ? { c: i / 20 | 0, face: BOSSES[i / 20 | 0][0], shot: BOSSES[i / 20 | 0][1] } : null;
+  function resetBoss() {
+    shots = [];
+    foe = boss && { x: boss.shot ? lv.cols / 2 : lv.start[0], y: boss.shot ? lv.rows / 2 : lv.start[1], next: 5 };
+  }
+  function bossStep(dt) {                               // 回傳 true 代表被抓到
+    if (!boss) return false;
+    const t = time - tries;
+    if (t < 4) return false;
+    if (!boss.shot) {                                   // 追逐型：穿牆慢慢靠近
+      const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = .28 + boss.c * .015;
+      foe.x += dx / d * v * dt; foe.y += dy / d * v * dt;
+      return d < .38;
+    }
+    if (t >= foe.next) {                                // 噴射型：朝鋼珠目前的位置丟
+      foe.next = t + 4.8 - boss.c * .1; const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = 1.15 + boss.c * .05;
+      shots.push({ x: foe.x, y: foe.y, vx: dx / d * v, vy: dy / d * v }); tone(150, .3, .2, 'sawtooth', 0, 300);
+    }
+    shots = shots.filter(q => q.x > 0 && q.y > 0 && q.x < lv.cols && q.y < lv.rows && !lv.walls.some(w => Levels.segDist(q.x, q.y, w) < .1));   // 牆會擋住
+    return shots.some(q => { q.x += q.vx * dt; q.y += q.vy * dt; return Math.hypot(q.x - ball.x, q.y - ball.y) < R + .13; });
+  }
+  function drawBoss(now) {
+    if (!boss || !foe) return;
+    const t = time - tries;
+    ctx.globalAlpha = t < 4 && state !== 'ready' ? (now / 200 % 2 < 1 ? .35 : .8) : .92;
+    const warn = boss.shot && state === 'play' && foe.next - t < .9 && foe.next - t > 0;
+    if (warn) { ctx.fillStyle = 'rgba(255,60,40,.35)'; ctx.beginPath(); ctx.arc(foe.x * cell, foe.y * cell, cell * (.55 + .12 * Math.sin(now / 60)), 0, 7); ctx.fill(); }
+    icon(boss.face, foe.x, foe.y, .9);
+    for (const q of shots) icon(boss.shot, q.x, q.y, .45);
+    ctx.globalAlpha = 1;
+  }
+  const rateSum = c => [...Array(20).keys()].reduce((a, i) => a + (save.rate[c * 20 + i] || 0), 0);
+  const TREASURE = 48;
+  const makeTreasure = i => Object.assign(Levels.make(0, { cfg: [7, 11, .15, 7 + (i - 500 >> 1), 3, 1, { stars: 8 }], seed: i * 911 }), { name: '黃金寶藏' });
+
+  /* ---------- 新機關教學 ---------- */
+  const TIPS = [
+    ['mirror', v => v.mirror, '⚪➡️　🟠⬅️', '鏡像珠', '有 ⇄ 的橘珠，方向和你傾斜的相反。'],
+    ['magnet', v => v.magnet, '⚪🧲🟠', '磁鐵珠', '兩顆靠近時會互相吸住或推開。'],
+    ['plates', v => v.plates, '⚪🟧 ➜ 🔓🟠', '踏板開門', '踩到踏板，打開「另一顆」的門。'],
+    ['size', v => v.radius, '⚪　🟠　🕳️', '大小珠', '大珠滾過小洞不會掉，小珠什麼洞都會掉。'],
+    ['triple', v => v.start3, '⚪🟠🟢', '三珠', '一次控三顆，各自滾回同顏色的圈。'],
+    ['memory', v => v.peek, '👀 ➡️ 🙈', '記憶迷宮', '開頭看清楚，時間到洞就隱形。'],
+    ['blind', v => v.blind, '🧱 ➡️ 👻', '隱形牆', '牆也會消失，撞到才看得見。'],
+    ['lava', v => v.lava, '⚪⬆️　🌋', '岩漿', '岩漿從下面漲上來，往上逃！'],
+    ['planks', v => v.planks, '⚪💨 🪵💥', '木板', '虛線木板衝快一點可以撞破。'],
+    ['flip', v => v.flip, '📦 🔄 180°', '旋轉木盒', '每隔幾秒整個盒子轉半圈，看清楚方向。'],
+    ['ice', v => v.ice.length, '🧊 ⚪💨', '冰面', '很滑，早一點煞車。'],
+    ['whirl', v => v.whirl.length, '⚪➰🌀', '漩渦', '會把鋼珠吸進去，反方向用力。'],
+    ['jelly', v => v.jelly.length, '🪼 ➡️ 😵', '水母', '碰到會暈，方向顛倒 2 秒。'],
+    ['anti', v => v.anti.length, '🟪 ↔️', '反重力', '紫色格子裡方向顛倒。'],
+    ['tide', v => v.tide.length, '🚧 ⏱️', '潮汐閘門', '定時開開關關。'],
+    ['key', v => v.key, '🔑 ➡️ 🚪', '鑰匙', '先拿鑰匙，柵欄才會打開。'],
+    ['need', v => v.need, '⭐⭐⭐ ➡️ 🔓', '星座鎖', '三顆星全拿到，終點才打開。'],
+    ['boss', () => boss, '👹 💥 ⚪', '魔王關', '別被魔王或牠丟的東西碰到，滾到終點就贏。丟過來的東西，躲到牆後面就擋掉了。']];
+  const tipsFor = () => TIPS.filter(t => t[1](lv));
+  function showTips(list) {
+    popup('新機關！', list.slice(0, 3).map(t => `<div class="tip"><div class="pic">${t[2]}</div><b>${t[3]}</b><br>${t[4]}</div>`).join(''), [['知道了', () => {
+      list.slice(0, 3).forEach(t => save.tips[t[0]] = 1); store(); list.length > 3 ? showTips(list.slice(3)) : ready(true);
+    }]]);
+  }
+
+  /* ---------- 評分與彩帶 ---------- */
+  let par = 30;
+  function setPar() {
+    const path = Levels.solve(lv, lv.start, lv.goal);
+    par = (path ? path.length / 12 * 1.5 : lv.cols * lv.rows * .4) * (lv.key || lv.need ? 1.7 : 1) * (lv.start2 ? 2 : 1) + 8 + (lv.peek || 0);
+    par = Math.round(par);
+  }
+  function confetti() {
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('i'); c.className = 'confetti';
+      c.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360},90%,60%);animation-delay:${Math.random() * .5}s;animation-duration:${1.6 + Math.random()}s`;
+      document.body.appendChild(c); setTimeout(() => c.remove(), 3200);
+    }
+  }
 
   /* ---------- 獎章與收藏 ---------- */
   const MEDALS = [
@@ -126,7 +250,7 @@
   // 本關狀態：撿到的星星、鑰匙、幸運草、踩裂的葉子
   let opened = [], broken = new Set(), bumped = new Set(), daily = 0, balls = null, locked = [], seen = new Set(), trail = [], ghost = null, got = new Set(), hasKey = false, shield = 0, usedClover = false, cracked = [], clock = 0, saved = 0;
   // 畫面主題：章節決定；無限模式每 5 關換一種
-  const th = () => idx >= 3000 ? ((idx - 3000) / 5 | 0) % 9 : idx < 100 ? idx / 20 | 0 : idx < 1000 ? idx / 20 | 0 : 0;
+  const th = () => idx >= 3000 ? ((idx - 3000) / 5 | 0) % 9 : idx >= 500 && idx < 600 ? idx - 500 : idx < 500 ? idx / 20 | 0 : 0;
   const goalsOf = () => [lv.goal, lv.goal2, lv.goal3], startsOf = () => [lv.start, lv.start2, lv.start3];
   const BALLS = [null, ['#fff', '#ffc58a', '#e06a1f', '#a4430c'], ['#fff', '#b9f5b0', '#3ea84a', '#1c6a28']], RING = ['#4f9588', '#e07a2f', '#3ea84a'];
   // 旋轉木盒：每隔幾秒轉半圈
@@ -138,7 +262,7 @@
   const peeking = () => lv.peek && time - tries < lv.peek;
   let tries = 0;
   const driftAt = b => { const e = Math.max(-1, Math.min(1, Math.sin(clock * 1.3 + b.phase) * 1.7)) * .23; return [b.x + b.dx * e, b.y + b.dy * e]; };
-  const theme = () => BOXES[save.box][2] || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || BOXES[save.box][2] || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
@@ -326,6 +450,7 @@
     const gr = ctx.createRadialGradient(px - r * .38, py - r * .42, r * .05, px, py, r);
     SKINS[save.skin][2].forEach((c, i) => gr.addColorStop([0, .25, .6, .85, 1][i], c));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+    if (state !== 'fall') dressBall(px, py, r);
     if (balls) balls.forEach((q, n) => {
       if (!n) return;
       const bx = q.x * cell, by = q.y * cell, rr2 = (q.r || R) * cell, g2 = ctx.createRadialGradient(bx - rr2 * .38, by - rr2 * .42, rr2 * .05, bx, by, rr2);
@@ -333,6 +458,7 @@
       ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(bx, by, rr2, 0, 7); ctx.fill();
       if (q.mirror && !locked[n]) { ctx.fillStyle = '#fff'; ctx.font = `bold ${rr2 * 1.5}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⇄', bx, by); }
     });
+    drawTail(); drawBoss(now);
     if (lv.lava) {
       const top = (lv.rows - Math.max(0, time - tries - 4) * lv.lava) * cell, bottom = lv.rows * cell;
       if (top < bottom) {
@@ -421,6 +547,9 @@
 
   function check(now) {
     knock(); pickups();
+    if (bossStep(1 / 960)) {
+      state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx: ball.x, hy: ball.y }; falls++; tone(180, .6, .35, 'sawtooth', 0, 60); navigator.vibrate && navigator.vibrate(120); roll(0); footer(); return;
+    }
     if (lv.lava && ball.y > lv.rows - Math.max(0, time - tries - 4) * lv.lava) {
       state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx: ball.x, hy: ball.y }; falls++; tone(200, .6, .35, 'sawtooth', 0, 70); roll(0); footer(); return;
     }
@@ -486,7 +615,7 @@
       balls = startsOf().filter(Boolean).map((p, n) => ({ x: p[0], y: p[1], vx: 0, vy: 0, n, r: lv.radius ? lv.radius[n] : 0, mirror: lv.mirror && n === 1 }));
       ball = balls[0]; locked = balls.map(() => false);
     }
-    hintPath = route();
+    hintPath = route(); resetBoss();
   }
 
   function sample() { while (trail.length <= time * 10 && trail.length < 1800) trail.push([Math.round(ball.x * 100), Math.round(ball.y * 100)]); }
@@ -565,31 +694,37 @@
     $('cname').textContent = CHAPS[k][1];
     const stars = [...Array(20).keys()].reduce((a, i) => a + (save.stars[k * 20 + i] || 0), 0);
     $('cprog').textContent = `過了 ${cleared(k)} / 20 關` + (k ? `　⭐ ${stars} / 60` : '');
-    $('chint').textContent = '👑 是有中途存檔點的大關卡';
+    $('chint').textContent = '👑 大關卡　第 ' + (k * 20 + 20) + ' 關有魔王';
     const g = $('grid'); g.innerHTML = '';
     for (let i = k * 20; i < k * 20 + 20; i++) {
       const b = document.createElement('button'); if (i % 10 === 9) b.className = 'boss';
       const st = save.stars[i] || 0;
       const mark = save.best[i] ? (k ? '★'.repeat(st) + '☆'.repeat(3 - st) : '✓' + Math.round(save.best[i]) + '秒') : save.done[i] ? '跳過' : k ? '☆☆☆' : '';
       b.disabled = !open(i);
-      b.innerHTML = `${i + 1}<small>${open(i) ? mark : '🔒'}</small>`;
+      b.innerHTML = `${i + 1}<small>${open(i) ? mark : '🔒'}</small>${save.rate[i] ? `<s>${['', '🥉', '🥈', '🥇'][save.rate[i]]}</s>` : ''}`;
       b.onclick = () => start(i);
       g.appendChild(b);
     }
+    const t = document.createElement('button'), have = rateSum(k), can = root.free || have >= TREASURE;
+    t.className = 'treasure'; t.disabled = !can;
+    t.innerHTML = `${can ? '🏆' : '🔒'} 黃金寶藏關<small>${save.best[500 + k] ? '已挖到寶藏 ✓' : `評分星 ${have} / ${TREASURE}${can ? '，可以挑戰了' : ' 開啟'}`}</small>`;
+    t.onclick = () => start(500 + k); g.appendChild(t);
   }
   async function start(i) {
     daily = typeof i === 'string' ? +i.slice(1) : 0;
-    view = !daily && i < Levels.count ? i / 20 | 0 : null;
+    view = !daily && i < Levels.count ? i / 20 | 0 : !daily && i >= 500 && i < 600 ? i - 500 : null;
     if (view !== null && view !== save.chap) { save.chap = view; store(); }
     initSound(); await askTilt(); awake();
-    idx = i; bumped = new Set(); lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : Levels.make(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
+    idx = i; bumped = new Set(); lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : i >= 500 ? makeTreasure(i) : Levels.make(i); boss = bossFor(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
     $('menu').classList.remove('on'); $('chap').classList.remove('on'); $('play').classList.add('on');
-    $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
+    $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 500 && i < 600 ? label(i) : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
-    respawn(); footer(); state = 'ready'; layout(); ready();
+    tail = []; setPar(); respawn(); footer(); state = 'ready'; layout(); ready();
   }
-  function ready() {
+  function ready(seen_) {
     state = 'ready'; roll(0);
+    const unseen = tipsFor().filter(t => !save.tips[t[0]]);
+    if (unseen.length && !seen_) return showTips(unseen);
     const news = { 20: '撿星星！每關有 3 顆，撿不撿都能過關。', 22: '🍄 蘑菇會把鋼珠彈開。', 24: '先拿 🔑，柵欄才會打開。', 26: '爛泥巴會讓鋼珠變慢。', 27: '落葉風會把鋼珠往箭頭方向推。',
       28: '滾進紫色樹洞，會從藍色樹洞出來。', 30: '🍀 撿到幸運草，掉洞時會彈回來一次。', 32: '🐞 甲蟲爬來爬去，等牠讓路再過。', 34: '天黑了，只看得到鋼珠附近。', 36: '🍂 枯葉只能滾過一次，第二次就是洞。',
       40: '藍色冰面很滑，早一點煞車！', 42: '有些冰洞靠近了才看得見，慢慢走。', 44: '冰洞會左右漂，等它漂開再過。', 46: '⏳ 限時！時間到冰就融了，要重來。',
@@ -600,7 +735,7 @@
     const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
-    popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]]);
+    popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []));
   }
   function win() {
     state = 'win'; roll(0); sample();
@@ -616,11 +751,16 @@
     else if (oldBest) note = `<br>最快紀錄 ${Math.round(oldBest)} 秒`;
     if (fewest !== null && falls < fewest) note += '<br>👏 掉洞次數是歷來最少';
     record({ s: Math.max(1, Math.round(time)), f: falls, st: got.size });
+    const rating = 1 + (falls <= 1 ? 1 : 0) + (falls === 0 && time <= par ? 1 : 0);
+    const coins = 10 + rating * 5 + (first && !oldBest ? 10 : 0) + (boss ? 50 : 0) + (idx >= 500 && idx < 600 ? 200 : 0);
+    save.rate[idx] = Math.max(save.rate[idx] || 0, rating); save.coins += coins;
+    if (idx >= 500 && idx < 600 && !save.owned.includes('gold')) { save.owned.push('gold'); save.tail = 'gold'; }
+    store(); confetti();
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
     const more = !daily && (idx >= 1000 || idx < Levels.count - 1);
     const earned = MEDALS.filter((m, k) => !had[k] && m[3](save)).map(m => `<br>${m[0]} 得到獎章「${m[1]}」`).join('');
     const secs = Math.max(1, Math.round(time));
-    const text = `用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
+    const text = `<div class="rate">${'★'.repeat(rating)}<span>${'★'.repeat(3 - rating)}</span></div>${boss ? '<b>打敗魔王！</b><br>' : ''}🪙 +${coins}（共 ${save.coins}）<br>${rating < 3 ? `三星：不掉洞，而且 ${par} 秒內<br>` : ''}用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
     if (daily) popup('今日挑戰完成！', text, [['分享成績', () => share(`滾珠小木盒 ${label(idx)} 挑戰：${root.cur} 用了 ${secs} 秒，掉洞 ${falls} 次，星星 ${got.size}/3！換你了：`)], ['回選關', menu, true]]);
     else popup(idx < 1000 && idx % 20 === 19 ? `第 ${(idx + 1) / 20} 章完成！` : '過關！', text, more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]]);
   }
@@ -684,7 +824,7 @@
   function collection() {
     const have = starTotal(save);
     const list = (title, items, key) => `<h3>${title}</h3><div class="row">${items.map((it, k) => `<button data-k="${key}" data-v="${k}" class="pick${save[key] === k ? ' sel' : ''}" ${have < it[1] ? 'disabled' : ''}>${it[0]}${have < it[1] ? `<small>⭐${it[1]}</small>` : ''}</button>`).join('')}</div>`;
-    popup('我的收藏', `你有 ⭐ ${have}，星星越多解鎖越多。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['完成', menu]]);
+    popup('我的收藏', `⭐ ${have}　🪙 ${save.coins}<br>星星越多解鎖越多；金幣到商店花。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['🪙 金幣商店', shop], ['完成', menu, true]]);
     for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; store(); collection(); };
   }
   function pickMode(base, title, text) {
@@ -740,7 +880,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
   document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#chap,#card')) e.preventDefault(); }, { passive: false });
 
-  window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
+  window.__marble = { get boss() { return boss && { ...foe, shots: shots.length }; }, get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
   menu();
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

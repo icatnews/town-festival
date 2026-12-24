@@ -128,6 +128,14 @@ canvas{display:block}
 #chap.c8{background:radial-gradient(#ffffff55 3px,#0000 4px) 0 0/46px 46px,linear-gradient(#e574a6,#8d3f78)}
 .c8 #grid button{color:#fff;background:repeating-conic-gradient(#ff7fb0 0 30deg,#fff0f6 0 60deg);box-shadow:0 0 0 3px #fff,0 7px 14px #0006;text-shadow:0 1px 3px #7a1650,0 0 6px #7a1650}
 .modes{max-height:46vh;overflow-y:auto;touch-action:pan-y;padding:3px}
+.tip{background:#0000000d;border-radius:12px;padding:8px;margin:6px 0}.tip .pic{font-size:25px;white-space:nowrap}
+.rate{font-size:40px;color:#f2a91e;text-shadow:0 2px 0 #0003}.rate span{color:#0002}
+.confetti{position:fixed;top:-12px;width:8px;height:13px;z-index:99;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+#grid button{position:relative}#grid s{position:absolute;left:-4px;top:-6px;font-size:16px;text-decoration:none}
+#grid button.treasure{grid-column:1/-1;aspect-ratio:auto;height:auto;padding:12px;border-radius:16px;font-size:17px;color:#4a3000;background:linear-gradient(135deg,#ffe27a,#d99a1c,#ffe9a8);box-shadow:0 5px 0 #8a5f0e;text-shadow:none}
+#grid button.treasure:disabled{filter:grayscale(.6)}
+#card{max-height:88vh;overflow-y:auto}
 </style>
 </head>
 <body>
