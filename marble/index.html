@@ -136,8 +136,13 @@ canvas{display:block}
 #grid button.treasure{grid-column:1/-1;aspect-ratio:auto;height:auto;padding:12px;border-radius:16px;font-size:17px;color:#4a3000;background:linear-gradient(135deg,#ffe27a,#d99a1c,#ffe9a8);box-shadow:0 5px 0 #8a5f0e;text-shadow:none}
 #grid button.treasure:disabled{filter:grayscale(.6)}
 #card{max-height:88vh;overflow-y:auto}
-#modes #quest{grid-column:1/-1;background:linear-gradient(135deg,#f2b441,#c9731d);color:#fff}
+#modes #fun{background:linear-gradient(135deg,#8e6ad8,#d9558f);color:#fff}
+#modes #quest{background:linear-gradient(135deg,#f2b441,#c9731d);color:#fff}
 .days{display:flex;justify-content:center;gap:5px;margin:8px 0}.days i{font-style:normal;width:30px;height:30px;line-height:30px;border-radius:50%;background:#0000001a;font-size:14px}.days i.on{background:#f2a91e;color:#fff}
+#items{display:flex;justify-content:center;gap:8px;padding:0 8px 4px}#items button{font-size:13px}#items button:disabled{opacity:.4}
+.fair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fair button{display:flex;flex-direction:column;gap:2px;padding:10px 6px;border:0;border-radius:14px;background:#fff8;box-shadow:0 3px 0 #0002;font:inherit;color:inherit}.fair small{font-size:11px;opacity:.75}
+.album{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}.album i{font-style:normal;font-size:24px;background:#0000000d;border-radius:8px;padding:2px}
+.pic.spin{font-size:64px;animation:spin 1.3s cubic-bezier(.2,.6,.3,1)}@keyframes spin{to{transform:rotate(1440deg)}}
 </style>
 </head>
 <body>
@@ -146,6 +151,7 @@ canvas{display:block}
   <div id="chapters"></div>
   <div id="modes">
     <button class="mode" id="quest"><em>📋</em><b>今日任務</b><small id="qsub"></small></button>
+      <button class="mode" id="fun"><em>🎪</em><b>遊樂場</b><small id="fsub"></small></button>
       <button class="mode m1" id="daily"><em>📅</em><b>每日挑戰</b><small></small></button>
     <button class="mode m2" id="endless"><em>♾️</em><b>無限模式</b><small></small></button>
     <button class="mode m3" id="twin"><em>👯</em><b>雙珠模式</b><small>一次控兩顆</small></button>
@@ -164,6 +170,7 @@ canvas{display:block}
 <div class="screen" id="play">
   <div id="bar"><button class="pill" id="back">‹ 選關</button><div id="title"></div><button class="pill" id="cal">校正</button></div>
   <div id="wrap"><canvas id="cv"></canvas></div>
+  <div id="items"><button class="pill" data-i="freeze"></button><button class="pill" data-i="shield"></button><button class="pill" data-i="fly"></button></div>
   <div id="foot"><span id="info"></span><span class="row"><button class="pill" id="again">↻ 重來</button><button class="pill" id="hint">提示</button><button class="pill" id="skip">跳過</button></span></div>
 </div>
 <div class="screen" id="rec">
