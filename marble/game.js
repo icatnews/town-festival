@@ -331,6 +331,7 @@
       const bx = q.x * cell, by = q.y * cell, rr2 = (q.r || R) * cell, g2 = ctx.createRadialGradient(bx - rr2 * .38, by - rr2 * .42, rr2 * .05, bx, by, rr2);
       BALLS[n].forEach((c, i) => g2.addColorStop([0, .3, .75, 1][i], c));
       ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(bx, by, rr2, 0, 7); ctx.fill();
+      if (q.mirror && !locked[n]) { ctx.fillStyle = '#fff'; ctx.font = `bold ${rr2 * 1.5}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⇄', bx, by); }
     });
     if (lv.lava) {
       const top = (lv.rows - Math.max(0, time - tries - 4) * lv.lava) * cell, bottom = lv.rows * cell;
@@ -522,6 +523,10 @@
     if (lv.stars.length) bits.push(`⭐${got.size}/${lv.stars.length}${lv.need ? '（要全拿）' : ''}`);
     if (lv.key) bits.push(hasKey ? '🔑已拿到' : '🔑還沒拿');
     if (shield) bits.push('🍀保護中');
+    if (lv.mirror) bits.push('⇄ 橘珠方向相反');
+    if (lv.magnet) bits.push(lv.magnet > 0 ? '🧲 兩珠互相吸' : '🧲 兩珠互相推');
+    if (lv.plates) bits.push('踏板開對方的門');
+    if (lv.radius) bits.push('大珠不掉小洞');
     $('info').textContent = bits.join('　');
     $('again').style.display = lv.start2 ? '' : 'none';
     $('hint').style.display = falls >= 5 ? '' : 'none';
