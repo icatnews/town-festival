@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>小鎮慶典</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="author" content="Joanne">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="rotate">📱↻<br>請把平板橫著放</div>
+
+<header>
+  <img id="mai" alt="麥嬸">
+  <div id="say">歡迎光臨麥嬸早餐店！</div>
+  <div id="round"></div>
+  <button id="bAbout" class="small" aria-label="關於這個遊戲">ℹ️</button>
+  <button id="bHome" class="small">🏠</button>
+</header>
+
+<main id="menu">
+  <div id="hint">👆 點一間店，幫忙準備慶典！</div>
+  <div id="goal"></div>
+  <button id="bTv">📺 放到電視</button>
+  <button id="bBook">📖 我的本子</button>
+  <button id="bHouse">🛋️ 我的小屋</button>
+  <button id="bParty">🎲 派對大亂鬥</button>
+  <button id="bMake">✏️ 自己出題</button>
+  <button id="bBoss">👑 大魔王</button>
+  <button id="bBoat">🎫 去旅行</button>
+  <button id="bSkip">跳過 ⏭️</button>
+  <div id="trip" hidden>
+    <div class="box"><h2>🎫 我的票卡</h2><div class="tickets"></div><button id="bTripClose">回地圖</button></div>
+  </div>
+  <div id="fade"></div>
+  <div id="mode" hidden>
+    <div class="box">
+      <h2>🥐 麥嬸早餐店</h2>
+      <p>記住客人點的早餐，照順序端給他！</p>
+      <div class="prize"></div>
+      <div id="bSprint"><button data-m="n">🎯 一般</button><button data-m="s">⏱️ 60 秒衝刺</button><button data-m="c">🗼 搶先登頂</button><small></small></div>
+      <button id="bDemo">👀 先看示範</button>
+      <div class="big"><button data-n="2">👫 兩個人比賽</button><button data-n="1">🙂 一個人挑戰</button></div>
+      <button id="bModeClose">回地圖</button>
+    </div>
+  </div>
+</main>
+
+<main id="setup" hidden>
+  <div id="sides"></div>
+  <button id="bStart" class="go">開始比賽！</button>
+</main>
+
+<main id="game" hidden></main>
+
+<main id="party" hidden></main>
+
+<main id="house" hidden></main>
+
+<main id="maker" hidden></main>
+
+<main id="end" hidden>
+  <h1 id="winner"></h1>
+  <div id="result"></div>
+  <div class="big"><button id="bAgain">再比一次！</button><button id="bBack">換人玩</button><button id="bToHouse">🛋️ 去小屋</button><button id="bMap" class="go">🗺️ 看小鎮變化</button></div>
+</main>
+
+<div id="tv" hidden>
+  <div class="box">
+    <h2>📺 放到電視上玩</h2>
+    <p>手還是點平板，電視只是把畫面放大。平板和電視要連同一個 Wi-Fi。</p>
+    <p><b>iPad</b>：從右上角往下滑 → 點兩個重疊方塊的「螢幕鏡像輸出」→ 選你家電視（電視要支援 AirPlay，或接 Apple TV）。</p>
+    <p><b>Android 平板</b>：從上往下滑 → 點「投放」或「Smart View」→ 選你家電視。</p>
+    <p><b>找不到電視？</b>請大人幫忙看電視有沒有投放功能，或用「平板轉 HDMI」的線接上去。</p>
+    <button id="bTvClose" class="go">知道了</button>
+  </div>
+</div>
+
+<div id="about" class="pop" hidden>
+  <div class="box">
+    <h2>🎪 小鎮慶典</h2>
+    <p class="by"></p>
+    <p>一起動動腦的小鎮遊戲。一個人、兩個人、全家都能玩，每間店都練一種能力。</p>
+    <p><b>給大人</b>：名字、星星和小屋只存在這台裝置裡，不會自動傳出去。只有你自己把邀請碼傳給別人時，對方才看得到。沒有廣告，也不用註冊。</p>
+    <p><b>備份</b>：清除瀏覽器的資料，紀錄會一起不見。先存一份檔案，就能隨時放回來，換平板也可以。</p>
+    <div class="keep"></div>
+    <p><small>3D 畫面使用 three.js（MIT 授權）</small></p>
+    <button id="bAboutClose" class="go">知道了</button>
+  </div>
+</div>
+
+<div id="no3d" hidden>
+  <div class="box">
+    <h2>🔌 瀏覽器的 3D 畫面停掉了</h2>
+    <p>遊戲沒有壞，星星和寶物也都還在。</p>
+    <p><b>電腦</b>：把瀏覽器的視窗全部關掉，再重新打開遊戲。</p>
+    <p><b>平板</b>：把瀏覽器整個滑掉關閉，再重新打開。還是不行就重新開機。</p>
+    <button class="go" onclick="location.reload()">再試一次</button>
+  </div>
+</div>
+<script>
+// 遊戲全靠 3D 畫面；瀏覽器把 3D 關掉時，要說清楚怎麼辦，不要一片空白
+function has3D() {
+  try {
+    var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
+    if (!g) return false;
+    var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    return true;
+  } catch (e) { return false; }
+}
+function show3DHelp() { document.getElementById('no3d').hidden = false; }
+if (!has3D()) show3DHelp();
+</script>
+<script src="three.min.js"></script>
+<script src="towns.js"></script>
+<script src="dolls.js"></script>
+<script src="lands.js"></script>
+<script src="lands2.js"></script>
+<script src="lands3.js"></script>
+<script src="map.js"></script>
+<script src="shops.js"></script>
+<script src="sea.js"></script>
+<script src="sky.js"></script>
+<script src="deep.js"></script>
+<script src="farm.js"></script>
+<script src="space.js"></script>
+<script src="park.js"></script>
+<script src="dino.js"></script>
+<script src="factory.js"></script>
+<script src="snow.js"></script>
+<script src="lantern.js"></script>
+<script src="isle.js"></script>
+<script src="dive.js"></script>
+<script src="furn2.js"></script>
+<script src="furn3.js"></script>
+<script src="furniture.js"></script>
+<script src="wardrobe.js"></script>
+<script src="kraken.js"></script>
+<script src="book.js"></script>
+<script src="game.js"></script>
+<script src="party.js"></script>
+<script src="house.js"></script>
+<script src="maker.js"></script>
+<script src="share.js"></script>
+<script src="backup.js"></script>
+<script>
+// 離線功能只有放在網路上（https）才有；在電腦上直接點開也能玩
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+</script>
+</body>
+</html>

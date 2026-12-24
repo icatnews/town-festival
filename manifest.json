@@ -1,0 +1,17 @@
+{
+ "name": "小鎮慶典",
+ "short_name": "小鎮慶典",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#fdf1dc",
+ "theme_color": "#f2a65a",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
