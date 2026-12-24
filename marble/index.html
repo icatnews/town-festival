@@ -17,6 +17,9 @@ html,body{height:100%;overflow:hidden;touch-action:none;background:#3f6b66;color
 .screen.on{display:flex}
 h1{font-size:34px;letter-spacing:4px;margin:26px 0 4px;text-shadow:0 3px 0 #27463f}
 p.sub{opacity:.85;font-size:15px;margin-bottom:18px}
+#tabs{margin:8px 0 18px}
+#tabs button{opacity:.6}
+#tabs button.on{opacity:1;outline:3px solid #fff8ea}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;max-width:380px}
 button{font:inherit;border:0;cursor:pointer;color:#5a3a17;background:linear-gradient(#f6ddae,#dcb170);border-radius:14px;box-shadow:0 4px 0 #8a6231,0 6px 10px #0004,inset 0 1px 0 #fff8}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6231,inset 0 1px 0 #fff8}
@@ -45,7 +48,7 @@ canvas{display:block}
 <body>
 <div class="screen on" id="menu">
   <h1>滾珠小木盒</h1>
-  <p class="sub">第 1 章・原木盒</p>
+  <div class="row" id="tabs"><button class="pill">1・原木盒</button><button class="pill">2・森林</button></div>
   <div id="grid"></div>
   <div class="row" id="opts">
     <button class="pill" id="sens"></button>
