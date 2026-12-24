@@ -113,7 +113,7 @@
   }
 
   /* 用細格子實際走一遍：球（含半徑）能不能從 a 到 b 而不碰牆、不掉洞 */
-  function solve(lv, a, b, extra = []) {
+  function solve(lv, a, b, extra = [], r = R) {
     const N = 20, W = lv.cols * N + 1, H = lv.rows * N + 1;
     const free = new Uint8Array(W * H).fill(1);
     const block = (x0, y0, x1, y1, rad, test) => {
@@ -121,10 +121,10 @@
         for (let x = Math.max(0, Math.floor((x0-rad)*N)); x <= Math.min(W-1, Math.ceil((x1+rad)*N)); x++)
           if (test(x/N, y/N)) free[y*W+x] = 0;
     };
-    for (const s of lv.walls.concat(extra)) block(s[0], s[1], s[2], s[3], WALL + R, (x,y) => segDist(x,y,s) < WALL + R);
+    for (const s of lv.walls.concat(extra, lv.planks || [])) block(s[0], s[1], s[2], s[3], WALL + r, (x,y) => segDist(x,y,s) < WALL + r);
     for (const h of lv.holes) block(h[0], h[1], h[0], h[1], CATCH + .04, (x,y) => Math.hypot(x-h[0], y-h[1]) < CATCH + .04);
     for (const h of (lv.cracks || []).concat(lv.hidden || [], lv.whirl || [])) block(h[0], h[1], h[0], h[1], CATCH + .04, (x,y) => Math.hypot(x-h[0], y-h[1]) < CATCH + .04);
-    for (const h of lv.bumps || []) block(h[0], h[1], h[0], h[1], BUMP + R, (x,y) => Math.hypot(x-h[0], y-h[1]) < BUMP + R);
+    for (const h of lv.bumps || []) block(h[0], h[1], h[0], h[1], BUMP + r, (x,y) => Math.hypot(x-h[0], y-h[1]) < BUMP + r);
     const at = p => Math.round(p[1]*N) * W + Math.round(p[0]*N);
     const start = at(a), end = at(b), prev = new Int32Array(W*H).fill(-2), q = [start]; prev[start] = -1;
     for (let k = 0; k < q.length; k++) {
@@ -142,7 +142,8 @@
     const rand = rng(custom ? custom.seed : 9173 + index * 7919), n = cols * rows;
     const m = maze(cols, rows, braid, rand);
     const { prev, dist } = cellPath(m, n, 0);
-    const goalCell = dist.indexOf(Math.max(...dist));
+    // 火山關的終點先放在最下排，做完整個上下翻轉，變成由下往上爬
+    const goalCell = f.lava ? [...Array(cols).keys()].map(x => (rows - 1) * cols + x).sort((a, b) => dist[b] - dist[a])[0] : dist.indexOf(Math.max(...dist));
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
     const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
@@ -173,15 +174,37 @@
       const g2 = [...Array(n).keys()].filter(c => c !== goalCell && c !== 0 && c !== c2).sort((a, b) => far[b] - far[a])[0];
       lv.start2 = center(c2); lv.goal2 = center(g2); used.add(c2); used.add(g2);
     }
+    if (f.triple) {                                // 第三顆從左下角出發
+      const c3 = (rows - 1) * cols, far = cellPath(m, n, c3).dist;
+      const g3 = [...Array(n).keys()].filter(c => !used.has(c) && c !== c3).sort((a, b) => far[b] - far[a])[0];
+      lv.start3 = center(c3); lv.goal3 = center(g3); used.add(c3); used.add(g3);
+    }
+    if (f.plates) {                                // 兩道顏色門：自己路上的踏板打開「對方」的門
+      const route_ = (from, to) => { const pv = cellPath(m, n, from).prev; const p = []; for (let c = to; c >= 0; c = pv[c]) p.unshift(c); return p; };
+      const cellOf = p => (p[1] - .5) * cols + p[0] - .5;
+      const paths = [onPath, route_(cols - 1, cellOf(lv.goal2))];
+      lv.gates = []; lv.plates = [];
+      paths.forEach((p, i) => {
+        const k = Math.max(1, Math.min(p.length - 2, Math.round(p.length * .65))), c1 = p[k], c2 = p[k + 1];
+        const x1 = c1 % cols, y1 = c1 / cols | 0, x2 = c2 % cols, y2 = c2 / cols | 0;
+        lv.gates[i] = x1 !== x2 ? [Math.max(x1,x2), y1, Math.max(x1,x2), y1 + 1] : [x1, Math.max(y1,y2), x1 + 1, Math.max(y1,y2)];
+        const pc = p[Math.max(1, Math.round(p.length * .3))]; lv.plates[i] = center(pc); used.add(pc);
+      });
+    }
+    if (f.size) lv.radius = [.32, .18];
+    if (f.magnet) lv.magnet = f.magnet;
+    if (f.mirror) lv.mirror = true;
     const shut = lv.gate ? [lv.gate] : [];
     const legs = () => {
       const l = lv.key ? [[lv.start, lv.key, shut], [lv.key, lv.goal, []]]
         : lv.portal ? [[lv.start, lv.portal.a, []], [lv.portal.b, lv.goal, []]] : [[lv.start, lv.goal, []]];
       if (lv.start2) l.push([lv.start2, lv.goal2, []]);
+      if (lv.start3) l.push([lv.start3, lv.goal3, []]);
+      if (lv.radius) { l[0][3] = lv.radius[0]; l[1][3] = lv.radius[1]; }
       if (lv.cp) l.push([lv.portal ? lv.portal.b : lv.start, lv.cp, []], [lv.cp, lv.goal, []]);
       return l;
     };
-    const passable = () => legs().every(([a, b, e]) => solve(lv, a, b, e)) && lv.stars.every(p => [lv.start, lv.portal && lv.portal.b].some(a => a && solve(lv, a, p)));
+    const passable = () => legs().every(([a, b, e, r]) => solve(lv, a, b, e, r)) && lv.stars.every(p => [lv.start, lv.portal && lv.portal.b].some(a => a && solve(lv, a, p)));
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i+1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
     // 洞靠著有牆的那一側放，留一條路讓球閃過去
@@ -247,14 +270,42 @@
       const d = [0,1,2,3].filter(d => m.open[c][d]); if (!d.length) return false;
       lv.boost.push([c % cols, c / cols | 0, ...DIRS[d[rand() * d.length | 0]]]); used.add(c); return true;
     });
+    if (f.planks) {                                // 可以撞破的木板（撞不破也走得到終點）
+      const inner = shuffle(lv.walls.slice(4).filter(w => w !== lv.gate)).slice(0, f.planks);
+      lv.walls = lv.walls.filter(w => !inner.includes(w)); lv.planks = inner;
+    }
+    if (f.flip) lv.flip = f.flip;
     // 甲蟲：在走道裡左右來回爬
     scatter(f.bug || 0, c => {
       const o = m.open[c], across = o[0] && o[2] && !o[1] && !o[3] ? [1, 0] : o[1] && o[3] && !o[0] && !o[2] ? [0, 1] : null;
       if (!across) return false;
       const [x, y] = center(c); lv.bugs.push({ x, y, dx: across[0], dy: across[1], phase: rand() * 6.28 }); used.add(c); return true;
     });
+    if (f.lava) {                                  // 上下翻轉，再依路線長度算岩漿速度
+      const fy = p => { if (p) p[1] = rows - p[1]; };
+      lv.walls = lv.walls.map(w => [w[0], rows - w[3], w[2], rows - w[1]]);
+      [lv.start, lv.goal, lv.cp, lv.bubble, ...lv.holes, ...lv.cracks, ...lv.stars].forEach(fy);
+      for (const b of lv.boost) { b[1] = rows - 1 - b[1]; b[3] = -b[3]; }
+      const path = solve(lv, lv.start, lv.goal);
+      lv.lava = Math.max(.05, Math.min(.4, ...path.map((p, i) => (rows - p[1]) / (i / 12 + 4))));
+    }
     return lv;
   }
+
+  // 第 6–9 章：火山、機械工廠、旋轉木盒、糖果屋
+  ['火山', '機械工廠', '旋轉木盒', '糖果屋'].forEach((theme, c) => {
+    for (let k = 0; k < 20; k++) {
+      const step = d => k / d | 0;
+      const f = [
+        { stars: 3, lava: 1, bubble: k >= 8 ? 1 : 0, boost: k >= 4 ? 4 : 0, crack: k >= 12 ? 4 : 0 },
+        { stars: 3, wind: 5 + step(3), planks: 4 + step(4), key: k >= 6 && k % 2 ? 1 : 0, boost: k >= 10 ? 4 : 0, bug: k >= 14 ? 2 : 0 },
+        { stars: 3, flip: k < 10 ? 10 : 7, whirl: k >= 10 ? 3 : 0, ice: k >= 15 ? 10 : 0 },
+        { stars: 3, bump: 4 + step(4), mud: 4 + step(4), clover: k % 3 === 0 ? 1 : 0, jelly: k >= 8 ? 3 : 0, tide: k >= 14 ? 3 : 0, need: k >= 16 ? 1 : 0 }
+      ][c];
+      TABLE.push([Math.min(8, 6 + step(6)), Math.min(12, 9 + step(5)), f.key ? 0 : .1, 4 + step(3), 2 + step(5), k % 10 === 9 ? 1 : 0, f]);
+      NAMES.push(`${theme} ${k + 1}`);
+    }
+  });
 
   // 每日挑戰：用日期當種子，每支手機同一天拿到同一題
   const DAILY = [
@@ -267,10 +318,23 @@
   // 雙珠模式（編號 1000 起）與記憶迷宮（編號 2000 起），各 10 關
   const TWIN = [[4,6,.15,0,0],[5,7,.15,0,0],[5,7,.15,2,0],[5,8,.15,3,0],[5,8,.12,4,1],[6,8,.15,4,1],[6,9,.12,5,1],[6,9,.10,6,2],[7,10,.12,7,2],[7,10,.08,8,3]];
   const MEMO = [[4,6,.10,3,0],[5,7,.10,4,0],[5,8,.10,5,1],[5,8,.10,6,1],[6,9,.10,7,1],[6,9,.10,8,2],[7,10,.10,9,2],[7,10,.08,10,3],[7,11,.08,12,3],[8,11,.08,13,4]];
+  const KINDS = ['mirror', 'plates', 'size', 'magnet', 'triple'];
   const mode = i => {
     const twin = i < 2000, k = i % 1000;
-    const lv = make(0, { cfg: [...(twin ? TWIN : MEMO)[k], 0, twin ? { twin: 1 } : {}], seed: i * 577 + 13 });
-    if (!twin) lv.peek = k < 3 ? 6 : k < 7 ? 5 : 4;
+    if (k < 10) {
+      const lv = make(0, { cfg: [...(twin ? TWIN : MEMO)[k], 0, twin ? { twin: 1 } : {}], seed: i * 577 + 13 });
+      if (!twin) lv.peek = k < 3 ? 6 : k < 7 ? 5 : 4;
+      return lv;
+    }
+    if (twin) {                                    // 11–50 每 8 關一種新花樣，之後輪流
+      const kind = KINDS[k < 50 ? (k - 10) / 8 | 0 : (k * 7) % 5], f = { twin: 1 };
+      f[kind] = kind === 'magnet' ? (k % 2 ? 1 : -1) : 1;
+      const lv = make(0, { cfg: [6 + k % 3, 8 + k % 4, kind === 'plates' ? 0 : .12, Math.min(9, 3 + (k / 10 | 0)), Math.min(4, 1 + (k / 15 | 0)), 0, f], seed: i * 577 + 13 });
+      lv.kind = kind; return lv;
+    }
+    const lv = make(0, { cfg: [Math.min(8, 6 + (k / 12 | 0)), Math.min(12, 9 + (k / 10 | 0)), .08, Math.min(14, 8 + (k / 8 | 0)), Math.min(5, 2 + (k / 15 | 0)), 0, {}], seed: i * 577 + 13 });
+    lv.peek = k < 30 ? 5 : k < 40 ? 4 : 3;
+    lv.blind = (k >= 20 && k < 30) || (k >= 30 && k % 2 === 1);    // 連牆都會隱形
     return lv;
   };
 

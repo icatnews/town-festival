@@ -36,6 +36,7 @@
     ['🌊', '海洋之王', '第 61–80 關全過', d => [...Array(20).keys()].every(i => d.best[i + 60])],
     ['🌌', '星空大師', '第 81–100 關全過', d => [...Array(20).keys()].every(i => d.best[i + 80])],
     ['👑', '百關制霸', '100 關全部過關', d => [...Array(100).keys()].every(i => d.best[i])],
+    ['🏆', '全部征服', '180 關全部過關', d => [...Array(180).keys()].every(i => d.best[i])],
     ['🎯', '一次沒掉', '任一關完全沒掉洞', d => d.log.some(r => !r.skip && r.f === 0)],
     ['🧘', '穩如泰山', '連續 5 次過關都沒掉洞', d => d.log.reduce((n, r) => n >= 5 ? n : !r.skip && r.f === 0 ? n + 1 : 0, 0) >= 5],
     ['⭐', '摘星手', '一關拿滿 3 顆星', d => Object.values(d.stars).some(v => v >= 3)],
@@ -123,9 +124,13 @@
   let lv = null, idx = 0, cell = 40, pad = 14, dpr = 1;
   let ball = { x: 0, y: 0, vx: 0, vy: 0 }, state = 'idle', fall = null, falls = 0, time = 0, cpHit = false, hintPath = null, showHint = false;
   // 本關狀態：撿到的星星、鑰匙、幸運草、踩裂的葉子
-  let daily = 0, balls = null, locked = [false, false], seen = new Set(), trail = [], ghost = null, got = new Set(), hasKey = false, shield = 0, usedClover = false, cracked = [], clock = 0, saved = 0;
+  let opened = [], broken = new Set(), bumped = new Set(), daily = 0, balls = null, locked = [], seen = new Set(), trail = [], ghost = null, got = new Set(), hasKey = false, shield = 0, usedClover = false, cracked = [], clock = 0, saved = 0;
   // 畫面主題：章節決定；無限模式每 5 關換一種
-  const th = () => idx >= 3000 ? ((idx - 3000) / 5 | 0) % 5 : idx < 100 ? idx / 20 | 0 : 0;
+  const th = () => idx >= 3000 ? ((idx - 3000) / 5 | 0) % 9 : idx < 100 ? idx / 20 | 0 : idx < 1000 ? idx / 20 | 0 : 0;
+  const goalsOf = () => [lv.goal, lv.goal2, lv.goal3], startsOf = () => [lv.start, lv.start2, lv.start3];
+  const BALLS = [null, ['#fff', '#ffc58a', '#e06a1f', '#a4430c'], ['#fff', '#b9f5b0', '#3ea84a', '#1c6a28']], RING = ['#4f9588', '#e07a2f', '#3ea84a'];
+  // 旋轉木盒：每隔幾秒轉半圈
+  const angle = () => { if (!lv.flip) return 0; const t = Math.max(0, time - tries), k = t / lv.flip | 0; return k ? (k - 1 + Math.min(1, (t - k * lv.flip) / 1.2)) * Math.PI : 0; };
   const forest = () => th() === 1, snowy = () => th() === 2, ocean = () => th() === 3, space = () => th() === 4;
   const locked_ = () => lv.need && got.size < lv.stars.length;
   let dizzy = 0, float_ = 0, usedBubble = false;
@@ -133,7 +138,7 @@
   const peeking = () => lv.peek && time - tries < lv.peek;
   let tries = 0;
   const driftAt = b => { const e = Math.max(-1, Math.min(1, Math.sin(clock * 1.3 + b.phase) * 1.7)) * .23; return [b.x + b.dx * e, b.y + b.dy * e]; };
-  const theme = () => BOXES[save.box][2] || (space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  const theme = () => BOXES[save.box][2] || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
@@ -186,8 +191,8 @@
       g.fillStyle = 'rgba(92,62,32,.55)'; g.beginPath(); g.ellipse((x + .5) * cell, (y + .5) * cell, cell * .45, cell * .42, .4, 0, 7); g.fill();
       g.fillStyle = 'rgba(60,40,18,.45)'; for (const [a, b, r] of [[.3,.4,.09],[.62,.62,.13],[.66,.3,.06]]) { g.beginPath(); g.arc((x + a) * cell, (y + b) * cell, r * cell, 0, 7); g.fill(); }
     }
-    for (const [hx, hy] of lv.peek ? [] : lv.holes) {
-      const x = hx * cell, y = hy * cell, r = HOLE * cell;
+    for (const [hn, [hx, hy]] of (lv.peek ? [] : lv.holes).entries()) {
+      const x = hx * cell, y = hy * cell, r = HOLE * cell * (lv.radius && hn % 2 === 0 ? .68 : 1);
       g.fillStyle = '#b98a50'; g.beginPath(); g.arc(x, y, r * 1.1, 0, 7); g.fill();
       const gr = g.createRadialGradient(x, y + r * .35, r * .1, x, y, r);
       gr.addColorStop(0, '#120a04'); gr.addColorStop(.75, '#2a1a0c'); gr.addColorStop(1, '#6b4522');
@@ -199,7 +204,7 @@
     g.lineCap = 'round';
     const lines = (color, width, dx, dy) => {
       g.strokeStyle = color; g.lineWidth = width; g.beginPath();
-      for (const s of lv.walls) { g.moveTo(s[0] * cell + dx, s[1] * cell + dy); g.lineTo(s[2] * cell + dx, s[3] * cell + dy); }
+      for (const s of lv.blind ? lv.walls.slice(0, 4) : lv.walls) { g.moveTo(s[0] * cell + dx, s[1] * cell + dy); g.lineTo(s[2] * cell + dx, s[3] * cell + dy); }
       g.stroke();
     };
     const t = WALL * 2 * cell;
@@ -240,7 +245,22 @@
     if (lv.start2) {
       ctx.strokeStyle = '#e07a2f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lv.goal2[0] * cell, lv.goal2[1] * cell, cell * .34, 0, 7); ctx.stroke();
     }
-    for (const [x, y] of lv.bumps) icon(snowy() ? '⛄' : '🍄', x, y, .36);
+    if (lv.blind) {
+      ctx.strokeStyle = '#9a6a34'; ctx.lineWidth = WALL * 2 * cell; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const s of lv.walls.slice(4)) if (peeking() || state === 'ready' || bumped.has(s)) { ctx.moveTo(s[0] * cell, s[1] * cell); ctx.lineTo(s[2] * cell, s[3] * cell); }
+      ctx.stroke();
+    }
+    for (const s of lv.planks || []) if (!broken.has(s)) {
+      ctx.strokeStyle = '#b5651d'; ctx.lineWidth = cell * .16; ctx.setLineDash([cell * .22, cell * .06]); ctx.beginPath(); ctx.moveTo(s[0] * cell, s[1] * cell); ctx.lineTo(s[2] * cell, s[3] * cell); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (lv.gates) lv.plates.forEach((p, n) => {          // n 的踏板開另一顆的門
+      ctx.fillStyle = RING[1 - n]; ctx.globalAlpha = opened[1 - n] ? .3 : .85; ctx.fillRect(p[0] * cell - cell * .22, p[1] * cell - cell * .22, cell * .44, cell * .44);
+      ctx.strokeStyle = RING[n]; ctx.lineWidth = 3; ctx.strokeRect(p[0] * cell - cell * .22, p[1] * cell - cell * .22, cell * .44, cell * .44); ctx.globalAlpha = 1;
+      const g_ = lv.gates[1 - n]; ctx.strokeStyle = RING[1 - n]; ctx.lineWidth = cell * .13; ctx.globalAlpha = opened[1 - n] ? .2 : 1;
+      ctx.beginPath(); ctx.moveTo(g_[0] * cell, g_[1] * cell); ctx.lineTo(g_[2] * cell, g_[3] * cell); ctx.stroke(); ctx.globalAlpha = 1;
+    });
+    if (lv.goal3) { ctx.strokeStyle = RING[2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lv.goal3[0] * cell, lv.goal3[1] * cell, cell * .34, 0, 7); ctx.stroke(); }
+    for (const [x, y] of lv.bumps) icon(th() === 8 ? '🍬' : snowy() ? '⛄' : '🍄', x, y, .36);
     lv.stars.forEach(([x, y], i) => { if (!got.has(i)) icon('⭐', x, y, .4 + Math.sin(now / 250 + i) * .03); });
     if (lv.key && !hasKey) icon('🔑', ...lv.key, .46);
     if (lv.gate) {
@@ -270,7 +290,8 @@
 
   function draw(now) {
     const W = cv.width / dpr, H = cv.height / dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (lv.flip) { const a_ = angle(), c_ = Math.abs(Math.cos(a_)), n_ = Math.abs(Math.sin(a_)), k_ = Math.min(1, W / (W * c_ + H * n_), H / (W * n_ + H * c_)); ctx.translate(W / 2, H / 2); ctx.scale(k_, k_); ctx.rotate(a_); ctx.translate(-W / 2, -H / 2); }
     ctx.drawImage(board, 0, 0, W, H);
     ctx.save(); ctx.translate(pad, pad);
     const pulse = (Math.sin(now / 300) + 1) / 2, [gx, gy] = lv.goal;
@@ -294,7 +315,7 @@
       ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.strokeStyle = 'rgba(60,110,170,.7)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(gx2, gy2, R * cell, 0, 7); ctx.fill(); ctx.stroke();
     }
-    let { x, y } = ball, r = R * cell;
+    let { x, y } = ball, r = (ball.r || R) * cell;
     if (fall) {
       const k = Math.min(1, (now - fall.t) / 450);
       x = fall.x + (fall.hx - fall.x) * Math.min(1, k * 2); y = fall.y + (fall.hy - fall.y) * Math.min(1, k * 2);
@@ -305,11 +326,20 @@
     const gr = ctx.createRadialGradient(px - r * .38, py - r * .42, r * .05, px, py, r);
     SKINS[save.skin][2].forEach((c, i) => gr.addColorStop([0, .25, .6, .85, 1][i], c));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
-    if (balls) {                                        // 橘色的第二顆珠子
-      const bx = balls[1].x * cell, by = balls[1].y * cell, rr2 = R * cell;
-      const g2 = ctx.createRadialGradient(bx - rr2 * .38, by - rr2 * .42, rr2 * .05, bx, by, rr2);
-      g2.addColorStop(0, '#fff'); g2.addColorStop(.3, '#ffc58a'); g2.addColorStop(.75, '#e06a1f'); g2.addColorStop(1, '#a4430c');
+    if (balls) balls.forEach((q, n) => {
+      if (!n) return;
+      const bx = q.x * cell, by = q.y * cell, rr2 = (q.r || R) * cell, g2 = ctx.createRadialGradient(bx - rr2 * .38, by - rr2 * .42, rr2 * .05, bx, by, rr2);
+      BALLS[n].forEach((c, i) => g2.addColorStop([0, .3, .75, 1][i], c));
       ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(bx, by, rr2, 0, 7); ctx.fill();
+    });
+    if (lv.lava) {
+      const top = (lv.rows - Math.max(0, time - tries - 4) * lv.lava) * cell, bottom = lv.rows * cell;
+      if (top < bottom) {
+        const lg = ctx.createLinearGradient(0, top, 0, top + cell * 2); lg.addColorStop(0, 'rgba(255,200,60,.92)'); lg.addColorStop(.25, 'rgba(240,90,20,.85)'); lg.addColorStop(1, 'rgba(150,20,10,.85)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, bottom);
+        for (let q = 0; q <= 24; q++) ctx.lineTo(q / 24 * lv.cols * cell, top + Math.sin(q * .9 + now / 260) * 4);
+        ctx.lineTo(lv.cols * cell, bottom); ctx.fill();
+      }
     }
     if (peeking() && state === 'play') { ctx.fillStyle = 'rgba(90,58,23,.85)'; ctx.font = `bold ${cell * 1.4}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Math.ceil(lv.peek - (time - tries)), lv.cols * cell / 2, lv.rows * cell / 2); }
     if (float_ > 0) { ctx.fillStyle = 'rgba(190,235,255,.4)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, r + 7 + (float_ < 1 ? Math.sin(now / 50) * 3 : 0), 0, 7); ctx.fill(); ctx.stroke(); }
@@ -327,7 +357,7 @@
   }
 
   function physics(dt) {
-    const [rx, ry] = input(), here = lv.anti.some(([x, y]) => x === Math.floor(ball.x) && y === Math.floor(ball.y)), flip = dizzy > 0 || here ? -.7 : 1, ix = rx * flip, iy = ry * flip, power = 30 * SENS[save.sens][1];
+    const [rx, ry] = input(), here = lv.anti.some(([x, y]) => x === Math.floor(ball.x) && y === Math.floor(ball.y)), flip = (dizzy > 0 || here ? -.7 : 1) * (ball.mirror ? -1 : 1), a_ = angle(), ix = (rx * Math.cos(a_) + ry * Math.sin(a_)) * flip, iy = (-rx * Math.sin(a_) + ry * Math.cos(a_)) * flip, power = 30 * SENS[save.sens][1];
     ball.vx += ix * power * dt; ball.vy += iy * power * dt;
     clock += dt;
     const cx = Math.floor(ball.x), cy = Math.floor(ball.y);
@@ -343,8 +373,9 @@
     const sp = Math.hypot(ball.vx, ball.vy), max = 7;
     if (sp > max) { ball.vx *= max / sp; ball.vy *= max / sp; }
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-    const min = R + WALL;
-    for (let pass = 0; pass < 2; pass++) for (const s of (lv.gate && !hasKey ? lv.walls.concat([lv.gate]) : lv.walls).concat(lv.tide.filter(shutTide).map(t => t.s))) {
+    const min = (ball.r || R) + WALL;
+    for (let pass = 0; pass < 2; pass++) for (const s of (lv.gate && !hasKey ? lv.walls.concat([lv.gate]) : lv.walls).concat(lv.tide.filter(shutTide).map(t => t.s),
+      (lv.planks || []).filter(w => !broken.has(w)), lv.gates && !opened[ball.n || 0] ? [lv.gates[ball.n || 0]] : [])) {
       const dx = s[2] - s[0], dy = s[3] - s[1];
       const t = Math.max(0, Math.min(1, ((ball.x - s[0]) * dx + (ball.y - s[1]) * dy) / (dx * dx + dy * dy)));
       const nx = ball.x - s[0] - dx * t, ny = ball.y - s[1] - dy * t, d = Math.hypot(nx, ny);
@@ -352,6 +383,8 @@
       const ux = nx / d, uy = ny / d;
       ball.x += ux * (min - d); ball.y += uy * (min - d);
       const vn = ball.vx * ux + ball.vy * uy;
+      if (lv.blind) bumped.add(s);
+      if (vn < -1.8 && lv.planks && lv.planks.includes(s)) { broken.add(s); ball.vx *= .5; ball.vy *= .5; tone(110, .25, .4, 'sawtooth'); continue; }
       if (vn < 0) {
         ball.vx -= 1.3 * vn * ux; ball.vy -= 1.3 * vn * uy;
         if (vn < -1.3) tone(170 + Math.random() * 40, .07, Math.min(.4, -vn * .06), 'triangle');
@@ -387,6 +420,9 @@
 
   function check(now) {
     knock(); pickups();
+    if (lv.lava && ball.y > lv.rows - Math.max(0, time - tries - 4) * lv.lava) {
+      state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx: ball.x, hy: ball.y }; falls++; tone(200, .6, .35, 'sawtooth', 0, 70); roll(0); footer(); return;
+    }
     dizzy -= 1 / 960; float_ -= 1 / 960;
     const holes = float_ > 0 ? [] : lv.holes.concat(lv.whirl,lv.cracks.filter((_, i) => cracked[i] === 2), lv.hidden, lv.drift.map(driftAt));
     for (const [hx, hy] of holes) if (Math.hypot(ball.x - hx, ball.y - hy) < CATCH) {
@@ -406,28 +442,34 @@
   // 雙珠：同一個傾斜控制兩顆；進了自己的洞杯就固定住，掉洞只有那一顆回起點
   function twinStep(dt) {
     const main = balls[0];
+    const inside = p => [Math.max(.33, Math.min(lv.cols - .33, p.x)), Math.max(.33, Math.min(lv.rows - .33, p.y))];
+    const rehint = () => { const q = balls.find((_, n) => !locked[n]); if (q) { ball = q; hintPath = Levels.solve(lv, inside(q), goalsOf()[q.n]) || Levels.solve(lv, startsOf()[q.n], goalsOf()[q.n]); } };
     balls.forEach((b, n) => {
       if (locked[n]) return;
       ball = b; physics(dt); knock();
-      const goal = n ? lv.goal2 : lv.goal, start = n ? lv.start2 : lv.start;
-      if (lv.holes.some(([x, y]) => Math.hypot(b.x - x, b.y - y) < CATCH)) {
+      const goal = goalsOf()[n], start = startsOf()[n];
+      if (lv.plates && !opened[1 - n] && Math.hypot(b.x - lv.plates[n][0], b.y - lv.plates[n][1]) < .36) { opened[1 - n] = true; tone(440, .15, .25, 'square'); tone(660, .25, .2, 'square', .1); }
+      // 大珠不會掉進小洞
+      if (lv.holes.some(([x, y], h) => !(lv.radius && n === 0 && h % 2 === 0) && Math.hypot(b.x - x, b.y - y) < CATCH)) {
         falls++; tone(260, .4, .35, 'sine', 0, 60); Object.assign(b, { x: start[0], y: start[1], vx: 0, vy: 0 }); footer();
-        if (locked[1 - n]) hintPath = Levels.solve(lv, start, goal);   // 提示路線從起點重畫
+        if (locked.some(Boolean)) rehint();
       } else if (Math.hypot(b.x - goal[0], b.y - goal[1]) < .22) {
-        locked[n] = true; Object.assign(b, { x: goal[0], y: goal[1], vx: 0, vy: 0 }); tone(784, .3, .25, 'sine'); hintPath = null;
-        const other = balls[1 - n]; ball = other; if (!locked[1 - n]) hintPath = Levels.solve(lv, [other.x, other.y].map((v, k) => Math.max(.33, Math.min((k ? lv.rows : lv.cols) - .33, v))), n ? lv.goal : lv.goal2);
+        locked[n] = true; Object.assign(b, { x: goal[0], y: goal[1], vx: 0, vy: 0 }); tone(784, .3, .25, 'sine'); hintPath = null; rehint();
       }
     });
     ball = main;
-    if (!locked[0] && !locked[1]) {                      // 兩顆是實心的：相撞彈開，不能重疊
-      const [a, b] = balls, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .001;
-      if (d < R * 2) {
-        const ux = dx ? dx / d : 1, uy = dy / d, push = (R * 2 - d) / 2, v = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
+    for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+      if (locked[i] || locked[j]) continue;
+      const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .001, min = (a.r || R) + (b.r || R);
+      const ux = dx ? dx / d : 1, uy = dy / d;
+      if (lv.magnet && d < 2.5) { const f = lv.magnet * 4 * (1 - d / 2.5) * dt; a.vx += ux * f; a.vy += uy * f; b.vx -= ux * f; b.vy -= uy * f; }
+      if (d < min) {                                     // 實心：相撞彈開
+        const push = (min - d) / 2, v = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
         a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
         if (v < 0) { a.vx += v * ux * .65; a.vy += v * uy * .65; b.vx -= v * ux * .65; b.vy -= v * uy * .65; if (v < -1.3) tone(520, .08, .2, 'triangle'); }
       }
     }
-    if (locked[0] && locked[1]) win();
+    if (locked.every(Boolean)) win();
   }
   function advance(dt, now) {
     if (peeking()) return;
@@ -438,7 +480,11 @@
     const from = cpHit ? lv.cp : lv.start;
     cracked = []; saved = 0; tries = time; dizzy = -1; float_ = 0; usedBubble = false;
     ball = { x: from[0], y: from[1], vx: 0, vy: 0 }; fall = null; state = 'play';
-    balls = lv.start2 ? [ball, { x: lv.start2[0], y: lv.start2[1], vx: 0, vy: 0 }] : null; locked = [false, false];
+    balls = null; locked = []; opened = []; broken = new Set();
+    if (lv.start2) {
+      balls = startsOf().filter(Boolean).map((p, n) => ({ x: p[0], y: p[1], vx: 0, vy: 0, n, r: lv.radius ? lv.radius[n] : 0, mirror: lv.mirror && n === 1 }));
+      ball = balls[0]; locked = balls.map(() => false);
+    }
     hintPath = route();
   }
 
@@ -483,7 +529,8 @@
   }
   // 過一關開下一關；玩過的可以重玩。root.free 是藏起來的全開開關
   const open = i => root.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
-  const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖']];
+  const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖'],
+    ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿']];
   let view = null;                                      // null＝首頁，0–4＝某一章的選關
   const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
   function menu() {
@@ -497,7 +544,7 @@
     const box = $('chapters'); box.innerHTML = '';
     CHAPS.forEach(([icon_, name, sub], k) => {
       const b = document.createElement('button'), n = cleared(k); b.className = 'cc t' + k + (open(k * 20) ? '' : ' shut');
-      b.innerHTML = `<em>${icon_}</em><div><b>${name}</b><small>第 ${k * 20 + 1}–${k * 20 + 20} 關　${sub}</small><i><u style="width:${n * 5}%"></u></i></div><strong>${open(k * 20) ? '›' : '🔒'}</strong>`;
+      b.innerHTML = `<em>${open(k * 20) ? icon_ : '🔒'}</em><b>${name}</b><small>${k * 20 + 1}–${k * 20 + 20}</small><i><u style="width:${n * 5}%"></u></i>`;
       b.onclick = () => { if (!open(k * 20)) return popup('還沒解鎖', `先過完第 ${k * 20} 關，才能進入「${name}」。`, [['好', menu]]); view = k; save.chap = k; store(); menu(); };
       box.appendChild(b);
     });
@@ -527,10 +574,10 @@
   }
   async function start(i) {
     daily = typeof i === 'string' ? +i.slice(1) : 0;
-    view = !daily && i < 100 ? i / 20 | 0 : null;
+    view = !daily && i < Levels.count ? i / 20 | 0 : null;
     if (view !== null && view !== save.chap) { save.chap = view; store(); }
     initSound(); await askTilt(); awake();
-    idx = i; lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : Levels.make(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
+    idx = i; bumped = new Set(); lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : Levels.make(i); seen = new Set(); trail = []; ghost = save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
     $('menu').classList.remove('on'); $('chap').classList.remove('on'); $('play').classList.add('on');
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
@@ -543,8 +590,9 @@
       40: '藍色冰面很滑，早一點煞車！', 42: '有些冰洞靠近了才看得見，慢慢走。', 44: '冰洞會左右漂，等它漂開再過。', 46: '⏳ 限時！時間到冰就融了，要重來。',
       60: '藍色箭頭是洋流，會推著你走。', 62: '漩渦會把鋼珠吸過去，反方向用力傾斜！', 64: '潮汐閘門會開開關關，看準時機。',
       66: '🪼 碰到水母會暈，方向顛倒 2 秒！', 68: '🫧 吃到泡泡，5 秒內可以飄過洞。',
-      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
-    const modeTip = idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
+      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
+    const KIND = { mirror: '鏡像珠：橘珠的方向相反！', plates: '踩自己顏色框的踏板，會打開對方顏色的門。', size: '大珠不會掉進小洞，小珠什麼洞都會掉。', magnet: lv.magnet > 0 ? '磁鐵珠：靠近會互相吸住。' : '磁鐵珠：靠近會互相推開。', triple: '一次控三顆！' };
+    const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
     popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]]);
@@ -554,7 +602,7 @@
     const had = MEDALS.map(m => m[3](save));
     const oldBest = save.best[idx], first = !oldBest || time < oldBest;
     if (first) { if (oldBest) save.beat = true; save.best[idx] = Math.max(1, time); }
-    if (first || !save.ghost[idx]) { if (!(idx >= 3000)) save.ghost[idx] = trail.slice(); }
+    if (first || !save.ghost[idx]) { if (!(idx >= 3000 || (idx >= 1000 && idx % 1000 >= 10))) save.ghost[idx] = trail.slice(); }
     save.done[idx] = true; save.stars[idx] = Math.max(save.stars[idx] || 0, got.size);
     const prev = save.log.filter(r => r.i === idx && !r.skip);
     const fewest = prev.length ? Math.min(...prev.map(r => r.f)) : null;
@@ -564,7 +612,7 @@
     if (fewest !== null && falls < fewest) note += '<br>👏 掉洞次數是歷來最少';
     record({ s: Math.max(1, Math.round(time)), f: falls, st: got.size });
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
-    const more = !daily && (idx >= 3000 ? true : idx >= 1000 ? idx % 1000 < 9 : idx < Levels.count - 1);
+    const more = !daily && (idx >= 1000 || idx < Levels.count - 1);
     const earned = MEDALS.filter((m, k) => !had[k] && m[3](save)).map(m => `<br>${m[0]} 得到獎章「${m[1]}」`).join('');
     const secs = Math.max(1, Math.round(time));
     const text = `用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
@@ -635,7 +683,11 @@
     for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; store(); collection(); };
   }
   function pickMode(base, title, text) {
-    popup(title, `${text}<div class="modes">${[...Array(10).keys()].map(k => `<button data-i="${base + k}" ${open(base + k) ? '' : 'disabled'}>${k + 1}<small>${save.best[base + k] ? '✓' : open(base + k) ? '' : '🔒'}</small></button>`).join('')}</div>`, [['回首頁', menu, true]]);
+    let next = base; while (save.best[next] || (save.done[next])) next++;
+    const btn = (i, label_) => `<button data-i="${i}" ${open(i) ? '' : 'disabled'}>${label_}<small>${save.best[i] ? '✓' : open(i) ? '' : '🔒'}</small></button>`;
+    popup(title, `${text}<div class="modes">${[...Array(50).keys()].map(k => btn(base + k, k + 1)).join('')}</div>`,
+      [[`♾️ 無限（第 ${Math.max(51, next - base + 1)} 關）`, () => start(Math.max(base + 50, next))], ['回首頁', menu, true]]);
+    if (!open(base + 50)) $('card').querySelector('.row button').disabled = true;
     for (const b of $('card').querySelectorAll('.modes button')) b.onclick = () => { $('pop').classList.remove('on'); start(+b.dataset.i); };
   }
   $('twin').onclick = () => pickMode(1000, '雙珠模式', '一次控制兩顆珠子，都要到家。');
@@ -683,7 +735,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
   document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#chap,#card')) e.preventDefault(); }, { passive: false });
 
-  window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
+  window.__marble = { get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
   menu();
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
