@@ -644,6 +644,14 @@
     if (taps >= 4 && taps < 7) title.innerHTML = `<i class="ball"></i>再 ${7 - taps} 下…`;
     if (taps === 7) { taps = 0; title.innerHTML = titleHTML; root.free = !root.free; store(); popup(root.free ? '🔓 全部開放' : '🔒 恢復上鎖', root.free ? '這支手機可以任選關卡。' : '要一關一關過。', [['好', menu]]); }
   });
+  // 密碼開關：1224 全部開放，再輸入一次鎖回去
+  function askCode(wrong) {
+    popup(root.free ? '目前全部開放' : '輸入密碼', `${wrong ? '密碼不對，再試一次。<br>' : root.free ? '輸入密碼可以鎖回去。<br>' : ''}<input id="nm" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">`, [['確定', () => {
+      if ($('nm').value.trim() !== '1224') return askCode(true);
+      root.free = !root.free; store(); popup(root.free ? '🔓 全部開放了' : '🔒 鎖回去了', root.free ? '現在每一關都可以選。' : '要一關一關過。', [['好', menu]]);
+    }], ['取消', menu, true]]);
+  }
+  $('key').onclick = () => askCode(false);
   $('who').onclick = choosePlayer;
   $('bag').onclick = collection;
   $('daily').onclick = () => start('d' + today());
