@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="滾珠小木盒">
+<meta name="theme-color" content="#3f6b66">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>滾珠小木盒</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;touch-action:none;background:#3f6b66;color:#fff8ea;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px)}
+.screen.on{display:flex}
+h1{font-size:34px;letter-spacing:4px;margin:26px 0 4px;text-shadow:0 3px 0 #27463f}
+p.sub{opacity:.85;font-size:15px;margin-bottom:18px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;max-width:380px}
+button{font:inherit;border:0;cursor:pointer;color:#5a3a17;background:linear-gradient(#f6ddae,#dcb170);border-radius:14px;box-shadow:0 4px 0 #8a6231,0 6px 10px #0004,inset 0 1px 0 #fff8}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6231,inset 0 1px 0 #fff8}
+button:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 3px 0 #0003}
+#grid button{aspect-ratio:1;font-size:24px;font-weight:700;position:relative}
+#grid small{display:block;font-size:11px;font-weight:400;min-height:14px}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.pill{padding:10px 16px;font-size:15px;font-weight:700}
+#opts{margin-top:auto}
+#bar,#foot{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+#title{font-size:17px;font-weight:700;text-align:center;flex:1}
+#wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+#info{font-size:14px;opacity:.9}
+#pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0006;padding:24px;z-index:5}
+#pop.on{display:flex}
+#card{background:linear-gradient(#fbeccb,#ecca91);color:#5a3a17;border-radius:22px;padding:24px 20px;text-align:center;max-width:320px;width:100%;box-shadow:0 12px 30px #0007}
+#card h2{font-size:24px;margin-bottom:8px}
+#card p{font-size:15px;line-height:1.7;margin-bottom:16px}
+#card button{padding:12px 20px;font-size:17px;font-weight:700;background:linear-gradient(#7fc3b4,#4f9588);color:#fff;box-shadow:0 4px 0 #2d5c53}
+#card button.alt{background:#fff6;color:#5a3a17;box-shadow:none}
+#turn{position:fixed;inset:0;z-index:9;background:#3f6b66;display:none;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:30px}
+@media (orientation:landscape) and (max-height:500px){#turn{display:flex}}
+</style>
+</head>
+<body>
+<div class="screen on" id="menu">
+  <h1>滾珠小木盒</h1>
+  <p class="sub">第 1 章・原木盒</p>
+  <div id="grid"></div>
+  <div class="row" id="opts">
+    <button class="pill" id="sens"></button>
+    <button class="pill" id="snd"></button>
+  </div>
+</div>
+<div class="screen" id="play">
+  <div id="bar"><button class="pill" id="back">‹ 選關</button><div id="title"></div><button class="pill" id="cal">校正</button></div>
+  <div id="wrap"><canvas id="cv"></canvas></div>
+  <div id="foot"><span id="info"></span><span class="row"><button class="pill" id="hint">提示</button><button class="pill" id="skip">跳過</button></span></div>
+</div>
+<div id="pop"><div id="card"></div></div>
+<div id="turn">請把手機直著拿<br>（可以開啟「直向鎖定」）</div>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
