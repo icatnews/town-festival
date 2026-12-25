@@ -29,7 +29,7 @@ A tilt-maze game for your phone. Roll the marble into the green circle and avoid
 4. Optional: Share → Add to Home Screen.
 
 Your progress is stored only on your phone. No ads, no tracking, no personal data.
-The game menus are currently in Traditional Chinese.
+The game is available in English and Traditional Chinese: tap EN / 中文 at the top of the home screen.
 Do not play while walking, cycling or driving.
 
 作者 / Created by Joanne © 2026. 保留所有權利 All rights reserved.
