@@ -233,11 +233,12 @@ html:has(#chap.on.c8),html:has(#chap.on.c8) body{background:#8d3f78}
 #card.neu p>.prize{box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
 .task em{position:absolute;right:12px;top:11px;font-style:normal;font-size:11px;opacity:.65}.task b,.prize b{display:block;font-size:15px;padding-right:30px}.task small,.prize small{display:block;font-size:12px;opacity:.75;line-height:1.55}
 .bar{display:block;height:8px;border-radius:8px;margin:6px 0 3px;overflow:hidden;box-shadow:inset 2px 2px 4px var(--lo),inset -2px -2px 4px var(--hi)}.bar u{display:block;height:100%;border-radius:8px;background:#e2ae3c}
+html[lang=en] h1{font-size:24px;white-space:nowrap}html[lang=en] h1 .ball{display:none}html[lang=en] .chip{white-space:nowrap}html[lang=en] #dock span,html[lang=en] #dock button{font-size:11px}
 </style>
 </head>
 <body>
 <div class="screen on" id="menu">
-  <div class="head"><h1><i class="ball"></i>滾珠小木盒</h1><button class="chip" id="who"></button></div>
+  <div class="head"><h1><i class="ball"></i>滾珠小木盒</h1><span style="display:flex;gap:8px"><button class="chip" id="lang">EN</button><button class="chip" id="who"></button></span></div>
   <button id="now"><canvas id="nowart" width="96" height="96"></canvas><span><em>現在使用</em><span id="nowtext"></span></span><strong>收藏櫃 ›</strong></button>
   <div id="chapters"></div>
   <div id="modes">
@@ -281,6 +282,7 @@ html:has(#chap.on.c8),html:has(#chap.on.c8) body{background:#8d3f78}
 <div id="turn">請把手機直著拿<br>（可以開啟「直向鎖定」）</div>
 <script src="levels.js"></script>
 <script src="looks.js"></script>
+<script src="en.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

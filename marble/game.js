@@ -1099,6 +1099,7 @@
   async function share(text) {
     const url = 'https://icatnews.github.io/town-festival/marble/';
     try {
+      text = window.TR ? TR(text) : text;
       if (navigator.share) await navigator.share({ text: text + ' ' + url });
       else { await navigator.clipboard.writeText(text + ' ' + url); popup('已複製', '貼到 LINE 就可以傳給家人。', [['好', menu]]); return; }
     } catch (e) { }
