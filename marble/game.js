@@ -3,7 +3,7 @@
   const { R, WALL, HOLE, CATCH, BUMP } = Levels;
   const SENS = [['慢', .7], ['中', 1], ['快', 1.45]];
   const KEY = 'marble-v1';
-  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false, coins: 0, rate: {}, tips: {}, owned: [], orb: '', tail: '', streak: { last: 0, n: 0 }, quest: { day: 0, got: {} }, items: { freeze: 2, shield: 2, fly: 2 }, album: {}, high: {}, wheel: 0, music: false });
+  const blank = () => ({ done: {}, best: {}, stars: {}, ghost: {}, sens: 1, sound: true, chap: 0, log: [], skin: 0, box: 0, beat: false, coins: 0, rate: {}, tips: {}, owned: [], orb: '', tail: '', streak: { last: 0, n: 0 }, quest: { day: 0, got: {} }, items: { freeze: 2, shield: 2, fly: 2 }, album: {}, high: {}, wheel: 0, music: false, ver: 2, tickets: 0 });
   let root = null;
   try { root = JSON.parse(localStorage.getItem('marble-family')); } catch (e) { }
   if (!root) {                                   // 舊紀錄搬給第一位玩家
@@ -13,6 +13,10 @@
   for (const n in root.data) {
     const d = root.data[n];                       // 以前過的關先補發金幣
     if (d.coins === undefined) d.coins = Object.keys(d.done || {}).length * 10;
+    if (!d.ver) {                                 // 調高門檻前就解鎖的，繼續算他的
+      const st = Object.values(d.stars || {}).reduce((a, b) => a + b, 0);
+      d.keep = [[0, 5, 12, 24, 40].filter(v => st >= v).length, [0, 8, 18, 30].filter(v => st >= v).length];
+    }
     root.data[n] = Object.assign(blank(), d);
   }
   let save = root.data[root.cur];
@@ -58,25 +62,29 @@
   }
   let shopTab = 'orb', shopCat = '寶石';
   const CATS = ['寶石', '球類', '星球', '點心', '動物', '花草', '海洋', '特別'];
-  const goods = () => [...SHOP, ...Looks.ORBS.map(o => ['orb', o[0], o[2], o[3]]), ...Looks.BOARDS.map(b => ['board', b[0], b[1], b[2]])];
+  // [種類, id, 名字, 價錢, 是不是用任務章]
+  const exclusive = id => id.startsWith('q_');
+  const ware = (kind, id, name, price) => [kind, id, name, exclusive(id) ? price : price * 3, exclusive(id)];
+  const goods = () => [...SHOP.map(x => ware(...x)), ...Looks.ORBS.map(o => ware('orb', o[0], o[2], o[3])), ...Looks.BOARDS.map(b => ware('board', b[0], b[1], b[2]))];
   // [圖示, 深色, 淺色]
   const SHOPLOOK = { 寶石: ['💎', '#7d47c2', '#efe3ff'], 球類: ['⚽', '#c9650f', '#ffe6cc'], 星球: ['🪐', '#343a8c', '#dfe2ff'], 點心: ['🍩', '#c23c6c', '#ffdfe9'],
-    動物: ['🐼', '#8a5a28', '#f4e2c6'], 花草: ['🌸', '#357f33', '#dff3cf'], 海洋: ['🐠', '#0f728f', '#d3f0fa'], 特別: ['✨', '#94700a', '#fff0b8'], 檯面: ['🟩', '#2f6f62', '#dcefe8'], 拖尾: ['💫', '#a23f8a', '#fde0f4'] };
+    動物: ['🐼', '#8a5a28', '#f4e2c6'], 花草: ['🌸', '#357f33', '#dff3cf'], 海洋: ['🐠', '#0f728f', '#d3f0fa'], 特別: ['✨', '#94700a', '#fff0b8'], 檯面: ['🟩', '#2f6f62', '#dcefe8'], 限定: ['🎖️', '#8c2f39', '#fde3d8'], 拖尾: ['💫', '#a23f8a', '#fde0f4'] };
   function shop(keep) {
     const top = keep === true ? $('card').scrollTop : 0;
-    const item = ([kind, id, name, price]) => {
+    const item = ([kind, id, name, price, ticket]) => {
+      const money = ticket ? save.tickets : save.coins, unit = ticket ? '🎖️' : '🪙';
       const has = save.owned.includes(id), on = save[kind] === id, art = kind !== 'tail' && !ORB[id] && id !== 'rainbow';
       const face = art ? `<canvas width="144" height="144" data-kind="${kind}" data-art="${id}"></canvas>` : `<i class="em">${name.split(' ')[0]}</i>`;
-      const tag = on ? '<small class="on">✓ 使用中</small>' : has ? '<small class="has">已擁有</small>' : price ? `<small class="buy${save.coins < price ? ' poor' : ''}">🪙 ${price}</small>${save.coins < price ? `<u>還差 ${price - save.coins}</u>` : ''}` : `<small class="has">${id === 'crystal' ? '連玩 7 天獎勵' : '寶藏關獎勵'}</small>`;
+      const tag = on ? '<small class="on">✓ 使用中</small>' : has ? '<small class="has">已擁有</small>' : price ? `<small class="buy${money < price ? ' poor' : ''}">${unit} ${price}</small>${money < price ? `<u>還差 ${price - money}</u>` : ''}` : `<small class="has">${id === 'crystal' ? '連玩 7 天獎勵' : '寶藏關獎勵'}</small>`;
       return `<button data-id="${id}" class="ware${on ? ' sel' : ''}">${face}<b>${art ? name : name.replace(/^\S+ /, '')}</b>${tag}</button>`;
     };
     const mine = goods().filter(x => x[0] !== 'tail' && save.owned.includes(x[1])).length, all = goods().filter(x => x[0] !== 'tail').length;
-    const inCat = c => Looks.ORBS.filter(o => o[1] === c).map(o => ['orb', o[0], o[2], o[3]]).concat(c === '特別' ? SHOP.filter(x => x[0] === 'orb') : []);
-    const key = shopTab === 'orb' ? shopCat : shopTab === 'board' ? '檯面' : '拖尾', [icon_, dark, light] = SHOPLOOK[key];
-    const list = shopTab === 'orb' ? inCat(shopCat) : shopTab === 'board' ? Looks.BOARDS.map(b => ['board', b[0], b[1], b[2]]) : SHOP.filter(x => x[0] === 'tail');
+    const inCat = c => goods().filter(x => x[0] === 'orb' && (Looks.ORBS.find(o => o[0] === x[1]) || [0, '特別'])[1] === c);
+    const key = shopTab === 'orb' ? shopCat : shopTab === 'board' ? '檯面' : shopTab === 'ex' ? '限定' : '拖尾', [icon_, dark, light] = SHOPLOOK[key];
+    const list = shopTab === 'orb' ? inCat(shopCat) : goods().filter(x => shopTab === 'ex' ? x[4] : shopTab === 'board' ? x[0] === 'board' && !x[4] : x[0] === 'tail');
     const cats = shopTab !== 'orb' ? '' : `<div class="shelfs">${CATS.map(c => `<button data-cat="${c}" class="shelf${c === shopCat ? ' sel' : ''}" style="--d:${SHOPLOOK[c][1]};--l:${SHOPLOOK[c][2]}"><i>${SHOPLOOK[c][0]}</i>${c}</button>`).join('')}</div>`;
     const off = shopTab === 'tail' ? `<button data-off="1" class="ware${save.tail ? '' : ' sel'}"><i class="em">🚫</i><b>不要拖尾</b><small class="${save.tail ? 'has' : 'on'}">${save.tail ? '免費' : '✓ 使用中'}</small></button>` : '';
-    popup('金幣商店', `<span class="wallet">🪙 <b>${save.coins}</b><em>已收藏 ${mine}／${all}</em></span><span class="tabs3">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾']].map(([k, n]) => `<button data-tab="${k}" class="tab${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</span>${cats}<span class="shelfbox" style="--d:${dark};--l:${light}"><span class="shelfname">${icon_} ${key}<em>已收 ${list.filter(x => save.owned.includes(x[1])).length}／${list.length}</em></span><span class="wares">${off}${list.map(item).join('')}</span></span>`,
+    popup('金幣商店', `<span class="wallet">🪙 <b>${save.coins}</b><em>🎖️ 任務章 ${save.tickets}　已收藏 ${mine}／${all}</em></span><span class="tabs3">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾'], ['ex', '限定']].map(([k, n]) => `<button data-tab="${k}" class="tab${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</span>${cats}<span class="shelfbox" style="--d:${dark};--l:${light}"><span class="shelfname">${icon_} ${key}<em>已收 ${list.filter(x => save.owned.includes(x[1])).length}／${list.length}</em></span><span class="wares">${off}${list.map(item).join('')}</span></span>`,
       [['回收藏櫃', collection], ['完成', menu, true]]);
     $('card').className = 'gold';
     for (const c of $('card').querySelectorAll('canvas')) Looks.preview(c, c.dataset.kind, c.dataset.art);
@@ -86,10 +94,10 @@
       if (d.tab) { shopTab = d.tab; return shop(); }
       if (d.cat) { shopCat = d.cat; return shop(true); }
       if (d.off) { save.tail = ''; store(); return shop(true); }
-      const [kind, id, , price] = goods().find(x => x[1] === d.id);
+      const [kind, id, , price, ticket] = goods().find(x => x[1] === d.id), purse = ticket ? 'tickets' : 'coins';
       if (!save.owned.includes(id)) {
-        if (!price || save.coins < price) { tone(180, .2, .2, 'triangle'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
-        save.coins -= price; save.owned.push(id); tone(988, .2, .2); tone(1319, .3, .2, 'sine', .1);
+        if (!price || save[purse] < price) { tone(180, .2, .2, 'triangle'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        save[purse] -= price; save.owned.push(id); tone(988, .2, .2); tone(1319, .3, .2, 'sine', .1);
       }
       save[kind] = save[kind] === id ? '' : id; store(); shop(true);
     };
@@ -152,13 +160,14 @@
     for (const [id, name, goal, pay] of todays()) {
       const before = q.got[id] || 0;
       q.got[id] = Math.min(goal, before + add[id]);
-      if (before < goal && q.got[id] >= goal) { save.coins += pay; note += `<br>📋 任務完成：${name}　🪙 +${pay}`; }
+      if (before < goal && q.got[id] >= goal) { save.coins += pay; save.tickets++; note += `<br>📋 任務完成：${name}　🪙 +${pay}　🎖️ +1`; }
     }
+    if (!q.bonus && todays().every(([id, , goal]) => (q.got[id] || 0) >= goal)) { q.bonus = 1; save.tickets++; note += '<br>🎖️ 今天三個任務全部完成，多送 1 個任務章！'; }
     store(); return note;
   }
   function questBoard() {
     const q = quest(), n = streakNow();
-    popup('今日任務', `🔥 連續 ${n} 天${save.owned.includes('crystal') ? '　🔮 已拿到水晶球' : `　再 ${Math.max(1, 7 - n)} 天送 🔮 水晶球`}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d <= n ? 'on' : ''}">${d === 7 ? '🔮' : d}</i>`).join('')}</div>${todays().map(([id, name, goal, pay]) => { const v = q.got[id] || 0; return `<div class="tip"><b>${v >= goal ? '✅' : '⬜'} ${name}</b><br>${v} / ${goal}　🪙 ${pay}<br><small>👉 ${QWHERE[id]}</small></div>`; }).join('')}<small>每天過第一關就算簽到，任務每天換。</small>`, [['好', menu]]);
+    popup('今日任務', `🔥 連續 ${n} 天${save.owned.includes('crystal') ? '　🔮 已拿到水晶球' : `　再 ${Math.max(1, 7 - n)} 天送 🔮 水晶球`}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d <= n ? 'on' : ''}">${d === 7 ? '🔮' : d}</i>`).join('')}</div>${todays().map(([id, name, goal, pay]) => { const v = q.got[id] || 0; return `<div class="tip"><b>${v >= goal ? '✅' : '⬜'} ${name}</b><br>${v} / ${goal}　🪙 ${pay}<br><small>👉 ${QWHERE[id]}</small></div>`; }).join('')}<p>🎖️ 任務章 <b>${save.tickets}</b> 個<br><small>每個任務 1 個，三個全做完再送 1 個。到金幣商店「限定」換，花金幣買不到。</small></p><small>每天過第一關就算簽到，任務每天換。</small>`, [['好', menu]]);
   }
   function questCard() {
     const q = quest(), done = todays().filter(([id, , goal]) => (q.got[id] || 0) >= goal).length;
@@ -308,10 +317,13 @@
     ['💪', '不放棄', '累積掉洞 100 次還在玩', d => d.log.reduce((a, r) => a + r.f, 0) >= 100],
     ['📅', '今天的挑戰', '完成 1 次每日挑戰', d => Object.keys(d.best).some(k => k[0] === 'd')],
     ['🔥', '七日挑戰者', '完成 7 天的每日挑戰', d => Object.keys(d.best).filter(k => k[0] === 'd').length >= 7]];
-  const SKINS = [['鋼珠', 0, ['#fff', '#e4e9ee', '#8d979f', '#4b545c', '#8b949a']], ['藍玻璃珠', 5, ['#fff', '#bfe8ff', '#4aa8e0', '#1d5f9e', '#8fd0f5']],
-    ['翡翠珠', 12, ['#fff', '#c6f5d8', '#3fb878', '#17704a', '#8fe0b4']], ['金珠', 24, ['#fff', '#ffefa8', '#e3b32c', '#8f6410', '#f3d36a']],
-    ['紅寶石珠', 40, ['#fff', '#ffc4d0', '#e0445f', '#8a1630', '#f59aab']]];
-  const BOXES = [['原木', 0, null], ['胡桃木', 8, ['#7a5232', '#43291a', '#c9a074']], ['櫻花', 18, ['#e59bae', '#a85a72', '#f8dfe2']], ['青瓷', 30, ['#8fc4b8', '#4d877b', '#dcefe6']]];
+  const SKINS = [['鋼珠', 0, ['#fff', '#e4e9ee', '#8d979f', '#4b545c', '#8b949a']], ['藍玻璃珠', 30, ['#fff', '#bfe8ff', '#4aa8e0', '#1d5f9e', '#8fd0f5']],
+    ['翡翠珠', 80, ['#fff', '#c6f5d8', '#3fb878', '#17704a', '#8fe0b4']], ['金珠', 150, ['#fff', '#ffefa8', '#e3b32c', '#8f6410', '#f3d36a']],
+    ['紅寶石珠', 240, ['#fff', '#ffc4d0', '#e0445f', '#8a1630', '#f59aab']]];
+  const BOXES = [['原木', 0, null], ['胡桃木', 50, ['#7a5232', '#43291a', '#c9a074']], ['櫻花', 120, ['#e59bae', '#a85a72', '#f8dfe2']], ['青瓷', 200, ['#8fc4b8', '#4d877b', '#dcefe6']]];
+
+  // 有沒有解鎖：星星夠，或是舊版本時就拿到了
+  const unlocked = (list, k, have = starTotal(save)) => have >= list[k][1] || k < (save.keep ? save.keep[list === SKINS ? 0 : 1] : 1);
 
   /* ---------- 傾斜 ---------- */
   let grav = null, zero = [0, 0, -1], tiltOn = false;
@@ -910,7 +922,7 @@
     if (fewest !== null && falls < fewest) note += '<br>👏 掉洞次數是歷來最少';
     record({ s: Math.max(1, Math.round(time)), f: falls, st: got.size });
     const rating = 1 + (falls <= 1 ? 1 : 0) + (falls === 0 && time <= par ? 1 : 0);
-    const coins = 10 + rating * 5 + (first && !oldBest ? 10 : 0) + (boss ? 50 : 0) + (idx >= 500 && idx < 600 ? 200 : 0);
+    const coins = (oldBest ? rating * 2 : 20 + rating * 5) + (boss ? 50 : 0) + (idx >= 500 && idx < 600 ? 200 : 0);
     save.rate[idx] = Math.max(save.rate[idx] || 0, rating); save.coins += coins;
     if (idx >= 500 && idx < 600 && !save.owned.includes('gold')) { save.owned.push('gold'); save.tail = 'gold'; }
     const extra = questWin({ falls, rating, stars: got.size, mode: idx >= 1000 && idx < 3000, daily: !!daily });
@@ -999,10 +1011,11 @@
     const parts = [
       ['🕹️ 怎麼玩', ul(['傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
       ['★ 評分和三星', ul(['★ 有過關。', '★★ 掉洞 0 或 1 次。', '★★★ 一次都沒掉洞，<b>而且</b>在目標秒數內。每關秒數不同，沒拿到三星時，過關畫面會告訴你。', '選關畫面的 🥉🥈🥇 就是 1、2、3 星。'])],
-      ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
+      ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', `經典鋼珠要 ⭐ ${SKINS.slice(1).map(x => x[1]).join('、')}；木盒要 ⭐ ${BOXES.slice(1).map(x => x[1]).join('、')}。`, '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
       ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
-      ['🪙 金幣怎麼拿', ul(['過關：★ 15、★★ 20、★★★ 25。重玩舊關也有。', '第一次過這一關 +10。打敗魔王 +50。寶藏關 +200。', '每日任務、連續天數也會給（見下面）。', '可以在「金幣商店」換鋼珠、檯面、拖尾。'])],
+      ['🪙 金幣怎麼拿', ul(['第一次過這一關：★ 25、★★ 30、★★★ 35。', '重玩過的關只有 ★ 2、★★ 4、★★★ 6。打敗魔王 +50。寶藏關 +200。', '每日任務、連續天數也會給（見下面）。', '可以在「金幣商店」換鋼珠、檯面、拖尾。'])],
       ['📋 每日任務和連續天數', `<p>每天從下面挑 3 個：</p>${ul(QUESTS.map(q => `${q[1]}：🪙 ${q[3]}`))}<p>每天第一次過關算一天：第 1 天 🪙10，每多連續一天多 10，最多 🪙70。連續 7 天送 🔮 水晶球。</p>`],
+      ['🎖️ 任務章和限定收藏', ul(['每完成一個每日任務得 1 個任務章，一天三個全做完再送 1 個，一天最多 4 個。', '金幣商店的「限定」只收任務章：鋼珠 6～45 個，檯面 20、40 個。花金幣買不到。', '沒做完的任務隔天會換新，章不能補領。'])],
       ['👹 魔王和 🏆 寶藏關', ul(['每章第 20 關是魔王關。別被魔王或牠丟的東西碰到，丟的東西躲到牆後面就擋掉。', `一章的評分星累積到 ${TREASURE} 顆（滿分 60），會開那一章的黃金寶藏關。`])],
       ['🧩 各種機關', ul(TIPS.map(t => `<b>${t[3]}</b>：${t[4]}`).concat(['<b>其他</b>：🍄 蘑菇和雪人會把鋼珠彈開；爛泥和糖漿讓你變慢；風和洋流會推你；樹洞和星門會傳送；🍀 保你一次不掉洞；枯葉第二次滾過會破；🫧 泡泡讓你暫時飄過洞；⏳ 限時關時間到要重來。']))],
       ['🎮 其他玩法', ul(['<b>每日挑戰</b>：每天一個新迷宮，大家同一題，可以分享成績。', '<b>無限模式</b>：迷宮永遠玩不完。', '<b>雙珠、記憶迷宮</b>：各 50 關，過完開無限。'])],
@@ -1067,12 +1080,14 @@
   // 每個抽屜：[名字, 代表色, 擁有的東西, 全部幾個]；東西＝[種類, 值, 名字]
   function drawers() {
     const have = starTotal(save), mine = id => save.owned.includes(id);
-    const list = [['經典鋼珠', '#dfe6ec', SKINS.map((v, k) => ['skin', k, v[0]]).filter(x => have >= SKINS[x[1]][1]), SKINS.length]];
+    const list = [['經典鋼珠', '#dfe6ec', SKINS.map((v, k) => ['skin', k, v[0]]).filter(x => unlocked(SKINS, x[1], have)), SKINS.length]];
     for (const cat of CATS) {
       const all = Looks.ORBS.filter(o => o[1] === cat).map(o => ['orb', o[0], o[2]]).concat(cat === '特別' ? SHOP.filter(x => x[0] === 'orb').map(x => ['orb', x[1], x[2].replace(/^\S+ /, '')]) : []);
       list.push([cat, { 寶石: '#ff9fb4', 球類: '#ffc078', 星球: '#b7a6ff', 點心: '#ffd97a', 動物: '#e8c39e', 花草: '#b6e38f', 海洋: '#8fdcef', 特別: '#ffe27a' }[cat], all.filter(x => mine(x[1])), all.length]);
     }
-    const boxes = BOXES.map((v, k) => ['box', k, v[0]]).filter(x => have >= BOXES[x[1]][1]);
+    const ex = Looks.ORBS.filter(o => o[1] === '限定');
+    list.push(['任務限定', '#fde3d8', ex.filter(o => mine(o[0])).map(o => ['orb', o[0], o[2]]), ex.length]);
+    const boxes = BOXES.map((v, k) => ['box', k, v[0]]).filter(x => unlocked(BOXES, x[1], have));
     list.push(['檯面', '#c9e4d6', boxes.concat(Looks.BOARDS.filter(b => mine(b[0])).map(b => ['board', b[0], b[1]])), BOXES.length + Looks.BOARDS.length]);
     const tails = SHOP.filter(x => x[0] === 'tail');
     list.push(['拖尾', '#ffd1ee', [['tail', '', '不要拖尾']].concat(tails.filter(x => mine(x[1])).map(x => ['tail', x[1], x[2].replace(/^\S+ /, '')])), tails.length]);
@@ -1104,7 +1119,7 @@
     state = 'idle';
     for (const id of ['menu', 'chap', 'rec', 'play']) $(id).classList.remove('on');
     $('cab').classList.add('on');
-    $('ccoin').textContent = `⭐ ${starTotal(save)}　🪙 ${save.coins}`;
+    $('ccoin').textContent = `⭐ ${starTotal(save)}　🪙 ${save.coins}　🎖️ ${save.tickets}`;
     showStand(); if (!spinning) spinning = requestAnimationFrame(spin);
     const box = $('drawers'); box.innerHTML = '';
     drawers().forEach(([name, color, items, total], n) => {
