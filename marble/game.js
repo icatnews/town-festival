@@ -582,6 +582,15 @@
     SKINS[save.skin][2].forEach((c, i) => gr.addColorStop([0, .25, .6, .85, 1][i], c));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
     if (state !== 'fall') dressBall(px, py, r);
+    if (save.name && state !== 'fall') {                       // 刻名字：保持正的，不跟著滾
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 ${r}px sans-serif`;
+      const size = Math.min(r * .85, r * r * 2.2 / ctx.measureText(save.name).width), w = r * 2.45, h = size * 1.35;
+      ctx.font = `800 ${size}px sans-serif`;
+      ctx.fillStyle = 'rgba(40,22,8,.72)'; ctx.beginPath();
+      ctx.arc(px - w / 2 + h / 2, py, h / 2, Math.PI / 2, Math.PI * 1.5); ctx.arc(px + w / 2 - h / 2, py, h / 2, -Math.PI / 2, Math.PI / 2); ctx.fill();
+      ctx.fillStyle = '#ffe9b0'; ctx.fillText(save.name, px, py + size * .06); ctx.restore();
+    }
     if (balls) balls.forEach((q, n) => {
       if (!n) return;
       const bx = q.x * cell, by = q.y * cell, rr2 = (q.r || R) * cell, g2 = ctx.createRadialGradient(bx - rr2 * .38, by - rr2 * .42, rr2 * .05, bx, by, rr2);
@@ -1025,8 +1034,13 @@
   function collection() {
     const have = starTotal(save);
     const list = (title, items, key) => `<h3>${title}</h3><div class="row">${items.map((it, k) => `<button data-k="${key}" data-v="${k}" class="pick${save[key] === k ? ' sel' : ''}" ${have < it[1] ? 'disabled' : ''}>${it[0]}${have < it[1] ? `<small>⭐${it[1]}</small>` : ''}</button>`).join('')}</div>`;
-    popup('我的收藏', `⭐ ${have}　🪙 ${save.coins}<br>星星越多解鎖越多；更多鋼珠和檯面在金幣商店。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['🪙 金幣商店', shop], ['完成', menu, true]]);
+    popup('我的收藏', `⭐ ${have}　🪙 ${save.coins}<br>星星越多解鎖越多；更多鋼珠和檯面在金幣商店。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['🪙 金幣商店', shop], [save.name ? `✏️ ${save.name}` : '✏️ 刻名字', askName], ['完成', menu, true]]);
     for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; save[b.dataset.k === 'skin' ? 'orb' : 'board'] = ''; store(); collection(); };
+  }
+  function askName() {
+    popup('在鋼珠上刻名字', `最多 8 個字，空白就是不刻。<br><input id="nm" maxlength="8" autocomplete="off" value="${save.name || ''}">`, [['刻上去', () => {
+      save.name = $('nm').value.replace(/[<>"&]/g, '').trim(); store(); collection();
+    }], ['取消', collection, true]]);
   }
   function pickMode(base, title, text) {
     let next = base; while (save.best[next] || (save.done[next])) next++;
