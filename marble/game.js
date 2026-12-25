@@ -1247,26 +1247,19 @@
   $('twin').onclick = () => pickMode(1000, '雙珠模式', '一次控制兩顆珠子，都要到家。');
   $('memo').onclick = () => pickMode(2000, '記憶迷宮', '先看清楚洞在哪，然後憑記憶走。');
   $('endless').onclick = () => start(nextEndless(save));
-  // 連點首頁標題 7 下：全部開放／恢復上鎖（只影響這支手機）
-  // 用 pointerdown：iPhone 快速連點時常常不送出 click
-  let taps = 0, lastTap = 0;
-  const title = document.querySelector('.head h1'), titleHTML = title.innerHTML;
-  let reset = 0;
-  title.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    const t = Date.now(); taps = t - lastTap < 1500 ? taps + 1 : 1; lastTap = t;
-    clearTimeout(reset); reset = setTimeout(() => { title.innerHTML = titleHTML; }, 1500);
-    if (taps >= 4 && taps < 7) title.innerHTML = `<i class="ball"></i>再 ${7 - taps} 下…`;
-    if (taps === 7) { taps = 0; title.innerHTML = titleHTML; root.free = !root.free; store(); popup(root.free ? '🔓 全部開放' : '🔒 恢復上鎖', root.free ? '這支手機可以任選關卡。' : '要一關一關過。', [['好', menu]]); }
-  });
-  // 密碼開關：1224 全部開放，再輸入一次鎖回去
+  // 開發者解鎖：長按最下面的作者那行 3 秒，再輸入密碼（程式裡只存雜湊值）
+  const scramble = s => { let h = 2166136261; for (let r = 0; r < 5000; r++) for (const c of 'marble:' + s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   function askCode(wrong) {
     popup(root.free ? '目前全部開放' : '輸入密碼', `${wrong ? '密碼不對，再試一次。<br>' : root.free ? '輸入密碼可以鎖回去。<br>' : ''}<input id="nm" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">`, [['確定', () => {
-      if ($('nm').value.trim() !== '1224') return askCode(true);
+      if (scramble($('nm').value.trim()) !== 1379029909) return askCode(true);
       root.free = !root.free; store(); popup(root.free ? '🔓 全部開放了' : '🔒 鎖回去了', root.free ? '現在每一關都可以選。' : '要一關一關過。', [['好', menu]]);
     }], ['取消', menu, true]]);
   }
-  $('key').onclick = () => askCode(false);
+  let held = null;
+  const letGo = () => { clearTimeout(held); $('by').classList.remove('holding'); };
+  $('by').addEventListener('pointerdown', () => { letGo(); $('by').classList.add('holding'); held = setTimeout(() => { letGo(); askCode(false); }, 3000); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('by').addEventListener(t, letGo));
+  $('by').addEventListener('contextmenu', e => e.preventDefault());
   $('who').onclick = choosePlayer;
   $('bag').onclick = collection;
   $('quest').onclick = questBoard;
