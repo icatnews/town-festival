@@ -12,7 +12,8 @@
 
 ## 紀錄和隱私
 - 紀錄只存在你的手機裡。刪掉主畫面圖示會一起不見，請先在「紀錄」裡備份。
-- 不收集個人資料、沒有廣告、沒有追蹤。
+- 只做匿名次數統計，不收集個人資料，沒有廣告。
+- 自願贊助：[Ko-fi](https://ko-fi.com/marbleboxgame)（不贊助也能完整遊玩）。
 - 第一次連網打開之後，可以離線玩。
 
 ## 安全
@@ -28,7 +29,7 @@ A tilt-maze game for your phone. Roll the marble into the green circle and avoid
 3. Hold the phone comfortably and tap Start; that angle counts as level.
 4. Optional: Share → Add to Home Screen.
 
-Your progress is stored only on your phone. No ads, no tracking, no personal data.
+Your progress is stored only on your phone. No ads and no personal data; only anonymous event counts are kept. Optional support: [Ko-fi](https://ko-fi.com/marbleboxgame).
 The game is available in English and Traditional Chinese: tap EN / 中文 at the top of the home screen.
 Do not play while walking, cycling or driving.
 

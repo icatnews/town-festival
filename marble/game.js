@@ -937,6 +937,19 @@
     t.innerHTML = `${can ? '🏆' : '🔒'} 黃金寶藏關<small>${save.best[500 + k] ? '已挖到寶藏 ✓' : `評分星 ${have} / ${TREASURE}${can ? '，可以挑戰了' : ' 開啟'}`}</small>`;
     t.onclick = () => start(500 + k); g.appendChild(t);
   }
+  // 匿名次數統計（GoatCounter）：只送事件名稱和來源，不送任何個人資料。GC 空白＝不統計
+  const GC = '';
+  const SRC = (() => {
+    const q = (new URLSearchParams(location.search).get('src') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+    try { if (q) localStorage.setItem('marble-src', q); return q || localStorage.getItem('marble-src') || (matchMedia('(display-mode: standalone)').matches ? 'app' : 'direct'); }
+    catch (e) { return q || 'direct'; }
+  })();
+  // 開發者自己（全部解鎖中）和電腦上的測試不算
+  function count(name, level) {
+    if (!GC || (root && root.free) || !location.hostname.endsWith('github.io')) return;
+    new Image().src = `https://${GC}.goatcounter.com/count?e=true&p=${encodeURIComponent([name, SRC, level].filter(Boolean).join('-'))}&rnd=${Math.random().toString(36).slice(2)}`;
+  }
+  const levelTag = () => run ? 'fun' : daily ? 'daily' : idx >= 3000 ? 'endless' : idx >= 2000 ? 'memory' : idx >= 1000 ? 'twin' : idx >= 500 && idx < 600 ? 'treasure' : 'L' + String(idx + 1).padStart(3, '0');
   async function start(i, r = null) {
     run = r; frozen = 0;
     daily = typeof i === 'string' ? +i.slice(1) : 0;
@@ -966,13 +979,13 @@
     const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
-    if (run) return popup(RUNS[run.type][0], `第 ${run.n + 1} 關${run.mod ? `<br><b>${run.mod}</b>` : ''}<br>${RUNS[run.type][1]}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); state = 'play'; }, 250)]]);
+    if (run) return popup(RUNS[run.type][0], `第 ${run.n + 1} 關${run.mod ? `<br><b>${run.mod}</b>` : ''}<br>${RUNS[run.type][1]}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); count('level_start', levelTag()); state = 'play'; }, 250)]]);
     const rec = save.ghost[idx];
-    const card = () => popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []).concat(rec ? [['👻 影子：' + (save.noGhost ? '關' : '開'), () => { save.noGhost = !save.noGhost; store(); ghost = save.noGhost ? null : rec; card(); }, true]] : []));
+    const card = () => popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) { trail = []; count('level_start', levelTag()); } state = 'play'; }, 250)]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []).concat(rec ? [['👻 影子：' + (save.noGhost ? '關' : '開'), () => { save.noGhost = !save.noGhost; store(); ghost = save.noGhost ? null : rec; card(); }, true]] : []));
     card();
   }
   function win() {
-    state = 'win'; roll(0); sample();
+    state = 'win'; roll(0); sample(); count('level_clear', levelTag());
     if (run) return runWin();
     const had = MEDALS.map(m => m[3](save));
     const oldBest = save.best[idx], first = !oldBest || time < oldBest;
@@ -1087,7 +1100,7 @@
       ['🎮 其他玩法', ul(['<b>每日挑戰</b>：每天一個新迷宮，大家同一題，可以分享成績。', '<b>無限模式</b>：迷宮永遠玩不完。', '<b>雙珠、記憶迷宮</b>：各 50 關，過完開無限。'])],
       ['🎪 遊樂場和道具', ul([...Object.values(RUNS).map(r => `<b>${r[0]}</b>：${r[1]}`), '挑戰結束後，每過 1 關得 🪙8。', ...Object.values(ITEMS).map(x => `<b>${x[0]} ${x[1]}</b>：${x[3]}`), '雙珠和每日挑戰不能用道具。', '扭蛋 🪙50 一次，重複退 15，36 張全收齊送 1000。幸運轉盤每天免費一次。', `稱號看「評分星＋貼紙數」：${TITLES.map(t => `${t[1]}(${t[0]})`).join('、')}`])],
       ['💾 紀錄和離線', ul(['第一次要連網打開，之後沒網路也能玩。', '紀錄存在自己的手機裡，別人看不到。玩到一半關掉的那一關不會存。', '「紀錄」右上角的「備份」可以存成檔案，換手機時放回來。', 'iPhone 建議「加入主畫面」後，固定從那個圖示玩。'])],
-      ['🛡️ 安全和隱私', ul(['走路、騎車、開車時不要玩。累了就休息。', '不收集個人資料、沒有廣告、沒有追蹤。紀錄只存在你的手機。', '刪掉主畫面的圖示，紀錄會一起不見，刪之前先備份。'])],
+      ['🛡️ 安全和隱私', ul(['走路、騎車、開車時不要玩。累了就休息。', '只做匿名次數統計（打開、開始、過關、點贊助的次數），不收集個人資料，沒有廣告。紀錄只存在你的手機。', '刪掉主畫面的圖示，紀錄會一起不見，刪之前先備份。'])],
       ['🌐 About (English)', ul(['<b>Marble Box</b>: tilt your phone to roll the marble into the green circle. Do not fall into the holes.', 'iPhone: open in Safari, tap <b>Allow</b> for motion access, then Add to Home Screen. Android: open in Chrome.', 'The angle you hold the phone when you start counts as level.', 'No ads, no tracking, no personal data. Your progress stays on your phone.', 'Do not play while walking, cycling or driving.', 'Created by Joanne © 2026. All rights reserved.'])]
     ];
     popup('遊戲規則', `點標題打開<div class="rules">${parts.map(([t, b]) => `<details><summary>${t}</summary>${b}</details>`).join('')}</div>`, [['知道了', menu]]);
@@ -1289,6 +1302,8 @@
 
   window.__marble = { get boss() { return boss && { ...foe, shots: shots.length }; }, get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
   menu();
+  $('kofi').onclick = () => count('kofi_click');
+  count('game_open');
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();

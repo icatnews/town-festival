@@ -565,7 +565,7 @@
   "iPhone 建議「加入主畫面」後，固定從那個圖示玩。": "On iPhone, Add to Home Screen and always play from that icon.",
   "🛡️ 安全和隱私": "🛡️ Safety and privacy",
   "走路、騎車、開車時不要玩。累了就休息。": "Do not play while walking, cycling or driving. Rest when tired.",
-  "不收集個人資料、沒有廣告、沒有追蹤。紀錄只存在你的手機。": "No personal data, no ads, no tracking. Records stay on your phone.",
+  "只做匿名次數統計（打開、開始、過關、點贊助的次數），不收集個人資料，沒有廣告。紀錄只存在你的手機。": "Only anonymous counts (opens, starts, clears, donation clicks). No personal data, no ads. Records stay on your phone.",
   "刪掉主畫面的圖示，紀錄會一起不見，刪之前先備份。": "Deleting the home screen icon deletes records. Back up first.",
   "遊戲規則": "Game Rules",
   "點標題打開": "Tap a title to open",
