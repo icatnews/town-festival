@@ -1084,7 +1084,9 @@
       ['🧩 各種機關', ul(TIPS.map(t => `<b>${t[3]}</b>：${t[4]}`).concat(['<b>其他</b>：🍄 蘑菇和雪人會把鋼珠彈開；爛泥和糖漿讓你變慢；風和洋流會推你；樹洞和星門會傳送；🍀 保你一次不掉洞；枯葉第二次滾過會破；🫧 泡泡讓你暫時飄過洞；⏳ 限時關時間到要重來。']))],
       ['🎮 其他玩法', ul(['<b>每日挑戰</b>：每天一個新迷宮，大家同一題，可以分享成績。', '<b>無限模式</b>：迷宮永遠玩不完。', '<b>雙珠、記憶迷宮</b>：各 50 關，過完開無限。'])],
       ['🎪 遊樂場和道具', ul([...Object.values(RUNS).map(r => `<b>${r[0]}</b>：${r[1]}`), '挑戰結束後，每過 1 關得 🪙8。', ...Object.values(ITEMS).map(x => `<b>${x[0]} ${x[1]}</b>：${x[3]}`), '雙珠和每日挑戰不能用道具。', '扭蛋 🪙50 一次，重複退 15，36 張全收齊送 1000。幸運轉盤每天免費一次。', `稱號看「評分星＋貼紙數」：${TITLES.map(t => `${t[1]}(${t[0]})`).join('、')}`])],
-      ['💾 紀錄和離線', ul(['第一次要連網打開，之後沒網路也能玩。', '紀錄存在自己的手機裡，別人看不到。玩到一半關掉的那一關不會存。', '「紀錄」右上角的「備份」可以存成檔案，換手機時放回來。', 'iPhone 建議「加入主畫面」後，固定從那個圖示玩。'])]
+      ['💾 紀錄和離線', ul(['第一次要連網打開，之後沒網路也能玩。', '紀錄存在自己的手機裡，別人看不到。玩到一半關掉的那一關不會存。', '「紀錄」右上角的「備份」可以存成檔案，換手機時放回來。', 'iPhone 建議「加入主畫面」後，固定從那個圖示玩。'])],
+      ['🛡️ 安全和隱私', ul(['走路、騎車、開車時不要玩。累了就休息。', '不收集個人資料、沒有廣告、沒有追蹤。紀錄只存在你的手機。', '刪掉主畫面的圖示，紀錄會一起不見，刪之前先備份。'])],
+      ['🌐 About (English)', ul(['<b>Marble Box</b>: tilt your phone to roll the marble into the green circle. Do not fall into the holes.', 'iPhone: open in Safari, tap <b>Allow</b> for motion access, then Add to Home Screen. Android: open in Chrome.', 'The angle you hold the phone when you start counts as level.', 'No ads, no tracking, no personal data. Your progress stays on your phone.', 'Do not play while walking, cycling or driving.', 'Created by Joanne © 2026. All rights reserved.'])]
     ];
     popup('遊戲規則', `點標題打開<div class="rules">${parts.map(([t, b]) => `<details><summary>${t}</summary>${b}</details>`).join('')}</div>`, [['知道了', menu]]);
     $('card').scrollTop = 0;
