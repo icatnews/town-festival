@@ -945,7 +945,7 @@
     initSound(); await askTilt(); awake();
     idx = i; bumped = new Set(); lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : i >= 500 ? makeTreasure(i) : Levels.make(i); boss = bossFor(i);
     if (run && run.type === 'party') { const m = MODS[Math.floor(Math.random() * MODS.length)]; run.mod = m[0]; m[1](lv);
-      if (lv.big > R && !Levels.solve(lv, lv.start, lv.goal, [], lv.big)) { lv.big = .15; run.mod = '🐜 迷你鋼珠'; } } seen = new Set(); trail = []; ghost = run ? null : save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
+      if (lv.big > R && !Levels.solve(lv, lv.start, lv.goal, [], lv.big)) { lv.big = .15; run.mod = '🐜 迷你鋼珠'; } } seen = new Set(); trail = []; ghost = run || save.noGhost ? null : save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
     $('menu').classList.remove('on'); $('chap').classList.remove('on'); $('play').classList.add('on');
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 500 && i < 600 ? label(i) : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     if (run) $('title').textContent = `${RUNS[run.type][0]} 第 ${run.n + 1} 關`;
@@ -967,7 +967,9 @@
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
     if (run) return popup(RUNS[run.type][0], `第 ${run.n + 1} 關${run.mod ? `<br><b>${run.mod}</b>` : ''}<br>${RUNS[run.type][1]}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); state = 'play'; }, 250)]]);
-    popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []));
+    const rec = save.ghost[idx];
+    const card = () => popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) trail = []; state = 'play'; }, 250)]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []).concat(rec ? [['👻 影子：' + (save.noGhost ? '關' : '開'), () => { save.noGhost = !save.noGhost; store(); ghost = save.noGhost ? null : rec; card(); }, true]] : []));
+    card();
   }
   function win() {
     state = 'win'; roll(0); sample();
@@ -1075,7 +1077,7 @@
       ['🕹️ 怎麼玩', ul(['傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
       ['★ 評分和三星', ul(['★ 有過關。', '★★ 掉洞 0 或 1 次。', '★★★ 一次都沒掉洞，<b>而且</b>在目標秒數內。每關秒數不同，沒拿到三星時，過關畫面會告訴你。', '選關畫面的 🥉🥈🥇 就是 1、2、3 星。'])],
       ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', `經典鋼珠要 ⭐ ${SKINS.slice(1).map(x => x[1]).join('、')}；木盒要 ⭐ ${BOXES.slice(1).map(x => x[1]).join('、')}。`, '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
-      ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
+      ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。不想看影子的話，在「開始」那張卡片按「👻 影子」可以關掉，再按一次打開；紀錄照樣會存。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
       ['🪙 金幣怎麼拿', ul(['第一次過這一關：★ 25、★★ 30、★★★ 35。', '重玩過的關只有 ★ 2、★★ 4、★★★ 6。打敗魔王 +50。寶藏關 +200。', '每日任務、連續天數也會給（見下面）。', '可以在「金幣商店」換鋼珠、檯面、拖尾。'])],
       ['📋 每日任務', `<p>每天自動出 3 個：簡單、中等、挑戰各一個，共 ${TIERS.reduce((a, t) => a + t[2].length, 0)} 種。</p>${ul(['簡單 🪙30、中等 🪙40、挑戰 🪙60，每個再加 1 個任務章。', '三個全做完再送 1 個任務章。', '當天沒做完就換新的，不能補。'])}`],
       ['🎁 週、月、連續獎勵', ul([`一週完成 ${WEEKLY} 個任務：一顆編號珠，每顆花色不同。星期一重算。`, `一個月完成 ${MONTHLY} 個任務：當月限定鋼珠，一年 12 款。`, '每天第一次過關算一天：第 1 天 🪙10，每多連續一天多 10，最多 🪙70。', ...STREAKS.map(x => `連續 ${x[0]} 天：${x[2]}。`)])],
