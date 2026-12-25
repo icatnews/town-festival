@@ -925,7 +925,7 @@
     const g = $('grid'); g.innerHTML = '';
     for (let i = k * 20; i < k * 20 + 20; i++) {
       const b = document.createElement('button'); if (i % 10 === 9) b.className = 'boss';
-      const st = save.stars[i] || 0;
+      const st = Math.min(3, save.stars[i] || 0);
       const mark = save.best[i] ? (k ? '★'.repeat(st) + '☆'.repeat(3 - st) : '✓' + Math.round(save.best[i]) + '秒') : save.done[i] ? '跳過' : k ? '☆☆☆' : '';
       b.disabled = !open(i);
       b.innerHTML = `${i + 1}<small>${open(i) ? mark : '🔒'}</small>${save.rate[i] ? `<s>${['', '🥉', '🥈', '🥇'][save.rate[i]]}</s>` : ''}`;

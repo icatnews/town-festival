@@ -14,6 +14,20 @@
   document.title = 'Marble Box';
 
   const D = {
+  "寶藏關": "Treasure",
+  "雙珠": "Twin",
+  "記憶": "Memory",
+  "還差": "Need more:",
+  "連玩 7 天獎勵": "7-day reward",
+  "免費": "Free",
+  "重複了，退 🪙15": "Duplicate, 🪙15 back",
+  "新貼紙！": "New sticker!",
+  "金幣不夠": "Not enough coins",
+  "特別模式": "Special modes",
+  "還沒過": "Not cleared",
+  "・有拖尾": " · has trail",
+  "有拖尾": "has trail",
+  "密碼不對，再試一次。": "Wrong password, try again.",
   "打敗魔王！": "Boss defeated!",
   "三星：不掉洞，而且": "For 3 stars: no falls, within",
   "秒內": "s",
@@ -480,7 +494,7 @@
   "紀錄平常就存在這支手機裡。另外存一份檔案，清掉瀏覽器資料或換手機時可以放回來。": "Records are kept on this phone. Save a copy to restore after clearing data or changing phones.",
   "🕹️ 怎麼玩": "🕹️ How to play",
   "傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。": "Tilt the phone to roll the marble into the green circle. Falling sends you back to the start or checkpoint.",
-  "按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。": "The angle you hold when you tap Start is level, so lying down works. Tap Level (top right) if it drifts.",
+  "按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。": "The angle you hold when you tap Start is level, so lying down works. Tap Recenter (top right) if it drifts.",
   "下面的 🎯 可以調靈敏度：慢、中、快。": "🎯 below sets sensitivity: slow, medium, fast.",
   "過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。": "Clear a level to open the next. After 5 falls you get Hint and Skip.",
   "★ 評分和三星": "★ Ratings",
@@ -819,7 +833,8 @@
   "我的收藏櫃": "My Cabinet",
   "🪙 金幣商店": "🪙 Coin Shop",
   "‹ 選關": "‹ Levels",
-  "校正": "Level",
+  "校正": "Recenter",
+  "半透明的影子是你最快的那次，追過它！": "The faint ghost is your best run. Beat it!",
   "↻ 重來": "↻ Retry",
   "提示": "Hint",
   "‹ 回選關": "‹ Levels",
@@ -833,6 +848,8 @@
   };
   // sentences with numbers or names inside
   const P = [
+    [/寶藏關(?=\s*$)/g, 'Treasure'], [/還差 ?(?=$)/g, 'Need more: '],
+    [/👑 大關卡　第 ?(\d+) ?關有魔王/g, '👑 Level $1 has a boss'],
     [/完成 ?(\d+) ?\/ ?3　🔥 連續 ?(\d+) ?天/g, 'Done $1/3 · 🔥$2'], [/檯面：/g, 'Board: '],
     [/(\d+) ?秒內/g, '$1 s'], [/看 ?(\d+) ?秒記住洞的位置，之後洞就隱形了！/g, 'Look for $1 s. Then the holes vanish!'], [/^ ?關(?= |　|$)/g, ' levels'],
     [/第 ?(\d+) ?章完成/g, 'Chapter $1 complete'], [/三星：不掉洞，而且 ?(\d+) ?秒內/g, 'For 3 stars: no falls, within $1 s'],
@@ -887,8 +904,8 @@
       for (const [re, to] of P) r = r.replace(re, to);
       for (const k of keys) if (r.includes(k)) r = r.split(k).join(D[k]);
       r = r.replace(/(\d+)-day streak/g, '$1-day run');
-      const one = { 關: 'levels', '關　🏆 新紀錄！': 'levels　🏆 New record!', 剩: 'left', 開: 'on', 關閉: 'off' };
-      if (one[r.trim()]) r = r.replace(r.trim(), one[r.trim()]);
+      const one = { 第: 'No.', 個: '', 開啟: 'to open', 關: 'levels', '關　🏆 新紀錄！': 'levels　🏆 New record!', 剩: 'left', 開: 'on', 關閉: 'off' };
+      if (r.trim() in one) r = r.replace(r.trim(), one[r.trim()]);
       r = r.replace(/(Music: ?)關/, '$1off').replace(/(Music: ?)開/, '$1on');
       const u = r.trim();
       if (u.length === 1 && D[u]) r = r.replace(u, D[u]);
