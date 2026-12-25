@@ -135,6 +135,8 @@
   /* ---------- 每日任務與連續天數 ---------- */
   const QUESTS = [['win', '過 3 關', 3, 30], ['clean', '有 2 關一次都沒掉洞', 2, 40], ['three', '拿到 1 次三星評分 ★★★', 1, 40],
     ['star', '撿到 5 顆 ⭐', 5, 30], ['mode', '過 1 關雙珠或記憶迷宮', 1, 40], ['daily', '完成今天的每日挑戰', 1, 40]];
+  const QWHERE = { win: '任何關卡過關都算', clean: '前面的關卡最容易做到', three: '不掉洞，而且在時間內過關', star: '第一章沒有 ⭐，到「每日挑戰」或「無限模式」撿',
+    mode: '首頁點「雙珠模式」或「記憶迷宮」', daily: '首頁點「每日挑戰」' };
   const dayNo = offset => { const t = new Date(Date.now() - offset * 864e5); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   const todays = () => { const k = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); return [0, 1, 3].map(o => QUESTS[(k + o) % QUESTS.length]); };
   const quest = () => { if (save.quest.day !== dayNo(0)) save.quest = { day: dayNo(0), got: {} }; return save.quest; };
@@ -156,7 +158,7 @@
   }
   function questBoard() {
     const q = quest(), n = streakNow();
-    popup('今日任務', `🔥 連續 ${n} 天${save.owned.includes('crystal') ? '　🔮 已拿到水晶球' : `　再 ${Math.max(1, 7 - n)} 天送 🔮 水晶球`}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d <= n ? 'on' : ''}">${d === 7 ? '🔮' : d}</i>`).join('')}</div>${todays().map(([id, name, goal, pay]) => { const v = q.got[id] || 0; return `<div class="tip"><b>${v >= goal ? '✅' : '⬜'} ${name}</b><br>${v} / ${goal}　🪙 ${pay}</div>`; }).join('')}<small>每天過第一關就算簽到，任務每天換。</small>`, [['好', menu]]);
+    popup('今日任務', `🔥 連續 ${n} 天${save.owned.includes('crystal') ? '　🔮 已拿到水晶球' : `　再 ${Math.max(1, 7 - n)} 天送 🔮 水晶球`}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d <= n ? 'on' : ''}">${d === 7 ? '🔮' : d}</i>`).join('')}</div>${todays().map(([id, name, goal, pay]) => { const v = q.got[id] || 0; return `<div class="tip"><b>${v >= goal ? '✅' : '⬜'} ${name}</b><br>${v} / ${goal}　🪙 ${pay}<br><small>👉 ${QWHERE[id]}</small></div>`; }).join('')}<small>每天過第一關就算簽到，任務每天換。</small>`, [['好', menu]]);
   }
   function questCard() {
     const q = quest(), done = todays().filter(([id, , goal]) => (q.got[id] || 0) >= goal).length;
