@@ -216,6 +216,23 @@ html:has(#chap.on.c5),html:has(#chap.on.c5) body{background:#2a0d09}
 html:has(#chap.on.c6),html:has(#chap.on.c6) body{background:#20272e}
 html:has(#chap.on.c7),html:has(#chap.on.c7) body{background:#2c3060}
 html:has(#chap.on.c8),html:has(#chap.on.c8) body{background:#8d3f78}
+/* ---------- 道具店與任務板（新擬物） ---------- */
+#card.neu{--bg:#e9e2d6;--lo:#c3b7a3;--hi:#fffcf5;background:var(--bg);color:#5b4c3a;max-width:370px;padding:20px 16px}
+#card.neu p{margin-bottom:14px}#card.neu h2{margin-bottom:12px}#card.neu p>span{display:block}#card.neu p>small{display:block;font-size:12px;opacity:.7;line-height:1.5}
+#card.neu button.alt{background:var(--bg);color:#5b4c3a;box-shadow:4px 4px 9px var(--lo),-4px -4px 9px var(--hi)}
+#card.neu p>.wallet{display:flex;font-size:22px}
+#card.neu p>.item{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 12px;margin-bottom:16px;border-radius:20px;box-shadow:5px 5px 11px var(--lo),-5px -5px 11px var(--hi)}
+.item>i{flex:none;width:52px;height:52px;line-height:52px;border-radius:50%;text-align:center;font-style:normal;font-size:27px;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+.item>span{flex:1}.item b{display:block;font-size:19px}.item small{display:block;font-size:12px;line-height:1.45;opacity:.8}.item em{display:block;font-style:normal;font-size:13px;font-weight:700;margin-top:4px;color:#8a6a24}
+#card.neu .item .buy{flex:none;width:82px;padding:10px 0;font-size:16px;border-radius:16px;color:#6b4a00;background:linear-gradient(#ffeaa6,#f2c552);box-shadow:3px 3px 8px var(--lo),-3px -3px 8px var(--hi)}
+#card.neu .item .buy u{display:block;text-decoration:none;font-size:11px;font-weight:400}#card.neu .item .buy.poor{background:var(--bg);color:#8a7c68}
+.qhead{font-weight:700;margin-bottom:12px}
+#card.neu p>.task,#card.neu p>.prize{text-align:left;border-radius:18px;padding:11px 14px;margin-bottom:12px}
+#card.neu p>.task{position:relative;box-shadow:5px 5px 11px var(--lo),-5px -5px 11px var(--hi)}
+#card.neu p>.task.ok{box-shadow:inset 3px 3px 7px #b4c3d0,inset -3px -3px 7px #fbfeff;background:#dfeaf2}
+#card.neu p>.prize{box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+.task em{position:absolute;right:12px;top:11px;font-style:normal;font-size:11px;opacity:.65}.task b,.prize b{display:block;font-size:15px;padding-right:30px}.task small,.prize small{display:block;font-size:12px;opacity:.75;line-height:1.55}
+.bar{display:block;height:8px;border-radius:8px;margin:6px 0 3px;overflow:hidden;box-shadow:inset 2px 2px 4px var(--lo),inset -2px -2px 4px var(--hi)}.bar u{display:block;height:100%;border-radius:8px;background:#e2ae3c}
 </style>
 </head>
 <body>

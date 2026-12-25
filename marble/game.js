@@ -34,7 +34,7 @@
 
   /* ---------- 金幣商店 ---------- */
   const SHOP = [['orb', 'soccer', '⚽ 足球', 150], ['orb', 'earth', '🌍 地球', 300], ['orb', 'fire', '🔥 火球', 450], ['orb', 'rainbow', '🌈 彩虹', 600],
-    ['tail', 'spark', '✨ 閃光拖尾', 100], ['tail', 'heart', '💗 愛心拖尾', 250], ['tail', 'rain', '🌈 彩虹拖尾', 400], ['tail', 'gold', '👑 黃金拖尾', 0], ['orb', 'crystal', '🔮 水晶球', 0]];
+    ['tail', 'spark', '✨ 閃光拖尾', 100], ['tail', 'heart', '💗 愛心拖尾', 250], ['tail', 'rain', '🌈 彩虹拖尾', 400], ['tail', 'gold', '👑 黃金拖尾', 0], ['tail', 'meteor', '☄️ 流星拖尾', 0], ['orb', 'crystal', '🔮 水晶球', 0]];
   const ORB = { soccer: '⚽', earth: '🌍', fire: '🔥', crystal: '🔮' };
   let tail = [], boss = null, foe = null, shots = [];
   function dressBall(px, py, r) {
@@ -52,6 +52,7 @@
     tail.forEach(([x, y], i) => {
       const k = (i + 1) / tail.length; ctx.globalAlpha = k * .75;
       if (save.tail === 'heart') icon('💗', x, y, .1 + .18 * k);
+      else if (save.tail === 'meteor') { ctx.fillStyle = `hsl(${18 + i * 3},100%,${50 + k * 25}%)`; ctx.beginPath(); ctx.arc(x * cell, y * cell, R * cell * k * .85, 0, 7); ctx.fill(); if (i % 4 === 0) icon('⭐', x, y, .2); }
       else {
         ctx.fillStyle = save.tail === 'rain' ? `hsl(${i * 26},90%,60%)` : save.tail === 'gold' ? '#ffcf3f' : '#fff';
         ctx.beginPath(); ctx.arc(x * cell, y * cell, R * cell * k * (save.tail === 'spark' ? .4 : .7), 0, 7); ctx.fill();
@@ -75,7 +76,7 @@
       const money = ticket ? save.tickets : save.coins, unit = ticket ? '🎖️' : '🪙';
       const has = save.owned.includes(id), on = save[kind] === id, art = kind !== 'tail' && !ORB[id] && id !== 'rainbow';
       const face = art ? `<canvas width="144" height="144" data-kind="${kind}" data-art="${id}"></canvas>` : `<i class="em">${name.split(' ')[0]}</i>`;
-      const tag = on ? '<small class="on">✓ 使用中</small>' : has ? '<small class="has">已擁有</small>' : price ? `<small class="buy${money < price ? ' poor' : ''}">${unit} ${price}</small>${money < price ? `<u>還差 ${price - money}</u>` : ''}` : `<small class="has">${id === 'crystal' ? '連玩 7 天獎勵' : '寶藏關獎勵'}</small>`;
+      const tag = on ? '<small class="on">✓ 使用中</small>' : has ? '<small class="has">已擁有</small>' : price ? `<small class="buy${money < price ? ' poor' : ''}">${unit} ${price}</small>${money < price ? `<u>還差 ${price - money}</u>` : ''}` : `<small class="has">${{ crystal: '連玩 7 天獎勵', meteor: '連玩 14 天獎勵', s_gold30: '連玩 30 天獎勵' }[id] || '寶藏關獎勵'}</small>`;
       return `<button data-id="${id}" class="ware${on ? ' sel' : ''}">${face}<b>${art ? name : name.replace(/^\S+ /, '')}</b>${tag}</button>`;
     };
     const mine = goods().filter(x => x[0] !== 'tail' && save.owned.includes(x[1])).length, all = goods().filter(x => x[0] !== 'tail').length;
@@ -141,33 +142,93 @@
   const makeTreasure = i => Object.assign(Levels.make(0, { cfg: [7, 11, .15, 7 + (i - 500 >> 1), 3, 1, { stars: 8 }], seed: i * 911 }), { name: '黃金寶藏' });
 
   /* ---------- 每日任務與連續天數 ---------- */
-  const QUESTS = [['win', '過 3 關', 3, 30], ['clean', '有 2 關一次都沒掉洞', 2, 40], ['three', '拿到 1 次三星評分 ★★★', 1, 40],
-    ['star', '撿到 5 顆 ⭐', 5, 30], ['mode', '過 1 關雙珠或記憶迷宮', 1, 40], ['daily', '完成今天的每日挑戰', 1, 40]];
-  const QWHERE = { win: '任何關卡過關都算', clean: '前面的關卡最容易做到', three: '不掉洞，而且在時間內過關', star: '第一章沒有 ⭐，到「每日挑戰」或「無限模式」撿',
-    mode: '首頁點「雙珠模式」或「記憶迷宮」', daily: '首頁點「每日挑戰」' };
+  // 任務：[id, 名字, 目標, 去哪裡做, 進度(目前值, 事件, 今天的紀錄)]。三個等級各抽一個
+  const won = f => (v, e) => e.t === 'win' && f(e) ? v + 1 : v;
+  const stars = (v, e) => e.t === 'win' ? v + e.stars : v;
+  const anyLv = '任何關卡過關都算', starTip = '第一章沒有 ⭐，到「每日挑戰」或「無限模式」撿', twinTip = '首頁點「雙珠模式」', memoTip = '首頁點「記憶迷宮」', itemTip = '畫面下方三顆道具都不要按';
+  const TIERS = [['簡單', 30, [
+    ['win3', '過 3 關', 3, anyLv, won(() => true)],
+    ['clean1', '有 1 關一次都沒掉洞', 1, '前面的關卡最容易', won(e => !e.falls)],
+    ['wheel', '轉一次幸運轉盤', 1, '遊樂場 → 幸運轉盤', (v, e) => e.t === 'wheel' ? 1 : v],
+    ['old2', '重玩 2 個過過的關', 2, '挑以前過的關再玩一次', won(e => e.old)],
+    ['star3', '撿到 3 顆 ⭐', 3, starTip, stars],
+    ['quick1', '30 秒內過 1 關', 1, '挑一個熟悉的短關卡', won(e => e.secs <= 30)],
+    ['noitem2', '不用道具過 2 關', 2, itemTip, won(e => !e.item)],
+    ['wood2', '過 2 關原木盒', 2, '首頁點「原木盒」', won(e => e.chap === 0)],
+    ['twin1', '過 1 關雙珠模式', 1, twinTip, won(e => e.twin)],
+    ['memo1', '過 1 關記憶迷宮', 1, memoTip, won(e => e.memo)],
+    ['daily1', '完成今天的每日挑戰', 1, '首頁點「每日挑戰」', won(e => e.daily)]]],
+  ['中等', 40, [
+    ['win5', '過 5 關', 5, anyLv, won(() => true)],
+    ['clean2', '有 2 關一次都沒掉洞', 2, '前面的關卡最容易', won(e => !e.falls)],
+    ['star6', '撿到 6 顆 ⭐', 6, starTip, stars],
+    ['noitem4', '不用道具過 4 關', 4, itemTip, won(e => !e.item)],
+    ['endless3', '過 3 關無限模式', 3, '首頁點「無限模式」', won(e => e.endless)],
+    ['quick3', '30 秒內過 3 關', 3, '挑熟悉的短關卡', won(e => e.secs <= 30)],
+    ['three1', '拿到 1 次三星 ★★★', 1, '不掉洞，而且在時間內', won(e => e.rating === 3)],
+    ['new2', '第一次過 2 個新關卡', 2, '往後面沒過的關，或無限模式', won(e => !e.old && !e.run)],
+    ['mode2', '雙珠或記憶過 2 關', 2, '首頁點「雙珠模式」或「記憶迷宮」', won(e => e.twin || e.memo)],
+    ['classic3', '用經典鋼珠過 3 關', 3, '收藏櫃 → 經典鋼珠', won(e => e.classic)]]],
+  ['挑戰', 60, [
+    ['win8', '過 8 關', 8, anyLv, won(() => true)],
+    ['clean4', '有 4 關一次都沒掉洞', 4, '慢慢滾', won(e => !e.falls)],
+    ['three3', '拿到 3 次三星 ★★★', 3, '不掉洞，而且在時間內', won(e => e.rating === 3)],
+    ['star12', '撿到 12 顆 ⭐', 12, starTip, stars],
+    ['chain3', '連續 3 關都不掉洞', 3, '中間掉一次就重新算', (v, e, q) => { if (e.t !== 'win') return v; q.chain = e.falls ? 0 : (q.chain || 0) + 1; return Math.max(v, q.chain); }],
+    ['pure3', '3 關不用道具又不掉洞', 3, itemTip, won(e => !e.item && !e.falls)],
+    ['endless5', '過 5 關無限模式', 5, '首頁點「無限模式」', won(e => e.endless)],
+    ['both', '雙珠和記憶各過 1 關', 2, '兩個模式都玩一關', (v, e, q) => { if (e.t !== 'win') return v; q.both = q.both || {}; if (e.twin) q.both.t = 1; if (e.memo) q.both.m = 1; return (q.both.t || 0) + (q.both.m || 0); }],
+    ['rush4', '限時衝刺一次過 4 關', 4, '遊樂場 → 限時衝刺', (v, e) => e.t === 'run' && e.type === 'rush' ? Math.max(v, e.n) : v]]]];
+  const WEEKLY = 12, MONTHLY = 40;
   const dayNo = offset => { const t = new Date(Date.now() - offset * 864e5); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
-  const todays = () => { const k = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); return [0, 1, 3].map(o => QUESTS[(k + o) % QUESTS.length]); };
+  const localDay = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  // 依日期抽題：每一級照固定步伐輪，三級數量互質，要很久才會出現一樣的組合
+  const todays = () => { const k = localDay(); return TIERS.map(([tier, pay, list], n) => [...list[k * [3, 3, 2][n] % list.length], pay, tier]); };
   const quest = () => { if (save.quest.day !== dayNo(0)) save.quest = { day: dayNo(0), got: {} }; return save.quest; };
+  const period = () => {                               // 本週、本月完成幾個任務
+    const w = Math.floor((localDay() + 3) / 7), m = Math.floor(dayNo(0) / 100);
+    if (!save.week || save.week.id !== w) save.week = { id: w, n: 0 };
+    if (!save.month || save.month.id !== m) save.month = { id: m, n: 0 };
+    return [save.week, save.month];
+  };
   const streakNow = () => save.streak.last === dayNo(0) || save.streak.last === dayNo(1) ? save.streak.n : 0;
-  function questWin(r) {                               // 過關時呼叫，回傳要顯示的獎勵訊息
+  const STREAKS = [[7, 'crystal', '🔮 水晶球'], [14, 'meteor', '☄️ 流星拖尾'], [30, 's_gold30', '👑 三十天金磚檯面和稱號']];
+  function questAdd(e) {                               // 過關、轉盤、挑戰結束時呼叫；回傳要顯示的獎勵訊息
     let note = '';
-    if (save.streak.last !== dayNo(0)) {
+    if (e.t === 'win' && save.streak.last !== dayNo(0)) {
       const n = streakNow() + 1, bonus = 10 * Math.min(n, 7);
       save.streak = { last: dayNo(0), n }; save.coins += bonus; note += `<br>🔥 連續第 ${n} 天　🪙 +${bonus}`;
-      if (n >= 7 && !save.owned.includes('crystal')) { save.owned.push('crystal'); save.orb = 'crystal'; note += '<br>🔮 得到限定「水晶球」！'; }
+      for (const [days, id, name] of STREAKS) if (n >= days && !save.owned.includes(id)) { save.owned.push(id); note += `<br>🎁 得到限定「${name}」！`; }
     }
-    const q = quest(), add = { win: 1, clean: r.falls === 0 ? 1 : 0, three: r.rating === 3 ? 1 : 0, star: r.stars, mode: r.mode ? 1 : 0, daily: r.daily ? 1 : 0 };
-    for (const [id, name, goal, pay] of todays()) {
+    const q = quest(), [week, month] = period(), list = todays();
+    for (const [id, name, goal, , f, pay] of list) {
       const before = q.got[id] || 0;
-      q.got[id] = Math.min(goal, before + add[id]);
-      if (before < goal && q.got[id] >= goal) { save.coins += pay; save.tickets++; note += `<br>📋 任務完成：${name}　🪙 +${pay}　🎖️ +1`; }
+      q.got[id] = Math.min(goal, f(before, e, q));
+      if (before >= goal || q.got[id] < goal) continue;
+      save.coins += pay; save.tickets++; week.n++; month.n++; note += `<br>📋 任務完成：${name}　🪙 +${pay}　🎖️ +1`;
+      if (week.n === WEEKLY) {
+        let no; do no = 1000 + Math.floor(Math.random() * 9000); while (save.owned.includes('n_' + no));
+        save.owned.push('n_' + no); note += `<br>🎁 週寶箱：得到「編號 ${no}」鋼珠！`;
+      }
+      if (month.n === MONTHLY) {
+        const m = month.id % 100, ball_ = 'm_' + m;
+        if (save.owned.includes(ball_)) { save.tickets += 5; note += '<br>🎁 本月大獎：任務章 +5'; }
+        else { save.owned.push(ball_); note += `<br>🎁 本月限定：得到「${Looks.MONTHS[m - 1][0]}」鋼珠！`; }
+      }
     }
-    if (!q.bonus && todays().every(([id, , goal]) => (q.got[id] || 0) >= goal)) { q.bonus = 1; save.tickets++; note += '<br>🎖️ 今天三個任務全部完成，多送 1 個任務章！'; }
+    if (!q.bonus && list.every(([id, , goal]) => (q.got[id] || 0) >= goal)) { q.bonus = 1; save.tickets++; note += '<br>🎖️ 今天三個任務全部完成，多送 1 個任務章！'; }
     store(); return note;
   }
   function questBoard() {
-    const q = quest(), n = streakNow();
-    popup('今日任務', `🔥 連續 ${n} 天${save.owned.includes('crystal') ? '　🔮 已拿到水晶球' : `　再 ${Math.max(1, 7 - n)} 天送 🔮 水晶球`}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d <= n ? 'on' : ''}">${d === 7 ? '🔮' : d}</i>`).join('')}</div>${todays().map(([id, name, goal, pay]) => { const v = q.got[id] || 0; return `<div class="tip"><b>${v >= goal ? '✅' : '⬜'} ${name}</b><br>${v} / ${goal}　🪙 ${pay}<br><small>👉 ${QWHERE[id]}</small></div>`; }).join('')}<p>🎖️ 任務章 <b>${save.tickets}</b> 個<br><small>每個任務 1 個，三個全做完再送 1 個。到金幣商店「限定」換，花金幣買不到。</small></p><small>每天過第一關就算簽到，任務每天換。</small>`, [['好', menu]]);
+    const q = quest(), n = streakNow(), [week, month] = period(), m = month.id % 100;
+    const bar = (v, max) => `<i class="bar"><u style="width:${Math.min(100, v / max * 100)}%"></u></i>`;
+    const next = STREAKS.find(x => !save.owned.includes(x[1]));
+    popup('今日任務', `<span class="qhead">🔥 連續 ${n} 天　🎖️ 任務章 ${save.tickets}</span>${todays().map(([id, name, goal, where, , pay, tier]) => { const v = q.got[id] || 0; return `<span class="task${v >= goal ? ' ok' : ''}"><em>${tier}</em><b>${v >= goal ? '✓ ' : ''}${name}</b>${bar(v, goal)}<small>${v} / ${goal}　🪙 ${pay}　🎖️ 1</small><small>👉 ${where}</small></span>`; }).join('')}
+      <span class="prize"><b>🎁 週寶箱　${Math.min(week.n, WEEKLY)} / ${WEEKLY}</b>${bar(week.n, WEEKLY)}<small>一顆獨一無二的編號珠，星期一重算</small></span>
+      <span class="prize"><b>📅 ${m} 月限定　${Math.min(month.n, MONTHLY)} / ${MONTHLY}</b>${bar(month.n, MONTHLY)}<small>「${Looks.MONTHS[m - 1][0]}」鋼珠，下個月重算</small></span>
+      <span class="prize"><b>🔥 連續天數</b><small>${next ? `再 ${Math.max(1, next[0] - n)} 天送 ${next[2]}` : '連續獎勵全部拿到了！'}</small></span>
+      <small>三個全做完再多 1 個任務章。每天過第一關就算簽到。</small>`, [['好', menu]]);
+    $('card').className = 'neu'; $('card').scrollTop = 0;
   }
   function questCard() {
     const q = quest(), done = todays().filter(([id, , goal]) => (q.got[id] || 0) >= goal).length;
@@ -176,11 +237,11 @@
 
   /* ---------- 道具 ---------- */
   const ITEMS = { freeze: ['⏸️', '暫停', 60, '機關、魔王、岩漿停 6 秒'], shield: ['🛡️', '護盾', 50, '掉洞時彈回來一次'], fly: ['🎈', '飛行', 80, '5 秒內飄過洞'] };
-  let frozen = 0, run = null;
+  let frozen = 0, run = null, usedItem = false;
   function useItem(id) {
     if (state !== 'play' || !save.items[id] || balls || daily) return;
     if (id === 'freeze') frozen = 6; else if (id === 'shield') shield = 1; else float_ = 5;
-    save.items[id]--; store(); tone(700, .3, .25, 'sine', 0, 1400); footer();
+    usedItem = true; save.items[id]--; store(); tone(700, .3, .25, 'sine', 0, 1400); footer();
   }
   function itemBar() {
     $('items').style.display = balls || daily ? 'none' : '';
@@ -202,20 +263,21 @@
   function endRun() {
     state = 'over'; roll(0);
     const best = save.high[run.type] || 0, n = run.n, type = run.type, coins = n * 8;
-    save.high[type] = Math.max(best, n); save.coins += coins; store(); if (n > best) confetti();
-    popup(RUNS[type][0], `過了 <b>${n}</b> 關${n > best ? '　🏆 新紀錄！' : `<br>最高紀錄 ${best} 關`}<br>🪙 +${coins}`, [['再玩一次', () => startRun(type)], ['回首頁', menu, true]]);
+    save.high[type] = Math.max(best, n); save.coins += coins; const gift = questAdd({ t: 'run', type, n }); store(); if (n > best) confetti();
+    popup(RUNS[type][0], `過了 <b>${n}</b> 關${n > best ? '　🏆 新紀錄！' : `<br>最高紀錄 ${best} 關`}<br>🪙 +${coins}${gift}`, [['再玩一次', () => startRun(type)], ['回首頁', menu, true]]);
   }
   function runWin() {
+    const gift = questAdd({ t: 'win', run: true, falls: run.falls, rating: 0, secs: time, stars: got.size, item: usedItem, classic: !save.orb });
     run.used += time; run.n++; [659, 988].forEach((f, k) => tone(f, .2, .2, 'sine', k * .08));
     if (run.type === 'rush' && run.used >= 120) return endRun();
-    popup('過關！', `已經過 <b>${run.n}</b> 關${run.type === 'rush' ? `　剩 ${Math.ceil(120 - run.used)} 秒` : run.type === 'life' ? `　${'❤️'.repeat(run.lives)}` : ''}`, [['下一關', nextRun], ['結束', endRun, true]]);
+    popup('過關！', `${gift ? gift.slice(4) + '<br>' : ''}已經過 <b>${run.n}</b> 關${run.type === 'rush' ? `　剩 ${Math.ceil(120 - run.used)} 秒` : run.type === 'life' ? `　${'❤️'.repeat(run.lives)}` : ''}`, [['下一關', nextRun], ['結束', endRun, true]]);
   }
 
   /* ---------- 扭蛋、轉盤、稱號、音樂 ---------- */
   const STICKERS = [...'🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦆🦉🦄🐝🦋🐌🐢🐙🦑🐬🐳🦈'].concat(['🐉', '🦖', '🦚', '🦜', '🐲', '👑']);
   const TITLES = [[0, '滾珠新手'], [10, '木盒學徒'], [30, '迷宮探險家'], [60, '傾斜高手'], [100, '滾珠達人'], [180, '迷宮大師'], [300, '傳說鋼珠王']];
   const rank = d => Object.values(d.rate).reduce((a, b) => a + b, 0) + Object.keys(d.album).length;
-  const titleOf = d => TITLES.filter(t => rank(d) >= t[0]).pop()[1];
+  const titleOf = d => d.owned.includes('s_gold30') ? '不間斷達人' : TITLES.filter(t => rank(d) >= t[0]).pop()[1];
   function gacha(msg = '') {
     const have = Object.keys(save.album).length;
     popup('扭蛋貼紙簿', `${msg}收集 ${have} / ${STICKERS.length}　🪙 ${save.coins}<div class="album">${STICKERS.map((e, i) => `<i>${save.album[i] ? e : '❔'}</i>`).join('')}</div>`, [['🎰 扭一次（🪙50）', () => {
@@ -231,14 +293,15 @@
   function wheel() {
     const prizes = [['🪙 20 金幣', () => save.coins += 20], ['🪙 50 金幣', () => save.coins += 50], ['🪙 120 金幣', () => save.coins += 120],
       ['⏸️ 暫停道具 ×2', () => save.items.freeze += 2], ['🛡️ 護盾道具 ×2', () => save.items.shield += 2], ['🎈 飛行道具 ×2', () => save.items.fly += 2]];
-    const k = Math.floor(Math.random() * prizes.length); prizes[k][1](); save.wheel = dayNo(0); store();
+    const k = Math.floor(Math.random() * prizes.length); prizes[k][1](); save.wheel = dayNo(0); questAdd({ t: 'wheel' }); store();
     popup('幸運轉盤', '<div class="pic spin">🎡</div><div id="prize">轉動中…</div>', [['好', funfair]]);
     for (let i = 0; i < 10; i++) tone(400 + i * 40, .06, .15, 'square', i * .12);
     setTimeout(() => { if ($('prize')) { $('prize').innerHTML = `<b>抽到 ${prizes[k][0]}！</b><br>明天可以再轉一次。`; confetti(); tone(1047, .4, .25, 'sine'); } }, 1300);
   }
   function buyItems() {
-    popup('道具店', `🪙 ${save.coins}<br>${Object.entries(ITEMS).map(([id, [ic, name, price, text]]) => `<div class="tip"><b>${ic} ${name}</b>（有 ${save.items[id]}）<br>${text}<br><button class="pick" data-id="${id}" ${save.coins < price ? 'disabled' : ''}>買 1 個 🪙${price}</button></div>`).join('')}`, [['回遊樂場', funfair]]);
-    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { const id = b.dataset.id; save.coins -= ITEMS[id][2]; save.items[id]++; store(); tone(988, .2, .2); buyItems(); };
+    popup('道具店', `<span class="wallet">🪙 <b>${save.coins}</b></span>${Object.entries(ITEMS).map(([id, [ic, name, price, text]]) => { const poor = save.coins < price; return `<span class="item"><i>${ic}</i><span><b>${name}</b><small>${text}</small><em>現在有 ${save.items[id]} 個</em></span><button class="buy${poor ? ' poor' : ''}" data-id="${id}">🪙 ${price}<u>${poor ? '金幣不夠' : '買 1 個'}</u></button></span>`; }).join('')}<small>用掉就少 1 個，可以再來買。雙珠和每日挑戰不能用道具。</small>`, [['回遊樂場', funfair, true]]);
+    $('card').className = 'neu';
+    for (const b of $('card').querySelectorAll('.buy')) b.onclick = () => { const id = b.dataset.id; if (save.coins < ITEMS[id][2]) return tone(180, .2, .2, 'triangle'); save.coins -= ITEMS[id][2]; save.items[id]++; store(); tone(988, .2, .2); buyItems(); };
   }
   function funfair() {
     initSound();
@@ -886,7 +949,7 @@
     $('menu').classList.remove('on'); $('chap').classList.remove('on'); $('play').classList.add('on');
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 500 && i < 600 ? label(i) : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     if (run) $('title').textContent = `${RUNS[run.type][0]} 第 ${run.n + 1} 關`;
-    got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
+    usedItem = false; got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
     tail = []; setPar(); respawn(); footer(); state = 'ready'; layout(); ready();
   }
   function ready(seen_) {
@@ -925,7 +988,7 @@
     const coins = (oldBest ? rating * 2 : 20 + rating * 5) + (boss ? 50 : 0) + (idx >= 500 && idx < 600 ? 200 : 0);
     save.rate[idx] = Math.max(save.rate[idx] || 0, rating); save.coins += coins;
     if (idx >= 500 && idx < 600 && !save.owned.includes('gold')) { save.owned.push('gold'); save.tail = 'gold'; }
-    const extra = questWin({ falls, rating, stars: got.size, mode: idx >= 1000 && idx < 3000, daily: !!daily });
+    const extra = questAdd({ t: 'win', falls, rating, secs: time, stars: got.size, old: !!oldBest, item: usedItem, classic: !save.orb, daily: !!daily, twin: idx >= 1000 && idx < 2000, memo: idx >= 2000 && idx < 3000, endless: idx >= 3000, chap: !daily && idx < 20 ? 0 : -1 });
     store(); confetti();
     [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, .2, 'sine', k * .1));
     const more = !daily && (idx >= 1000 || idx < Levels.count - 1);
@@ -1014,8 +1077,9 @@
       ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', `經典鋼珠要 ⭐ ${SKINS.slice(1).map(x => x[1]).join('、')}；木盒要 ⭐ ${BOXES.slice(1).map(x => x[1]).join('、')}。`, '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
       ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
       ['🪙 金幣怎麼拿', ul(['第一次過這一關：★ 25、★★ 30、★★★ 35。', '重玩過的關只有 ★ 2、★★ 4、★★★ 6。打敗魔王 +50。寶藏關 +200。', '每日任務、連續天數也會給（見下面）。', '可以在「金幣商店」換鋼珠、檯面、拖尾。'])],
-      ['📋 每日任務和連續天數', `<p>每天從下面挑 3 個：</p>${ul(QUESTS.map(q => `${q[1]}：🪙 ${q[3]}`))}<p>每天第一次過關算一天：第 1 天 🪙10，每多連續一天多 10，最多 🪙70。連續 7 天送 🔮 水晶球。</p>`],
-      ['🎖️ 任務章和限定收藏', ul(['每完成一個每日任務得 1 個任務章，一天三個全做完再送 1 個，一天最多 4 個。', '金幣商店的「限定」只收任務章：鋼珠 6～45 個，檯面 20、40 個。花金幣買不到。', '沒做完的任務隔天會換新，章不能補領。'])],
+      ['📋 每日任務', `<p>每天自動出 3 個：簡單、中等、挑戰各一個，共 ${TIERS.reduce((a, t) => a + t[2].length, 0)} 種。</p>${ul(['簡單 🪙30、中等 🪙40、挑戰 🪙60，每個再加 1 個任務章。', '三個全做完再送 1 個任務章。', '當天沒做完就換新的，不能補。'])}`],
+      ['🎁 週、月、連續獎勵', ul([`一週完成 ${WEEKLY} 個任務：一顆編號珠，每顆花色不同。星期一重算。`, `一個月完成 ${MONTHLY} 個任務：當月限定鋼珠，一年 12 款。`, '每天第一次過關算一天：第 1 天 🪙10，每多連續一天多 10，最多 🪙70。', ...STREAKS.map(x => `連續 ${x[0]} 天：${x[2]}。`)])],
+      ['🎖️ 任務章和限定收藏', ul(['任務章一天最多 4 個。', '金幣商店的「限定」只收任務章，花金幣買不到。', `限定鋼珠有 ${Looks.ORBS.filter(o => o[1] === '限定').length} 顆（6～45 章），檯面 2 款（20、40 章）。`])],
       ['👹 魔王和 🏆 寶藏關', ul(['每章第 20 關是魔王關。別被魔王或牠丟的東西碰到，丟的東西躲到牆後面就擋掉。', `一章的評分星累積到 ${TREASURE} 顆（滿分 60），會開那一章的黃金寶藏關。`])],
       ['🧩 各種機關', ul(TIPS.map(t => `<b>${t[3]}</b>：${t[4]}`).concat(['<b>其他</b>：🍄 蘑菇和雪人會把鋼珠彈開；爛泥和糖漿讓你變慢；風和洋流會推你；樹洞和星門會傳送；🍀 保你一次不掉洞；枯葉第二次滾過會破；🫧 泡泡讓你暫時飄過洞；⏳ 限時關時間到要重來。']))],
       ['🎮 其他玩法', ul(['<b>每日挑戰</b>：每天一個新迷宮，大家同一題，可以分享成績。', '<b>無限模式</b>：迷宮永遠玩不完。', '<b>雙珠、記憶迷宮</b>：各 50 關，過完開無限。'])],
@@ -1069,7 +1133,7 @@
   }
   const orbName = () => {
     if (!save.orb) return SKINS[save.skin][0];
-    const o = Looks.ORBS.find(v => v[0] === save.orb); if (o) return o[1 + 1];
+    const o = Looks.find(save.orb); if (o) return o[2];
     const x = SHOP.find(v => v[1] === save.orb); return x ? x[2].replace(/^\S+ /, '') : SKINS[save.skin][0];
   };
   const boardName = () => save.board ? Looks.board(save.board)[1] : BOXES[save.box][0];
@@ -1087,6 +1151,9 @@
     }
     const ex = Looks.ORBS.filter(o => o[1] === '限定');
     list.push(['任務限定', '#fde3d8', ex.filter(o => mine(o[0])).map(o => ['orb', o[0], o[2]]), ex.length]);
+    list.push(['每月限定', '#fde3d8', save.owned.filter(id => id.startsWith('m_')).map(id => ['orb', id, Looks.find(id)[2]]), 12]);
+    const nums = save.owned.filter(id => id.startsWith('n_'));
+    list.push(['編號珠', '#fde3d8', nums.map(id => ['orb', id, Looks.find(id)[2]]), Infinity]);
     const boxes = BOXES.map((v, k) => ['box', k, v[0]]).filter(x => unlocked(BOXES, x[1], have));
     list.push(['檯面', '#c9e4d6', boxes.concat(Looks.BOARDS.filter(b => mine(b[0])).map(b => ['board', b[0], b[1]])), BOXES.length + Looks.BOARDS.length]);
     const tails = SHOP.filter(x => x[0] === 'tail');
@@ -1101,7 +1168,7 @@
     else if (kind === 'orb') ballArt(g, w / 2, w / 2, w * .4, v, save.skin);
     else if (kind === 'box') tileArt(c, '', v);
     else if (kind === 'board') tileArt(c, v);
-    else { g.font = `${w * .62}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText({ '': '🚫', spark: '✨', heart: '💗', rain: '🌈', gold: '👑' }[v], w / 2, w * .54); }
+    else { g.font = `${w * .62}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText({ '': '🚫', spark: '✨', heart: '💗', rain: '🌈', gold: '👑', meteor: '☄️' }[v], w / 2, w * .54); }
   }
   let openDrawer = -1, spinning = 0;
   const canvasTag = (cls, size) => `<canvas class="${cls}" width="${size}" height="${size}"></canvas>`;
@@ -1125,7 +1192,7 @@
     drawers().forEach(([name, color, items, total], n) => {
       const d = document.createElement('div'), got_ = name === '拖尾' ? items.length - 1 : items.length;
       d.className = 'drawer' + (n === openDrawer ? ' open' : ''); d.style.setProperty('--c', color);
-      d.innerHTML = `<div class="front"><span class="tag"><b>${name}</b><small>${got_ ? `收了 ${got_}／${total}` : `還沒有・共 ${total} 個`}</small></span><span class="peek"></span><i class="arrow">›</i></div><div class="tray"><div><div class="slots"></div></div></div>`;
+      d.innerHTML = `<div class="front"><span class="tag"><b>${name}</b><small>${got_ ? total === Infinity ? `收了 ${got_} 顆` : `收了 ${got_}／${total}` : total === Infinity ? '還沒有・週寶箱會送' : `還沒有・共 ${total} 個`}</small></span><span class="peek"></span><i class="arrow">›</i></div><div class="tray"><div><div class="slots"></div></div></div>`;
       const peek = d.querySelector('.peek');
       for (const it of items.filter(x => x[0] !== 'tail' || x[1]).slice(-3)) { peek.insertAdjacentHTML('beforeend', canvasTag('mini', 60)); itemArt(peek.lastChild, it); }
       const slots = d.querySelector('.slots');

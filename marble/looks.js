@@ -97,8 +97,48 @@ const Looks = (() => {
     ,['q_diamond', '限定', '七彩鑽', 45, g => { shade(g, '#fff', '#cfe4ff', '#5a6ab0'); const c = ['#ff9ab8', '#ffd27a', '#c8f58a', '#7ae8d8', '#8fb8ff', '#d0a0ff']; for (let i = 0; i < 6; i++) { g.fillStyle = c[i] + 'cc'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(i / 6 * TAU) * .82, Math.sin(i / 6 * TAU) * .82); g.lineTo(Math.cos((i + 1) / 6 * TAU) * .82, Math.sin((i + 1) / 6 * TAU) * .82); g.fill(); } const p = []; for (let i = 0; i < 7; i++) p.push(Math.cos(i / 6 * TAU) * .46, Math.sin(i / 6 * TAU) * .46); line(g, '#ffffffcc', .06, ...p); dot(g, -.14, -.16, .14, '#fff'); }, 1]
   ];
 
+  // 圖案球：底色＋金邊＋中間一個圖（畫布放大再寫字，iPhone 上小字才不會走樣）
+  const badge = (icon_, a, b, c) => g => { shade(g, a, b, c); arc(g, '#ffffff66', .07, 0, 0, .8); g.save(); g.scale(.01, .01); g.font = '104px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(icon_, 0, 8); g.restore(); };
+  // 更多任務限定：[名字, 圖, 底色三階, 幾個任務章]
+  [['草莓', '🍓', '#fff0f3', '#ff9bb0', '#b03058', 8], ['杯子蛋糕', '🧁', '#fff6e8', '#ffd0a0', '#b5704a', 8], ['棒棒糖', '🍭', '#f0fbff', '#9fe0ff', '#2f78b0', 9], ['壽司', '🍣', '#f4fff0', '#b8e89a', '#4c8a32', 10],
+   ['漢堡', '🍔', '#fff8d8', '#ffd45a', '#a86c10', 10], ['拉麵', '🍜', '#ffe8e0', '#ff9a7a', '#a0341c', 11], ['生日蛋糕', '🎂', '#f8ecff', '#d0a8f0', '#6a3a9a', 12], ['氣球', '🎈', '#e8f8ff', '#9ad4f4', '#2a6a9c', 12],
+   ['火箭', '🚀', '#8a9ae0', '#2a3480', '#070a28', 14], ['飛碟', '🛸', '#a0f0d0', '#1f7a68', '#04241e', 15], ['吉他', '🎸', '#fff0d0', '#e8b060', '#7a4210', 15], ['鋼琴', '🎹', '#fff', '#c8ccd8', '#4a5068', 16],
+   ['調色盤', '🎨', '#fff', '#f0e8d8', '#9a8a68', 16], ['閃電', '⚡', '#8a70d0', '#35207a', '#0c0630', 18], ['雪花', '❄️', '#e8fbff', '#72c0e8', '#1c5a90', 18], ['狐狸', '🦊', '#fff2e0', '#ffc080', '#a85a18', 20],
+   ['老虎', '🐯', '#fff8c8', '#ffcf40', '#9a6a00', 20], ['獅子', '🦁', '#fff0c8', '#e8a838', '#7a4a00', 22], ['貓頭鷹', '🦉', '#d0c0f0', '#6a54a8', '#221650', 22], ['蝴蝶', '🦋', '#ffe8fa', '#f8a0d8', '#8a2a78', 24],
+   ['紅鶴', '🦩', '#d8fff4', '#70d8c0', '#146a58', 24], ['恐龍', '🦖', '#f0ffd0', '#b0e060', '#4a7a10', 26], ['幽靈', '👻', '#9080c0', '#3a2a68', '#0e0828', 26], ['機器人', '🤖', '#e0f0ff', '#88b0d8', '#2c4a70', 28],
+   ['海島', '🏝️', '#e0fbff', '#60cce8', '#0e6a8a', 30], ['富士山', '🗻', '#fff0f4', '#f8b0c8', '#8a3a60', 30], ['摩天輪', '🎡', '#ffe8d0', '#f89860', '#8a3010', 32], ['帆船', '⛵', '#e8f4ff', '#80b8f0', '#1a4a90', 34],
+   ['蒸汽火車', '🚂', '#ffd8c0', '#c86848', '#501808', 36], ['宇宙飛行員', '🧑‍🚀', '#7a8ad8', '#1c245e', '#03051a', 40]
+  ].forEach(([name, icon_, a, b, c, cost], i) => ORBS.push([`q_x${i}`, '限定', name, cost, badge(icon_, a, b, c), 0]));
+
+  // 每月限定（1～12 月）
+  const MONTHS = [['新春紅包', '🧧', '#ffd8b0', '#e02a30', '#6a0008'], ['情人愛心', '💘', '#fff0f6', '#ff88b0', '#a01c58'], ['櫻花季', '🌸', '#fff8fb', '#ffc0d8', '#b85a80'], ['春雨小傘', '☔', '#e8f4ff', '#88b8e8', '#2a5288'],
+    ['母親節花束', '💐', '#fff4f8', '#f8a8c0', '#983a60'], ['端午龍舟', '🐲', '#e8ffe0', '#60c070', '#105028'], ['夏日剉冰', '🍧', '#f0fdff', '#80e0f0', '#10708a'], ['向陽盛夏', '🌻', '#fffbd0', '#ffd030', '#a06000'],
+    ['中秋月餅', '🥮', '#8090d0', '#283270', '#080c28'], ['南瓜燈', '🎃', '#c090e0', '#582890', '#180830'], ['楓紅', '🍁', '#fff0c8', '#f0a040', '#802800'], ['聖誕樹', '🎄', '#fff', '#e04050', '#700010']]
+    .map(([name, icon_, a, b, c]) => [name, badge(icon_, a, b, c)]);
+
+  // 編號珠：用號碼決定配色和花紋，幾乎不會重複
+  function numbered(n) {
+    let seed = n * 7919 % 2147483647 || 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    rnd(); rnd();
+    const h = rnd() * 360 | 0, h2 = (h + 90 + rnd() * 180) | 0, kind = rnd() * 6 | 0, many = 3 + (rnd() * 4 | 0), ink = `hsl(${h2},85%,62%)`;
+    return g => {
+      shade(g, `hsl(${h},95%,90%)`, `hsl(${h},75%,55%)`, `hsl(${h},80%,18%)`);
+      if (kind === 0) for (let i = 0; i < many; i++) line(g, ink, .7 / many, -1, -1 + (i + .5) * 2 / many, 0, -.7 + (i + .5) * 2 / many, 1, -1 + (i + .5) * 2 / many);
+      if (kind === 1) for (let i = 0; i < many * 4; i++) dot(g, rnd() * 1.8 - .9, rnd() * 1.8 - .9, .06 + rnd() * .12, ink);
+      if (kind === 2) for (let i = 0; i < many; i++) { g.save(); g.rotate(i * TAU / many); arc(g, ink, .22, .5, 0, .5, 3.1, 5.6); g.restore(); }
+      if (kind === 3) for (let i = 1; i < many; i++) arc(g, ink, .3 / many, 0, 0, i / many);
+      if (kind === 4) { g.fillStyle = ink; g.beginPath(); for (let i = 0; i < many * 4; i++) { const a = i / (many * 4) * TAU, d = i % 2 ? .34 : .82; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.fill(); dot(g, 0, 0, .22, '#fff'); }
+      if (kind === 5) for (let y = -many; y < many; y++) for (let x = -many; x < many; x++) if ((x + y) & 1) { g.fillStyle = ink; g.fillRect(x / many, y / many, 1 / many, 1 / many); }
+    };
+  }
+  function find(id) {
+    if (id.startsWith('m_')) { const m = MONTHS[+id.slice(2) - 1]; return m && [id, '月限定', m[0], 0, m[1], 0]; }
+    if (id.startsWith('n_')) return [id, '編號珠', `編號 ${id.slice(2)}`, 0, numbered(+id.slice(2)), 1];
+    return ORBS.find(v => v[0] === id);
+  }
+
   function orb(g, id, px, py, r, roll = 0) {
-    const o = ORBS.find(v => v[0] === id); if (!o) return false;
+    const o = id && find(id); if (!o) return false;
     g.save(); g.translate(px, py); g.scale(r, r);
     g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.clip();
     if (o[5]) g.rotate(roll);
@@ -131,7 +171,8 @@ const Looks = (() => {
     ['noel', '聖誕夜', 250, '#c0293a', '#6a0d18', '#1e5b3f', 'snowfall', ['#8a1622', '#d5364a', '#ff9aa6'], '#fff'],
     ['aurora', '極光', 400, '#4fd1b5', '#2a3f8f', '#111c3d', 'aurora', ['#2a7f8f', '#57d6c2', '#c5fff0'], '#fff'],
     ['q_starry', '限定星夜', 20, '#e8c46a', '#7a5a14', '#141c4a', 'snowfall', ['#8a6a1a', '#e0b43c', '#fff0a8'], '#ffe58a'],
-    ['q_royal', '限定紅毯', 40, '#f0cc62', '#8a6410', '#8e1630', 'check', ['#9a7410', '#e8c04a', '#fff3b8'], '#f0cc62']
+    ['q_royal', '限定紅毯', 40, '#f0cc62', '#8a6410', '#8e1630', 'check', ['#9a7410', '#e8c04a', '#fff3b8'], '#f0cc62'],
+    ['s_gold30', '三十天金磚', 0, '#fff0a8', '#b8860b', '#f2cf5b', 'check', ['#8a6400', '#d9a92a', '#fff2b0'], '#fff6c8']
   ];
 
   function paint(g, b, W, H, rnd) {
@@ -169,5 +210,5 @@ const Looks = (() => {
     dot(g, s * .72, s * .3, s * .11, '#0008'); g.restore();
   }
 
-  return { ORBS, BOARDS, WOOD, orb, board, paint, preview };
+  return { ORBS, BOARDS, WOOD, MONTHS, find, orb, board, paint, preview };
 })();
