@@ -182,7 +182,28 @@ canvas{display:block}
 /* ---------- 金色商店 ---------- */
 #card.gold{background:linear-gradient(160deg,#fff6c9,#f1cc5c 45%,#fdeaa0 70%,#d9a026);border:3px solid #fff1b0;box-shadow:0 0 0 3px #a9750f,0 0 34px #ffcf4a66,0 14px 30px #0008}
 #card.gold h2{letter-spacing:4px;color:#6b4300;text-shadow:0 1px 0 #fff8}
-#card.gold .pick{background:linear-gradient(#fffdf0,#ffeeb4);box-shadow:0 2px 0 #9a6c0c}#card.gold .pick.sel{outline:3px solid #8a5a00}
+.coin{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;vertical-align:-.2em;background:radial-gradient(circle at 34% 28%,#fffbe0,#ffd93d 38%,#e6a512 72%,#a86c00);box-shadow:inset 0 0 0 .11em #b97f06,inset 0 0 0 .2em #ffe680,0 1px 2px #0006}
+#pop:has(.gold){padding:10px}
+#card.gold{max-width:380px;padding:18px 12px 14px}#card.gold p{margin-bottom:12px;line-height:1.3}#card.gold h2{margin-bottom:10px}
+.wallet{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;margin-bottom:12px}.wallet em{font-style:normal;font-size:13px;opacity:.8;margin-left:8px}
+.tabs3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:#7a520022;margin-bottom:12px}
+#card .tabs3 .tab{padding:9px 0;font-size:16px;border-radius:12px;background:none;color:#6b4300;box-shadow:none}
+#card .tabs3 .tab.sel{background:#fffdf2;box-shadow:0 2px 6px #7a520055}
+.shelfs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
+#card .shelf{padding:7px 0;font-size:13px;border-radius:14px;background:var(--l);color:var(--d);box-shadow:inset 0 0 0 1.5px var(--d);line-height:1.3}
+.shelf i{display:block;font-style:normal;font-size:22px}
+#card .shelf.sel{background:var(--d);color:#fff;box-shadow:0 0 0 3px #fff,0 5px 10px #0005;transform:translateY(-2px)}
+.shelfbox{display:block;padding:10px;border-radius:18px;background:var(--l);border:2px solid var(--d)}
+.shelfname{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px;font-size:18px;font-weight:800;color:var(--d)}.shelfname em{font-style:normal;font-size:12px}
+.wares{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#card .ware{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px 12px;border-radius:18px;background:#fff;color:#4a3312;box-shadow:0 3px 0 var(--d)}
+#card .ware.sel{box-shadow:0 0 0 3px var(--d),0 0 16px var(--d)}
+.ware canvas{width:72px;height:72px}.ware .em{font-style:normal;font-size:52px;line-height:72px;height:72px}.ware b{font-size:16px}
+.ware small{font-size:15px;font-weight:700;padding:4px 14px;border-radius:20px}
+.ware small.buy{background:linear-gradient(#fff3b8,#ffd95c);color:#5a3a00}.ware small.poor{background:#eee9dd;color:#7a6a4a}
+.ware small.has{background:#0000000f;font-size:13px}.ware small.on{background:var(--d);color:#fff;font-size:13px}
+.ware u{text-decoration:none;font-size:11px;font-weight:400;opacity:.65;margin-top:-3px}
+.ware.nope{animation:nope .35s}@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 </style>
 </head>
 <body>

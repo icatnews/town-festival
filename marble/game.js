@@ -59,31 +59,38 @@
   let shopTab = 'orb', shopCat = '寶石';
   const CATS = ['寶石', '球類', '星球', '點心', '動物', '花草', '海洋', '特別'];
   const goods = () => [...SHOP, ...Looks.ORBS.map(o => ['orb', o[0], o[2], o[3]]), ...Looks.BOARDS.map(b => ['board', b[0], b[1], b[2]])];
+  // [圖示, 深色, 淺色]
+  const SHOPLOOK = { 寶石: ['💎', '#7d47c2', '#efe3ff'], 球類: ['⚽', '#c9650f', '#ffe6cc'], 星球: ['🪐', '#343a8c', '#dfe2ff'], 點心: ['🍩', '#c23c6c', '#ffdfe9'],
+    動物: ['🐼', '#8a5a28', '#f4e2c6'], 花草: ['🌸', '#357f33', '#dff3cf'], 海洋: ['🐠', '#0f728f', '#d3f0fa'], 特別: ['✨', '#94700a', '#fff0b8'], 檯面: ['🟩', '#2f6f62', '#dcefe8'], 拖尾: ['💫', '#a23f8a', '#fde0f4'] };
   function shop(keep) {
     const top = keep === true ? $('card').scrollTop : 0;
     const item = ([kind, id, name, price]) => {
       const has = save.owned.includes(id), on = save[kind] === id, art = kind !== 'tail' && !ORB[id] && id !== 'rainbow';
-      return `<button data-id="${id}" class="pick${on ? ' sel' : ''}" ${!has && (!price || save.coins < price) ? 'disabled' : ''}>${art ? `<canvas width="88" height="88" data-kind="${kind}" data-art="${id}"></canvas>` : ''}<b>${name}</b><small>${on ? '使用中' : has ? '已擁有' : price ? '🪙' + price : id === 'crystal' ? '連玩 7 天' : '寶藏關獎勵'}</small></button>`;
+      const face = art ? `<canvas width="144" height="144" data-kind="${kind}" data-art="${id}"></canvas>` : `<i class="em">${name.split(' ')[0]}</i>`;
+      const tag = on ? '<small class="on">✓ 使用中</small>' : has ? '<small class="has">已擁有</small>' : price ? `<small class="buy${save.coins < price ? ' poor' : ''}">🪙 ${price}</small>${save.coins < price ? `<u>還差 ${price - save.coins}</u>` : ''}` : `<small class="has">${id === 'crystal' ? '連玩 7 天獎勵' : '寶藏關獎勵'}</small>`;
+      return `<button data-id="${id}" class="ware${on ? ' sel' : ''}">${face}<b>${art ? name : name.replace(/^\S+ /, '')}</b>${tag}</button>`;
     };
     const mine = goods().filter(x => x[0] !== 'tail' && save.owned.includes(x[1])).length, all = goods().filter(x => x[0] !== 'tail').length;
-    let body = '';
-    if (shopTab === 'orb') {
-      const list = Looks.ORBS.filter(o => o[1] === shopCat).map(o => ['orb', o[0], o[2], o[3]]).concat(shopCat === '特別' ? SHOP.filter(x => x[0] === 'orb') : []);
-      body = `<div class="row cats">${CATS.map(c => `<button data-cat="${c}" class="pick${c === shopCat ? ' sel' : ''}">${c}</button>`).join('')}</div><div class="goods">${list.map(item).join('')}</div>`;
-    } else if (shopTab === 'board') body = `<div class="goods">${Looks.BOARDS.map(b => item(['board', b[0], b[1], b[2]])).join('')}</div>`;
-    else body = `<div class="goods"><button data-off="1" class="pick${save.tail ? '' : ' sel'}"><b>🚫 不要拖尾</b></button>${SHOP.filter(x => x[0] === 'tail').map(item).join('')}</div>`;
-    popup('金幣商店', `你有 🪙 ${save.coins}　已收藏 ${mine}／${all}<br>點一下購買或換上，再點一下脫掉。<div class="row tabs">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾']].map(([k, n]) => `<button data-tab="${k}" class="pick${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</div>${body}`,
+    const inCat = c => Looks.ORBS.filter(o => o[1] === c).map(o => ['orb', o[0], o[2], o[3]]).concat(c === '特別' ? SHOP.filter(x => x[0] === 'orb') : []);
+    const key = shopTab === 'orb' ? shopCat : shopTab === 'board' ? '檯面' : '拖尾', [icon_, dark, light] = SHOPLOOK[key];
+    const list = shopTab === 'orb' ? inCat(shopCat) : shopTab === 'board' ? Looks.BOARDS.map(b => ['board', b[0], b[1], b[2]]) : SHOP.filter(x => x[0] === 'tail');
+    const cats = shopTab !== 'orb' ? '' : `<div class="shelfs">${CATS.map(c => `<button data-cat="${c}" class="shelf${c === shopCat ? ' sel' : ''}" style="--d:${SHOPLOOK[c][1]};--l:${SHOPLOOK[c][2]}"><i>${SHOPLOOK[c][0]}</i>${c}</button>`).join('')}</div>`;
+    const off = shopTab === 'tail' ? `<button data-off="1" class="ware${save.tail ? '' : ' sel'}"><i class="em">🚫</i><b>不要拖尾</b><small class="${save.tail ? 'has' : 'on'}">${save.tail ? '免費' : '✓ 使用中'}</small></button>` : '';
+    popup('金幣商店', `<span class="wallet">🪙 <b>${save.coins}</b><em>已收藏 ${mine}／${all}</em></span><span class="tabs3">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾']].map(([k, n]) => `<button data-tab="${k}" class="tab${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</span>${cats}<span class="shelfbox" style="--d:${dark};--l:${light}"><span class="shelfname">${icon_} ${key}<em>已收 ${list.filter(x => save.owned.includes(x[1])).length}／${list.length}</em></span><span class="wares">${off}${list.map(item).join('')}</span></span>`,
       [['回收藏櫃', collection], ['完成', menu, true]]);
     $('card').className = 'gold';
     for (const c of $('card').querySelectorAll('canvas')) Looks.preview(c, c.dataset.kind, c.dataset.art);
     $('card').scrollTop = top;
-    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => {
+    for (const b of $('card').querySelectorAll('.tab,.shelf,.ware')) b.onclick = () => {
       const d = b.dataset;
       if (d.tab) { shopTab = d.tab; return shop(); }
       if (d.cat) { shopCat = d.cat; return shop(true); }
       if (d.off) { save.tail = ''; store(); return shop(true); }
       const [kind, id, , price] = goods().find(x => x[1] === d.id);
-      if (!save.owned.includes(id)) { save.coins -= price; save.owned.push(id); tone(988, .2, .2); tone(1319, .3, .2, 'sine', .1); }
+      if (!save.owned.includes(id)) {
+        if (!price || save.coins < price) { tone(180, .2, .2, 'triangle'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        save.coins -= price; save.owned.push(id); tone(988, .2, .2); tone(1319, .3, .2, 'sine', .1);
+      }
       save[kind] = save[kind] === id ? '' : id; store(); shop(true);
     };
   }
@@ -1129,6 +1136,18 @@
     });
   }
   $('cabback').onclick = () => menu();
+  // iPhone 的 🪙 是銀色的：畫面上出現就換成自己畫的金幣
+  function goldCoins() {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    while (walk.nextNode()) if (walk.currentNode.data.includes('🪙') && !/SCRIPT|STYLE/.test(walk.currentNode.parentNode.nodeName)) found.push(walk.currentNode);
+    for (const node of found) {
+      const parts = node.data.split('🪙'), box = document.createDocumentFragment();
+      parts.forEach((t, i) => { if (i) box.appendChild(Object.assign(document.createElement('i'), { className: 'coin' })); if (t) box.appendChild(document.createTextNode(t)); });
+      node.replaceWith(box);
+    }
+  }
+  new MutationObserver(goldCoins).observe(document.body, { childList: true, subtree: true, characterData: true });
+  goldCoins();
   $('cabshop').onclick = shop;
   function pickMode(base, title, text) {
     let next = base; while (save.best[next] || (save.done[next])) next++;
