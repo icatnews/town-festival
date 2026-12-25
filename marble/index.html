@@ -202,6 +202,20 @@ canvas{display:block}
 .ware small.has{background:#0000000f;font-size:13px}.ware small.on{background:var(--d);color:#fff;font-size:13px}
 .ware u{text-decoration:none;font-size:11px;font-weight:400;opacity:.65;margin-top:-3px}
 .ware.nope{animation:nope .35s}@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+/* iPhone 主畫面 App：版面高度會少一截狀態列，底部露出空白帶 */
+@media (display-mode:standalone) and (orientation:portrait){html,body{height:100vh}.screen,#pop{bottom:auto;height:100vh}}
+html:has(#menu.on),html:has(#menu.on) body{background:#23403f}
+html:has(#cab.on),html:has(#cab.on) body{background:#2c1a0d}
+html:has(#chap.on.c0),html:has(#chap.on.c0) body{background:#3f2816}
+html:has(#chap.on.c1),html:has(#chap.on.c1) body{background:#14301f}
+html:has(#chap.on.c2),html:has(#chap.on.c2) body{background:#17324e}
+html:has(#chap.on.c3),html:has(#chap.on.c3) body{background:#071f36}
+html:has(#chap.on.c4),html:has(#chap.on.c4) body{background:#0c0a26}
+html:has(#chap.on.c5),html:has(#chap.on.c5) body{background:#2a0d09}
+html:has(#chap.on.c6),html:has(#chap.on.c6) body{background:#20272e}
+html:has(#chap.on.c7),html:has(#chap.on.c7) body{background:#2c3060}
+html:has(#chap.on.c8),html:has(#chap.on.c8) body{background:#8d3f78}
 </style>
 </head>
 <body>
