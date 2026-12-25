@@ -73,7 +73,8 @@
     } else if (shopTab === 'board') body = `<div class="goods">${Looks.BOARDS.map(b => item(['board', b[0], b[1], b[2]])).join('')}</div>`;
     else body = `<div class="goods"><button data-off="1" class="pick${save.tail ? '' : ' sel'}"><b>🚫 不要拖尾</b></button>${SHOP.filter(x => x[0] === 'tail').map(item).join('')}</div>`;
     popup('金幣商店', `你有 🪙 ${save.coins}　已收藏 ${mine}／${all}<br>點一下購買或換上，再點一下脫掉。<div class="row tabs">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾']].map(([k, n]) => `<button data-tab="${k}" class="pick${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</div>${body}`,
-      [['回我的收藏', collection], ['完成', menu, true]]);
+      [['回收藏櫃', collection], ['完成', menu, true]]);
+    $('card').className = 'gold';
     for (const c of $('card').querySelectorAll('canvas')) Looks.preview(c, c.dataset.kind, c.dataset.art);
     $('card').scrollTop = top;
     for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => {
@@ -582,15 +583,6 @@
     SKINS[save.skin][2].forEach((c, i) => gr.addColorStop([0, .25, .6, .85, 1][i], c));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
     if (state !== 'fall') dressBall(px, py, r);
-    if (save.name && state !== 'fall') {                       // 刻名字：保持正的，不跟著滾
-      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `800 ${r}px sans-serif`;
-      const size = Math.min(r * .85, r * r * 2.2 / ctx.measureText(save.name).width), w = r * 2.45, h = size * 1.35;
-      ctx.font = `800 ${size}px sans-serif`;
-      ctx.fillStyle = 'rgba(40,22,8,.72)'; ctx.beginPath();
-      ctx.arc(px - w / 2 + h / 2, py, h / 2, Math.PI / 2, Math.PI * 1.5); ctx.arc(px + w / 2 - h / 2, py, h / 2, -Math.PI / 2, Math.PI / 2); ctx.fill();
-      ctx.fillStyle = '#ffe9b0'; ctx.fillText(save.name, px, py + size * .06); ctx.restore();
-    }
     if (balls) balls.forEach((q, n) => {
       if (!n) return;
       const bx = q.x * cell, by = q.y * cell, rr2 = (q.r || R) * cell, g2 = ctx.createRadialGradient(bx - rr2 * .38, by - rr2 * .42, rr2 * .05, bx, by, rr2);
@@ -783,6 +775,7 @@
 
   /* ---------- 畫面 ---------- */
   function popup(title, text, buttons) {
+    $('card').className = '';
     $('card').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"></div>`;
     for (const [label, fn, alt] of buttons) {
       const b = document.createElement('button'); b.textContent = label; if (alt) b.className = 'alt';
@@ -816,11 +809,13 @@
   const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
   function menu() {
     state = 'idle'; lv = null; roll(0);
-    for (const id of ['play', 'rec', 'chap', 'menu']) $(id).classList.remove('on');
+    for (const id of ['play', 'rec', 'chap', 'menu', 'cab']) $(id).classList.remove('on');
     if (view === null) home(); else chapter(view);
   }
   function home() {
     questCard(); $('fsub').textContent = titleOf(save);
+    nowArt($('nowart')); $('nowtext').innerHTML = `<b>${orbName()}</b><small>檯面：${boardName()}</small>`;
+    $('now').onclick = collection;
     $('menu').classList.add('on');
     $('who').textContent = `👤 ${root.cur} ▾`;
     const box = $('chapters'); box.innerHTML = '';
@@ -995,7 +990,7 @@
     const parts = [
       ['🕹️ 怎麼玩', ul(['傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
       ['★ 評分和三星', ul(['★ 有過關。', '★★ 掉洞 0 或 1 次。', '★★★ 一次都沒掉洞，<b>而且</b>在目標秒數內。每關秒數不同，沒拿到三星時，過關畫面會告訴你。', '選關畫面的 🥉🥈🥇 就是 1、2、3 星。'])],
-      ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏」裡的鋼珠和木盒。和上面的評分是兩回事。', '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
+      ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
       ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
       ['🪙 金幣怎麼拿', ul(['過關：★ 15、★★ 20、★★★ 25。重玩舊關也有。', '第一次過這一關 +10。打敗魔王 +50。寶藏關 +200。', '每日任務、連續天數也會給（見下面）。', '可以在「金幣商店」換鋼珠、檯面、拖尾。'])],
       ['📋 每日任務和連續天數', `<p>每天從下面挑 3 個：</p>${ul(QUESTS.map(q => `${q[1]}：🪙 ${q[3]}`))}<p>每天第一次過關算一天：第 1 天 🪙10，每多連續一天多 10，最多 🪙70。連續 7 天送 🔮 水晶球。</p>`],
@@ -1031,17 +1026,110 @@
       root.cur = n; save = root.data[n]; store(); menu();
     }], ['取消', menu, true]]);
   }
+  /* ---------- 收藏櫃：透明抽屜 ---------- */
+  const FACE = { rainbow: ['#ff5f6d', '#ffc371', '#f9f871', '#5ee7a0', '#4facfe', '#b06ab3'] };
+  function ballArt(g, px, py, r, orb, skin, turn = 0) {
+    g.fillStyle = 'rgba(30,15,5,.35)'; g.beginPath(); g.ellipse(px + r * .18, py + r * .34, r * .98, r * .85, 0, 0, 7); g.fill();
+    const gr = g.createRadialGradient(px - r * .38, py - r * .42, r * .05, px, py, r);
+    SKINS[skin][2].forEach((c, i) => gr.addColorStop([0, .25, .6, .85, 1][i], c));
+    g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+    if (!orb || Looks.orb(g, orb, px, py, r, turn)) return;
+    if (FACE[orb]) {
+      const l = g.createLinearGradient(px - r, py - r, px + r, py + r); FACE[orb].forEach((c, i) => l.addColorStop(i / 5, c));
+      g.fillStyle = l; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+    } else if (ORB[orb]) { g.font = `${r * 2.1}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(ORB[orb], px, py + r * .07); }
+  }
+  function tileArt(c, board, box) {
+    if (board) return Looks.preview(c, 'board', board);
+    const g = c.getContext('2d'), w = c.width, col = BOXES[box][2] || ['#bd915c', '#83592f', '#e7c795'];
+    const l = g.createLinearGradient(0, 0, w, w); l.addColorStop(0, col[0]); l.addColorStop(1, col[1]);
+    g.fillStyle = l; g.fillRect(0, 0, w, w); g.fillStyle = col[2]; g.fillRect(w * .08, w * .08, w * .84, w * .84);
+  }
+  const orbName = () => {
+    if (!save.orb) return SKINS[save.skin][0];
+    const o = Looks.ORBS.find(v => v[0] === save.orb); if (o) return o[1 + 1];
+    const x = SHOP.find(v => v[1] === save.orb); return x ? x[2].replace(/^\S+ /, '') : SKINS[save.skin][0];
+  };
+  const boardName = () => save.board ? Looks.board(save.board)[1] : BOXES[save.box][0];
+  function nowArt(c, ball_ = .26) {                    // 目前的檯面＋鋼珠
+    tileArt(c, save.board, save.box);
+    ballArt(c.getContext('2d'), c.width / 2, c.height / 2, c.width * ball_, save.orb, save.skin);
+  }
+  // 每個抽屜：[名字, 代表色, 擁有的東西, 全部幾個]；東西＝[種類, 值, 名字]
+  function drawers() {
+    const have = starTotal(save), mine = id => save.owned.includes(id);
+    const list = [['經典鋼珠', '#dfe6ec', SKINS.map((v, k) => ['skin', k, v[0]]).filter(x => have >= SKINS[x[1]][1]), SKINS.length]];
+    for (const cat of CATS) {
+      const all = Looks.ORBS.filter(o => o[1] === cat).map(o => ['orb', o[0], o[2]]).concat(cat === '特別' ? SHOP.filter(x => x[0] === 'orb').map(x => ['orb', x[1], x[2].replace(/^\S+ /, '')]) : []);
+      list.push([cat, { 寶石: '#ff9fb4', 球類: '#ffc078', 星球: '#b7a6ff', 點心: '#ffd97a', 動物: '#e8c39e', 花草: '#b6e38f', 海洋: '#8fdcef', 特別: '#ffe27a' }[cat], all.filter(x => mine(x[1])), all.length]);
+    }
+    const boxes = BOXES.map((v, k) => ['box', k, v[0]]).filter(x => have >= BOXES[x[1]][1]);
+    list.push(['檯面', '#c9e4d6', boxes.concat(Looks.BOARDS.filter(b => mine(b[0])).map(b => ['board', b[0], b[1]])), BOXES.length + Looks.BOARDS.length]);
+    const tails = SHOP.filter(x => x[0] === 'tail');
+    list.push(['拖尾', '#ffd1ee', [['tail', '', '不要拖尾']].concat(tails.filter(x => mine(x[1])).map(x => ['tail', x[1], x[2].replace(/^\S+ /, '')])), tails.length]);
+    return list;
+  }
+  const inUse = ([kind, v]) => kind === 'skin' ? !save.orb && save.skin === v : kind === 'box' ? !save.board && save.box === v : save[kind] === v;
+  function itemArt(c, [kind, v]) {
+    const g = c.getContext('2d'), w = c.width;
+    g.clearRect(0, 0, w, w);
+    if (kind === 'skin') ballArt(g, w / 2, w / 2, w * .4, '', v);
+    else if (kind === 'orb') ballArt(g, w / 2, w / 2, w * .4, v, save.skin);
+    else if (kind === 'box') tileArt(c, '', v);
+    else if (kind === 'board') tileArt(c, v);
+    else { g.font = `${w * .62}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText({ '': '🚫', spark: '✨', heart: '💗', rain: '🌈', gold: '👑' }[v], w / 2, w * .54); }
+  }
+  let openDrawer = -1, spinning = 0;
+  const canvasTag = (cls, size) => `<canvas class="${cls}" width="${size}" height="${size}"></canvas>`;
+  function showStand() {
+    $('cnow').innerHTML = `<small>現在使用</small><b>${orbName()}</b><small>${boardName()}${save.tail ? '・有拖尾' : ''}</small>`;
+  }
+  function spin(t) {                                    // 展示台上的鋼珠慢慢轉
+    const c = $('cstand'); if (!$('cab').classList.contains('on')) { spinning = 0; return; }
+    const g = c.getContext('2d'), w = c.width;
+    tileArt(c, save.board, save.box);
+    ballArt(g, w / 2, w / 2 + Math.sin(t / 620) * w * .03, w * .29, save.orb, save.skin, t / 1100);
+    spinning = requestAnimationFrame(spin);
+  }
   function collection() {
-    const have = starTotal(save);
-    const list = (title, items, key) => `<h3>${title}</h3><div class="row">${items.map((it, k) => `<button data-k="${key}" data-v="${k}" class="pick${save[key] === k ? ' sel' : ''}" ${have < it[1] ? 'disabled' : ''}>${it[0]}${have < it[1] ? `<small>⭐${it[1]}</small>` : ''}</button>`).join('')}</div>`;
-    popup('我的收藏', `⭐ ${have}　🪙 ${save.coins}<br>星星越多解鎖越多；更多鋼珠和檯面在金幣商店。${list('鋼珠', SKINS, 'skin')}${list('木盒', BOXES, 'box')}`, [['🪙 金幣商店', shop], [save.name ? `✏️ ${save.name}` : '✏️ 刻名字', askName], ['完成', menu, true]]);
-    for (const b of $('card').querySelectorAll('.pick')) b.onclick = () => { save[b.dataset.k] = +b.dataset.v; save[b.dataset.k === 'skin' ? 'orb' : 'board'] = ''; store(); collection(); };
+    state = 'idle';
+    for (const id of ['menu', 'chap', 'rec', 'play']) $(id).classList.remove('on');
+    $('cab').classList.add('on');
+    $('ccoin').textContent = `⭐ ${starTotal(save)}　🪙 ${save.coins}`;
+    showStand(); if (!spinning) spinning = requestAnimationFrame(spin);
+    const box = $('drawers'); box.innerHTML = '';
+    drawers().forEach(([name, color, items, total], n) => {
+      const d = document.createElement('div'), got_ = name === '拖尾' ? items.length - 1 : items.length;
+      d.className = 'drawer' + (n === openDrawer ? ' open' : ''); d.style.setProperty('--c', color);
+      d.innerHTML = `<div class="front"><span class="tag"><b>${name}</b><small>${got_}／${total}</small></span><span class="peek"></span><i class="knob"></i></div><div class="tray"><div><div class="slots"></div></div></div>`;
+      const peek = d.querySelector('.peek');
+      for (const it of items.filter(x => x[0] !== 'tail' || x[1]).slice(-4)) { peek.insertAdjacentHTML('beforeend', canvasTag('mini', 60)); itemArt(peek.lastChild, it); }
+      const slots = d.querySelector('.slots');
+      items.forEach((it, i) => {
+        const b = document.createElement('button'); b.className = 'slot' + (inUse(it) ? ' use' : ''); b.style.setProperty('--i', i);
+        b.innerHTML = canvasTag('art', 96) + `<small>${it[2]}</small>`; slots.appendChild(b); itemArt(b.firstChild, it);
+        b.onclick = () => {
+          const [kind, v] = it;
+          if (kind === 'skin') { save.skin = v; save.orb = ''; } else if (kind === 'box') { save.box = v; save.board = ''; } else save[kind] = v;
+          store(); showStand(); tone(880, .12, .15); tone(1320, .18, .12, 'sine', .07);
+          for (const o of box.querySelectorAll('.slot.use')) if (o.closest('.drawer') === d || (kind === 'skin' || kind === 'orb')) o.classList.remove('use');
+          b.classList.add('use');
+          const c = $('cstand'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+        };
+      });
+      if (!items.length) slots.innerHTML = '<p class="none">抽屜還是空的，到金幣商店挑一個吧。</p>';
+      d.querySelector('.front').onclick = () => {
+        const was = d.classList.contains('open');
+        for (const o of box.querySelectorAll('.drawer.open')) o.classList.remove('open');
+        openDrawer = was ? -1 : n;
+        tone(was ? 220 : 180, .16, .18, 'triangle', 0, was ? 140 : 330);
+        if (!was) { d.classList.add('open'); setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 380); }
+      };
+      box.appendChild(d);
+    });
   }
-  function askName() {
-    popup('在鋼珠上刻名字', `最多 8 個字，空白就是不刻。<br><input id="nm" maxlength="8" autocomplete="off" value="${save.name || ''}">`, [['刻上去', () => {
-      save.name = $('nm').value.replace(/[<>"&]/g, '').trim(); store(); collection();
-    }], ['取消', collection, true]]);
-  }
+  $('cabback').onclick = () => menu();
+  $('cabshop').onclick = shop;
   function pickMode(base, title, text) {
     let next = base; while (save.best[next] || (save.done[next])) next++;
     const btn = (i, label_) => `<button data-i="${i}" ${open(i) ? '' : 'disabled'}>${label_}<small>${save.best[i] ? '✓' : open(i) ? '' : '🔒'}</small></button>`;
@@ -1096,7 +1184,7 @@
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = null; dragVec = [0, 0]; });
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
-  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#chap,#card')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#chap,#card,#cab')) e.preventDefault(); }, { passive: false });
 
   window.__marble = { get boss() { return boss && { ...foe, shots: shots.length }; }, get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
   menu();

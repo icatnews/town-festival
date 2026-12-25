@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="Joanne">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -146,11 +147,48 @@ canvas{display:block}
 .fair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fair button{display:flex;flex-direction:column;gap:2px;padding:10px 6px;border:0;border-radius:14px;background:#fff8;box-shadow:0 3px 0 #0002;font:inherit;color:inherit}.fair small{font-size:11px;opacity:.75}
 .album{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}.album i{font-style:normal;font-size:24px;background:#0000000d;border-radius:8px;padding:2px}
 .pic.spin{font-size:64px;animation:spin 1.3s cubic-bezier(.2,.6,.3,1)}@keyframes spin{to{transform:rotate(1440deg)}}
+/* ---------- 首頁「現在使用」與署名 ---------- */
+#now{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 14px 8px 8px;margin-bottom:10px;border-radius:18px;color:#fff;background:#ffffff1c;box-shadow:inset 0 0 0 1px #ffffff40}
+#now canvas{width:52px;height:52px;border-radius:12px;flex:none}#now>span{flex:1}#now em{font-style:normal;font-size:10px;opacity:.7;display:block}
+#now b{font-size:15px;display:block}#now small{font-size:11px;opacity:.8;display:block}#now strong{font-size:13px;color:#ffe29a}
+#by{text-align:center;font-size:11px;opacity:.6;margin-top:8px}
+/* ---------- 收藏櫃 ---------- */
+#cab{background:radial-gradient(120% 60% at 50% 0,#8a5c36,#2c1a0d 78%);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#cab>*{flex:none;width:100%;max-width:390px}
+.stand{display:flex;align-items:center;gap:16px;margin:10px 0;padding:12px 16px;border-radius:20px;background:linear-gradient(160deg,#ffffff38,#ffffff0d 45%,#ffffff1f);box-shadow:inset 0 0 0 1px #ffffff55,0 10px 24px #0007}
+#cstand{width:130px;height:130px;border-radius:18px;box-shadow:0 8px 16px #0008}#cstand.pop{animation:standpop .45s ease}
+@keyframes standpop{40%{transform:scale(1.12) rotate(-4deg)}}
+#cnow{flex:1}#cnow b{display:block;font-size:22px;margin:4px 0}#cnow small{display:block;font-size:12px;opacity:.85}
+.cabinet{padding:10px;border-radius:20px;background:repeating-linear-gradient(92deg,#0000 0 17px,#0000001c 18px 19px),linear-gradient(#a9764a,#6b4424);box-shadow:inset 0 2px 0 #ffffff40,0 14px 30px #0008}
+.drawer{margin-bottom:8px;border-radius:14px;background:#24150a;box-shadow:inset 0 3px 8px #000a}.drawer:last-child{margin-bottom:0}
+.front{position:relative;display:flex;align-items:center;gap:10px;height:60px;padding:0 40px 0 14px;border-radius:14px;cursor:pointer;overflow:hidden;
+  background:linear-gradient(170deg,#ffffff4d,#ffffff14 46%,#ffffff08 47%,#ffffff24),color-mix(in srgb,var(--c) 26%,transparent);
+  box-shadow:inset 0 0 0 1.5px #ffffff70,inset 0 -5px 10px #ffffff1a,0 4px 8px #0006;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.front::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:22%;background:linear-gradient(100deg,#0000,#ffffff40,#0000);transform:skewX(-18deg)}
+.open .front::after{left:120%;transition:left .7s .1s}.open .front{transform:scale(1.025)}
+.tag{width:86px;flex:none;text-shadow:0 1px 3px #000c}.tag b{display:block;font-size:16px}.tag small{font-size:11px;opacity:.85}
+.peek{flex:1;display:flex;justify-content:flex-end;gap:2px;overflow:hidden;filter:blur(.4px);opacity:.82;transition:opacity .3s}.peek canvas{width:30px;height:30px;border-radius:7px}
+.open .peek{opacity:0}
+.knob{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff6c8,#d9a93a 55%,#7a5410);box-shadow:0 3px 5px #0009}
+.tray{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.3,.9,.3,1)}.open .tray{grid-template-rows:1fr}.tray>div{overflow:hidden;min-height:0}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 8px;background:radial-gradient(#ffffff14 1px,#0000 1.5px) 0 0/8px 8px,color-mix(in srgb,var(--c) 14%,#1d1230)}
+.slot{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:14px;color:#fff;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff26;visibility:hidden}
+.slot canvas{width:48px;height:48px;border-radius:11px}.slot small{font-size:11px;line-height:1.25}
+.slot.use{background:#ffd76a33;box-shadow:inset 0 0 0 2px #ffd76a,0 0 14px #ffd76a88}
+.open .slot{visibility:visible;animation:rollin .55s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i) * 55ms + .15s)}
+@keyframes rollin{from{opacity:0;transform:translateX(-34px) rotate(-220deg) scale(.4)}}
+.none{grid-column:1/-1;text-align:center;font-size:12px;opacity:.8}
+#cabshop{margin-top:12px;padding:14px;font-size:18px;font-weight:800;color:#4a3000;background:linear-gradient(135deg,#fff0a8,#e3ac25 45%,#fff3b8 70%,#cf9217);box-shadow:0 5px 0 #8a5f0c,0 8px 18px #0007}
+/* ---------- 金色商店 ---------- */
+#card.gold{background:linear-gradient(160deg,#fff6c9,#f1cc5c 45%,#fdeaa0 70%,#d9a026);border:3px solid #fff1b0;box-shadow:0 0 0 3px #a9750f,0 0 34px #ffcf4a66,0 14px 30px #0008}
+#card.gold h2{letter-spacing:4px;color:#6b4300;text-shadow:0 1px 0 #fff8}
+#card.gold .pick{background:linear-gradient(#fffdf0,#ffeeb4);box-shadow:0 2px 0 #9a6c0c}#card.gold .pick.sel{outline:3px solid #8a5a00}
 </style>
 </head>
 <body>
 <div class="screen on" id="menu">
   <div class="head"><h1><i class="ball"></i>滾珠小木盒</h1><button class="chip" id="who"></button></div>
+  <button id="now"><canvas id="nowart" width="96" height="96"></canvas><span><em>現在使用</em><span id="nowtext"></span></span><strong>收藏櫃 ›</strong></button>
   <div id="chapters"></div>
   <div id="modes">
     <button class="mode" id="quest"><em>📋</em><b>今日任務</b><small id="qsub"></small></button>
@@ -164,6 +202,13 @@ canvas{display:block}
     <button id="rules"><em>📖</em>規則</button><button id="key"><em>🔑</em>密碼</button><button id="book"><em>📒</em>紀錄</button><button id="bag"><em>🎨</em>收藏</button>
     <button id="sens"><em>🎯</em><span></span></button><button id="snd"><em></em><span></span></button>
   </div>
+  <p id="by">作者：Joanne　© 2026　保留所有權利</p>
+</div>
+<div class="screen" id="cab">
+  <div class="chead"><button class="round" id="cabback">‹</button><div><h2>我的收藏櫃</h2><small id="ccoin"></small></div><span></span></div>
+  <div class="stand"><canvas id="cstand" width="300" height="300"></canvas><div id="cnow"></div></div>
+  <div class="cabinet"><div id="drawers"></div></div>
+  <button id="cabshop">🪙 金幣商店</button>
 </div>
 <div class="screen" id="chap">
   <div class="chead"><button class="round" id="cback">‹</button><div><h2 id="cname"></h2><small id="cprog"></small></div><span></span></div>
