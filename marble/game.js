@@ -1108,8 +1108,7 @@
     drawers().forEach(([name, color, items, total], n) => {
       const d = document.createElement('div'), got_ = name === '拖尾' ? items.length - 1 : items.length;
       d.className = 'drawer' + (n === openDrawer ? ' open' : ''); d.style.setProperty('--c', color);
-      const [icon_, dark] = SHOPLOOK[name] || ['⭐', '#4d6478']; d.style.setProperty('--d', dark);
-      d.innerHTML = `<div class="front"><i class="ico">${icon_}</i><span class="tag"><b>${name}</b><small>${got_ ? `收了 ${got_}／${total}` : `空抽屜・共 ${total} 個`}</small></span><span class="peek"></span><i class="arrow">›</i></div><div class="tray"><div><div class="slots"></div></div></div>`;
+      d.innerHTML = `<div class="front"><span class="tag"><b>${name}</b><small>${got_ ? `收了 ${got_}／${total}` : `還沒有・共 ${total} 個`}</small></span><span class="peek"></span><i class="arrow">›</i></div><div class="tray"><div><div class="slots"></div></div></div>`;
       const peek = d.querySelector('.peek');
       for (const it of items.filter(x => x[0] !== 'tail' || x[1]).slice(-3)) { peek.insertAdjacentHTML('beforeend', canvasTag('mini', 60)); itemArt(peek.lastChild, it); }
       const slots = d.querySelector('.slots');
