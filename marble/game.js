@@ -26,8 +26,6 @@
   let save = root.data[root.cur];
   // 2026-12-26 的暫停鍵曾把時間倒扣，最佳秒數變成 1。這種紀錄改記 999 秒（仍算過關），重玩就會蓋掉
   for (const p of Object.values(root.data)) for (const i in p.best || {}) if (p.best[i] <= 1) { p.best[i] = 999; if (p.ghost) delete p.ghost[i]; }
-  // 作者的太極球不見了，補送一次（只送給用密碼全開的作者本人）
-  for (const p of Object.values(root.data)) if (p.free && !p.gift1) { p.gift1 = true; if (!p.owned.includes('taiji')) p.owned.push('taiji'); }
   const store = () => {
     try { localStorage.setItem('marble-family', JSON.stringify(root)); }
     catch (e) { for (const n in root.data) root.data[n].ghost = {}; try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e2) { } }
@@ -75,6 +73,12 @@
   const exclusive = id => id.startsWith('q_');
   const ware = (kind, id, name, price) => [kind, id, name, exclusive(id) ? price : price * 3, exclusive(id)];
   const goods = () => [...SHOP.map(x => ware(...x)), ...Looks.ORBS.map(o => ware('orb', o[0], o[2], o[3])), ...Looks.BOARDS.map(b => ware('board', b[0], b[1], b[2]))];
+  // 作者（用密碼全開的玩家）拍影片要用：鋼珠、檯面、拖尾全部放進收藏櫃。別的玩家照常用金幣買
+  const giveAll = () => {
+    const ids = [...goods().map(x => x[1]), ...Looks.MONTHS.map((m, i) => `m_${i + 1}`)];
+    for (const p of Object.values(root.data)) if (p.free) p.owned = [...new Set([...p.owned, ...ids])];
+  };
+  giveAll();
   // [圖示, 深色, 淺色]
   const SHOPLOOK = { 彈珠: ['🔮', '#3a5cc0', '#e0e8ff'], 花紋: ['🏁', '#8a3a5c', '#ffe0ec'], 水果: ['🍓', '#b8323c', '#ffe4e0'], 交通: ['🚗', '#2a6a80', '#d8eef4'], 表情: ['😄', '#a8720a', '#fff0c0'], 寶石: ['💎', '#7d47c2', '#efe3ff'], 球類: ['⚽', '#c9650f', '#ffe6cc'], 星球: ['🪐', '#343a8c', '#dfe2ff'], 點心: ['🍩', '#c23c6c', '#ffdfe9'],
     動物: ['🐼', '#8a5a28', '#f4e2c6'], 花草: ['🌸', '#357f33', '#dff3cf'], 海洋: ['🐠', '#0f728f', '#d3f0fa'], 特別: ['✨', '#94700a', '#fff0b8'], 檯面: ['🟩', '#2f6f62', '#dcefe8'], 限定: ['🎖️', '#8c2f39', '#fde3d8'], 拖尾: ['💫', '#a23f8a', '#fde0f4'] };
@@ -400,7 +404,7 @@
   const BOXES = [['原木', 0, null], ['胡桃木', 50, ['#7a5232', '#43291a', '#c9a074']], ['櫻花', 120, ['#e59bae', '#a85a72', '#f8dfe2']], ['青瓷', 200, ['#8fc4b8', '#4d877b', '#dcefe6']]];
 
   // 有沒有解鎖：星星夠，或是舊版本時就拿到了
-  const unlocked = (list, k, have = starTotal(save)) => have >= list[k][1] || k < (save.keep ? save.keep[list === SKINS ? 0 : 1] : 1);
+  const unlocked = (list, k, have = starTotal(save)) => save.free || have >= list[k][1] || k < (save.keep ? save.keep[list === SKINS ? 0 : 1] : 1);
 
   /* ---------- 傾斜 ---------- */
   let grav = null, zero = [0, 0, -1], tiltOn = false;
@@ -1469,7 +1473,7 @@
   function askCode(wrong) {
     popup(save.free ? '目前全部開放' : '輸入密碼', `${wrong ? '密碼不對，再試一次。<br>' : save.free ? '輸入密碼可以鎖回去。<br>' : ''}<input id="nm" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">`, [['確定', () => {
       if (scramble($('nm').value.trim()) !== 1379029909) return askCode(true);
-      save.free = !save.free; store(); popup(save.free ? '🔓 全部開放了' : '🔒 鎖回去了', save.free ? '只有這位玩家每一關都可以選。' : '這位玩家要一關一關過。', [['好', menu]]);
+      save.free = !save.free; giveAll(); store(); popup(save.free ? '🔓 全部開放了' : '🔒 鎖回去了', save.free ? '只有這位玩家每一關都可以選。' : '這位玩家要一關一關過。', [['好', menu]]);
     }], ['取消', menu, true]]);
   }
   let held = null;
