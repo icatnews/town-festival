@@ -110,6 +110,100 @@ const Looks = (() => {
    ['蒸汽火車', '🚂', '#ffd8c0', '#c86848', '#501808', 36], ['宇宙飛行員', '🧑‍🚀', '#7a8ad8', '#1c245e', '#03051a', 40]
   ].forEach(([name, icon_, a, b, c, cost], i) => ORBS.push([`q_x${i}`, '限定', name, cost, badge(icon_, a, b, c), 0]));
 
+  // ── 2026-12-27 加開的一大批：[id, 分類, 名字, 價錢, 畫法, 會不會跟著滾] ──
+  const add = (id, cat, name, price, draw, roll = 1) => ORBS.push([id, cat, name, price, draw, roll]);
+  const bands = (g, c, w, ...ys) => { g.fillStyle = c; for (const y of ys) g.fillRect(-1, y, 2, w); };
+  const heart = (g, x, y, s, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + s * .8); g.bezierCurveTo(x - s * 1.3, y - s * .1, x - s * .6, y - s, x, y - s * .35); g.bezierCurveTo(x + s * .6, y - s, x + s * 1.3, y - s * .1, x, y + s * .8); g.fill(); };
+  const star = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, d = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.fill(); };
+  const grid = (step, f) => { for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) f(i * step, j * step, i, j); };
+
+  // 玻璃彈珠：透明底色裡轉著彩色葉片
+  const swirl = (light, mid, dark, blades) => g => {
+    shade(g, light, mid, dark);
+    blades.forEach((c, i) => { g.save(); g.rotate(i * TAU / blades.length); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(.3, -.45, .75, -.35, .72, -.68); g.bezierCurveTo(.3, -.72, -.08, -.42, 0, 0); g.fill(); g.restore(); });
+    dot(g, 0, 0, .1, '#ffffffaa'); arc(g, '#ffffff55', .05, 0, 0, .86);
+  };
+  [['紅貓眼', 120, '#fff', '#ffd9d9', '#c86a6a', ['#e0233c', '#ff7a4d', '#e0233c']], ['藍貓眼', 120, '#fff', '#d6ecff', '#5a86c0', ['#1f5fd0', '#3fc4e8', '#1f5fd0']],
+   ['綠貓眼', 120, '#fff', '#dcf8e0', '#5aa070', ['#178a3e', '#a8d83a', '#178a3e']], ['黃貓眼', 120, '#fff', '#fff5cc', '#c8a040', ['#f0a400', '#ffd83a', '#f0a400']],
+   ['紫旋風', 160, '#f4e8ff', '#c9a6f0', '#5a2e96', ['#7a2fc0', '#ff8ad8', '#4a2fc0', '#ffffffcc']], ['海浪珠', 160, '#e8fdff', '#8fdcef', '#0f5f8a', ['#0f7fb8', '#ffffffdd', '#22b8b0', '#ffffffdd']],
+   ['火焰珠', 180, '#fff2b8', '#ff9a2e', '#8a1a08', ['#e0261a', '#ffd83a', '#e0261a', '#ffd83a', '#e0261a']], ['薄荷旋', 140, '#f4fffb', '#b8f0dc', '#3f9a80', ['#2fbf8f', '#ffffff', '#2fbf8f', '#ffffff']],
+   ['彩虹旋', 300, '#fff', '#f4f4ff', '#9a9ac0', ['#ef4d6a', '#f58a23', '#f5d023', '#3fb85a', '#2f8fd6', '#8a5fd0']], ['黑金旋', 300, '#8a8578', '#2a2620', '#000', ['#e8c04a', '#fff0a8', '#e8c04a']],
+   ['焦糖珠', 140, '#fff0d0', '#d89a4e', '#5a2e0a', ['#8a4a12', '#ffe0a8', '#8a4a12']], ['櫻桃蘇打', 180, '#fff0f4', '#ff9bb8', '#9a1848', ['#d81e5a', '#ffffffcc', '#ff5f8a', '#ffffffcc']],
+   ['橘子汽水', 140, '#fff8e0', '#ffc060', '#b85a00', ['#ff7a00', '#fff2b0', '#ff7a00', '#fff2b0']], ['葡萄汽水', 140, '#f6eaff', '#b890e8', '#3f1a78', ['#6a2fb8', '#e0c8ff', '#6a2fb8', '#e0c8ff']]
+  ].forEach(([name, price, a, b, c, bl], i) => add(`n_sw${i}`.replace('n_', 'w_'), '彈珠', name, price, swirl(a, b, c, bl)));
+  add('w_dust', '彈珠', '星塵珠', 250, g => { shade(g, '#6a78c8', '#232c66', '#060a20'); for (let i = 0; i < 40; i++) { const a = i * 2.4, d = Math.sqrt(i / 40) * .9; dot(g, Math.cos(a) * d, Math.sin(a) * d, i % 7 ? .035 : .08, i % 3 ? '#fff' : '#ffe08a'); } });
+  add('w_bubble', '彈珠', '泡泡珠', 200, g => { shade(g, '#fff', '#d8f4ff', '#7ab0d0'); for (const [x, y, r] of [[-.35, .25, .3], [.35, -.15, .24], [.2, .48, .17], [-.15, -.45, .14], [.58, .25, .1]]) { dot(g, x, y, r, '#ffffff55'); arc(g, '#3f9ac8', .04, x, y, r); dot(g, x - r * .35, y - r * .35, r * .2, '#fff'); } }, 0);
+
+  // 花紋
+  const pat = (a, b, c, f) => g => { shade(g, a, b, c); f(g); const gr = g.createRadialGradient(-.35, -.4, .1, 0, 0, 1.05); gr.addColorStop(0, '#ffffff44'); gr.addColorStop(.6, '#ffffff00'); gr.addColorStop(1, '#00000066'); fill(g, gr); };
+  add('p_stripe', '花紋', '紅白條紋', 100, pat('#fff', '#f4f0ec', '#c0b8b0', g => bands(g, '#e02a3a', .2, -.9, -.5, -.1, .3, .7)));
+  add('p_dots', '花紋', '藍底白點', 100, pat('#9ac8ff', '#2f6fd0', '#10306a', g => grid(.42, (x, y, i, j) => dot(g, x + (j & 1) * .21, y, .11, '#fff'))));
+  add('p_check', '花紋', '黑白格子', 120, pat('#fff', '#f2f2f2', '#bbb', g => grid(.34, (x, y, i, j) => { if ((i + j) & 1) { g.fillStyle = '#1c1c1c'; g.fillRect(x - .17, y - .17, .34, .34); } })));
+  add('p_heart', '花紋', '粉紅愛心', 180, pat('#ffe4ee', '#ffb0c8', '#c0547a', g => { heart(g, 0, 0, .42, '#e0245e'); for (const [x, y] of [[-.6, -.45], [.62, -.4], [-.55, .55], [.55, .58]]) heart(g, x, y, .2, '#fff'); }), 0);
+  add('p_star', '花紋', '金色星星', 220, pat('#5a68b8', '#232c70', '#0a0e30', g => { star(g, 0, 0, .46, '#ffd23f'); for (const [x, y, r] of [[-.62, -.42, .2], [.6, -.5, .16], [-.55, .55, .15], [.6, .48, .22]]) star(g, x, y, r, '#ffe27a'); }), 0);
+  add('p_wave', '花紋', '海軍波浪', 150, pat('#e8f4ff', '#b8d8f4', '#5a80a8', g => { for (let y = -.8; y <= .9; y += .42) for (let x = -1.2; x < 1.2; x += .4) arc(g, '#1a3a7a', .11, x, y, .2, .15, Math.PI - .15); }));
+  add('p_camo', '花紋', '迷彩', 150, pat('#c8c890', '#8a9458', '#3a4020', g => { [['#4a5a2a', -.45, -.3, .42, .26, .5], ['#6a5430', .4, -.45, .36, .22, -.6], ['#2a3018', .25, .3, .4, .24, .9], ['#4a5a2a', .65, .3, .26, .3, 0], ['#6a5430', -.45, .5, .38, .2, -.3], ['#2a3018', -.1, -.7, .3, .16, .2], ['#c8b878', -.05, -.05, .24, .18, -.8]].forEach(([c, x, y, a, b, t]) => oval(g, x, y, a, b, c, t)); }));
+  add('p_leopard', '花紋', '豹紋', 250, pat('#ffe0a0', '#eaa83a', '#8a5608', g => grid(.46, (x, y, i, j) => { const ox = x + (j & 1) * .23, a = (i * 7 + j * 3) % 6; dot(g, ox, y, .08, '#b8741c'); arc(g, '#2a1606', .08, ox, y, .15, a, a + 2.2); arc(g, '#2a1606', .08, ox, y, .15, a + 3, a + 4.8); })));
+  add('p_zebra', '花紋', '斑馬紋', 200, pat('#fff', '#f4f4f0', '#bcbcb4', g => { for (let i = -3; i <= 3; i++) line(g, '#141414', .13, -1, i * .32 - .1, -.4, i * .32 + .12, 0, i * .32 - .08, .45, i * .32 + .14, 1, i * .32 - .06); }));
+  add('p_cow', '花紋', '乳牛紋', 180, pat('#fff', '#f6f4ee', '#c0bcae', g => { for (const [x, y, a, b, t] of [[-.55, -.4, .36, .28, .6], [.45, -.55, .3, .2, -.4], [.3, .15, .28, .36, .2], [-.35, .55, .34, .22, -.7], [.75, .5, .24, .24, 0]]) oval(g, x, y, a, b, '#1a1a1a', t); }));
+  add('p_tartan', '花紋', '蘇格蘭格', 200, pat('#e85a5a', '#b81e2e', '#5a0810', g => { for (const [x, w, c] of [[-.65, .28, '#0f4a2ecc'], [.25, .28, '#0f4a2ecc'], [-.2, .06, '#ffd766'], [.68, .06, '#fff']]) { g.fillStyle = c; g.fillRect(x, -1, w, 2); g.fillRect(-1, x, 2, w); } }));
+  add('p_rings', '花紋', '彩虹圈', 250, pat('#fff', '#eee', '#aaa', g => ['#ef4d6a', '#f58a23', '#f5d023', '#3fb85a', '#2f8fd6', '#8a5fd0'].forEach((c, i) => dot(g, 0, 0, 1 - i * .16, c))));
+  add('p_honey', '花紋', '蜂巢', 180, pat('#fff0a8', '#f0b820', '#8a5a00', g => grid(.4, (x, y, i, j) => { const p = []; for (let k = 0; k < 7; k++) p.push(x + (j & 1) * .2 + Math.cos(k * TAU / 6 + .52) * .22, y * .87 + Math.sin(k * TAU / 6 + .52) * .22); line(g, '#8a4e00', .05, ...p); })));
+  add('p_argyle', '花紋', '菱形格', 180, pat('#f4e8d0', '#d8c098', '#806840', g => grid(.5, (x, y, i, j) => { g.fillStyle = (i + j) & 1 ? '#2a5a7a' : '#a8323a'; const ox = x + (j & 1) * .25; g.beginPath(); g.moveTo(ox, y - .25); g.lineTo(ox + .18, y); g.lineTo(ox, y + .25); g.lineTo(ox - .18, y); g.fill(); })));
+  add('p_sunset', '花紋', '夕陽漸層', 220, pat('#fff', '#eee', '#999', g => { const gr = g.createLinearGradient(0, -1, 0, 1); [[0, '#3a2a7a'], [.35, '#c04a8a'], [.6, '#ff7a4a'], [.8, '#ffd060'], [1, '#fff0b0']].forEach(([p, c]) => gr.addColorStop(p, c)); fill(g, gr); dot(g, 0, .25, .34, '#fff4c0'); bands(g, '#7a2a5a', .07, .3, .46, .62); }), 0);
+  add('p_splash', '花紋', '潑墨彩點', 250, pat('#fff', '#fbf8f2', '#c8c0b0', g => { for (let i = 0; i < 34; i++) { const a = i * 2.4, d = Math.sqrt(i / 34) * .95; dot(g, Math.cos(a) * d, Math.sin(a) * d, .05 + (i * 7 % 5) * .03, ['#ef4d6a', '#2f8fd6', '#f5b423', '#3fb85a', '#8a5fd0'][i % 5]); } }));
+
+  // 寶石、星球
+  [['紅寶石', 200, '#ffd8de', '#d8183c', '#5e0014'], ['祖母綠', 200, '#d4ffe6', '#0f9a58', '#00391e'], ['黃水晶', 150, '#fff8c8', '#f0b800', '#7a5200'], ['粉晶', 150, '#fff0f6', '#ff9ac0', '#a03a68'],
+   ['海藍寶', 180, '#eaffff', '#48c8d8', '#0a5a70'], ['石榴石', 180, '#f0b0a8', '#8a1420', '#2a0006']].forEach(([name, price, a, b, c], i) => add(`g_${i}`, '寶石', name, price, gem(a, b, c)));
+  add('g_turq', '寶石', '土耳其石', 220, g => { shade(g, '#d0fff8', '#22b8b0', '#0a5a58'); for (const p of [[-1, -.3, -.4, -.1, -.2, -.55, .2, -.9], [-.2, -.55, .3, -.2, 1, -.35], [-.4, -.1, -.15, .4, -.55, .9], [-.15, .4, .4, .45, .9, .2], [.4, .45, .5, 1]]) line(g, '#3a2a14aa', .05, ...p); });
+  add('g_jade', '寶石', '翡翠', 300, g => { shade(g, '#eafff0', '#63c088', '#14603a'); for (let i = 0; i < 9; i++) { const a = i * 2.4; oval(g, Math.cos(a) * .5, Math.sin(a) * .5, .32, .13, i % 2 ? '#ffffff44' : '#1f7a4a55', a); } arc(g, '#e8c46a', .09, 0, 0, .93); });
+  const crater = (g, c, list) => { for (const [x, y, r] of list) { dot(g, x, y, r, c); arc(g, '#fff6', .03, x, y, r, .3, 2.5); } };
+  add('s_mercury', '星球', '水星', 160, g => { shade(g, '#e8e0d8', '#9a9088', '#3a342e'); crater(g, '#6a625a99', [[-.4, -.35, .2], [.3, -.1, .13], [-.1, .2, .1], [.35, .45, .2], [-.55, .3, .12], [.1, -.6, .1], [.65, -.35, .08]]); });
+  add('s_venus', '星球', '金星', 180, g => { shade(g, '#fff6d0', '#e8b860', '#8a5a18'); for (let i = 0; i < 7; i++) arc(g, i % 2 ? '#fff0c077' : '#b8782877', .14, (i % 3 - 1) * .4, -.9 + i * .3, .6, .4, 2.6); });
+  add('s_uranus', '星球', '天王星', 220, g => { shade(g, '#eaffff', '#7ad8e0', '#1c6a80'); bands(g, '#ffffff33', .12, -.4, .2); g.strokeStyle = '#e8ffffbb'; g.lineWidth = .08; g.beginPath(); g.ellipse(0, 0, .3, .95, .35, 0, TAU); g.stroke(); }, 0);
+  add('s_neptune', '星球', '海王星', 220, g => { shade(g, '#b8d8ff', '#2f5fe0', '#0a1a68'); bands(g, '#ffffff33', .08, -.45, .35); oval(g, -.25, .05, .24, .14, '#0a1a68aa'); oval(g, .3, -.2, .3, .05, '#fff9'); });
+  add('s_pluto', '星球', '冥王星', 250, g => { shade(g, '#f4e4d0', '#b89478', '#4a3020'); heart(g, .12, .18, .42, '#fff4e4'); crater(g, '#6a4a3888', [[-.55, -.3, .16], [-.1, -.55, .11], [.55, -.4, .09]]); });
+  add('s_comet', '星球', '彗星', 280, g => { shade(g, '#4a5aa0', '#161e50', '#04061a'); for (const [c, w] of [['#5ad1ff66', .5], ['#a8e8ffaa', .28], ['#fff', .1]]) line(g, c, w, .25, -.25, -.75, .7); dot(g, .25, -.25, .3, '#fff'); dot(g, .25, -.25, .18, '#ffe9a0'); for (const [x, y] of [[-.6, -.45], [.55, .4], [.05, .7], [.7, -.05]]) dot(g, x, y, .045, '#fff'); }, 0);
+  add('s_nebula', '星球', '星雲', 350, g => { shade(g, '#3a2a68', '#160c34', '#04020e'); for (const [c, x, y, r] of [['#ff5fa8', -.25, -.15, .5], ['#5ab8ff', .3, .2, .55], ['#b86aff', .05, -.35, .4], ['#5ce6c8', -.3, .45, .35]]) for (let k = 1; k <= 4; k++) dot(g, x, y, r * k / 4, c + '22'); for (let i = 0; i < 24; i++) { const a = i * 2.4, d = Math.sqrt(i / 24) * .9; dot(g, Math.cos(a) * d, Math.sin(a) * d, i % 6 ? .025 : .06, '#fff'); } });
+  add('s_red', '星球', '紅巨星', 300, g => { shade(g, '#ffd890', '#e8481a', '#6a0a00'); for (let i = 0; i < 30; i++) { const a = i * 2.4, d = Math.sqrt(i / 30) * .92; dot(g, Math.cos(a) * d, Math.sin(a) * d, .07 + (i % 3) * .03, i % 2 ? '#ffb02e66' : '#a81c0066'); } });
+
+  // 水果切片與圖案水果
+  const slice = (skin, pith, flesh) => g => { fill(g, skin); dot(g, 0, 0, .84, pith); for (let i = 0; i < 9; i++) { g.fillStyle = flesh; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, .74, i / 9 * TAU + .07, (i + 1) / 9 * TAU - .07); g.fill(); } dot(g, 0, 0, .1, pith); };
+  add('f_lemon', '水果', '檸檬片', 100, slice('#f0c800', '#fffbe0', '#ffe23a'));
+  add('f_lime', '水果', '萊姆片', 100, slice('#3f8a1c', '#f4ffe0', '#a8d83a'));
+  add('f_grape', '水果', '葡萄柚片', 120, slice('#f0a838', '#fff0e0', '#ff6a6a'));
+  add('f_kiwi', '水果', '奇異果', 150, g => { fill(g, '#8a6a2a'); dot(g, 0, 0, .88, '#8cc63a'); for (let i = 0; i < 24; i++) line(g, '#b8e06a', .05, 0, 0, Math.cos(i / 24 * TAU) * .74, Math.sin(i / 24 * TAU) * .74); dot(g, 0, 0, .28, '#f4f4d0'); for (let i = 0; i < 14; i++) dot(g, Math.cos(i / 14 * TAU) * .46, Math.sin(i / 14 * TAU) * .46, .05, '#141408'); });
+  add('f_dragon', '水果', '火龍果', 180, g => { fill(g, '#e0287a'); dot(g, 0, 0, .82, '#fbf8f4'); for (let i = 0; i < 46; i++) { const a = i * 2.4, d = Math.sqrt(i / 46) * .72; oval(g, Math.cos(a) * d, Math.sin(a) * d, .045, .032, '#161616', a); } });
+  add('f_water', '水果', '西瓜片', 180, g => { fill(g, '#1f7a2a'); dot(g, 0, 0, .86, '#e8f8c8'); dot(g, 0, 0, .74, '#f0384a'); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; oval(g, Math.cos(a) * .46, Math.sin(a) * .46, .09, .05, '#1a0a0a', a); } });
+  const icons = (cat, prefix, list) => list.forEach(([name, icon_, price, a, b, c], i) => add(`${prefix}${i}`, cat, name, price, badge(icon_, a, b, c), 0));
+  icons('水果', 'fx', [['蘋果', '🍎', 120, '#f4ffe8', '#b8e890', '#4a8a2a'], ['水蜜桃', '🍑', 150, '#fff8f0', '#ffd0b0', '#c06a48'], ['葡萄', '🍇', 150, '#f8fff0', '#d8f0a0', '#6a8a20'], ['櫻桃', '🍒', 160, '#fff', '#d8f4ff', '#4a90b0'], ['鳳梨', '🍍', 180, '#e8fbff', '#90dcf0', '#1a7a98'], ['芒果', '🥭', 200, '#f0fff8', '#a8ecd0', '#2a8a6a']]);
+  icons('點心', 'dx', [['冰淇淋', '🍦', 150, '#fff0f8', '#ffc0e0', '#b04a80'], ['布丁', '🍮', 150, '#f0f8ff', '#b8d8f8', '#3a68a8'], ['巧克力', '🍫', 180, '#fff4e0', '#f0c880', '#8a5a20'], ['爆米花', '🍿', 160, '#e8f0ff', '#90a8f0', '#283a98'], ['披薩', '🍕', 200, '#f4ffe8', '#b0e088', '#3a7a20'], ['飯糰', '🍙', 130, '#fff0f0', '#ffb0a8', '#b03a30'], ['珍珠奶茶', '🧋', 250, '#f8f0ff', '#d0b0f0', '#5a2a98'], ['鬆餅', '🧇', 180, '#e8fffb', '#90e8d8', '#188070']]);
+  icons('動物', 'ax', [['小狗', '🐶', 200, '#e8f8ff', '#a0d8f8', '#2a70a8'], ['小熊', '🐻', 200, '#fff8e0', '#ffdc80', '#a87810'], ['猴子', '🐵', 180, '#f0ffe8', '#b8e898', '#408a28'], ['小牛', '🐮', 200, '#f0fbff', '#b0e0f0', '#3080a0'], ['倉鼠', '🐹', 220, '#fff0f6', '#ffc0d8', '#b0487a'], ['小老鼠', '🐭', 150, '#fffbe0', '#ffe890', '#a89018'], ['浣熊', '🦝', 250, '#f0f8e8', '#c8e0a0', '#607a28'], ['海豚', '🐬', 250, '#fff4e8', '#ffd0a0', '#b06820'], ['刺蝟', '🦔', 250, '#f4f0ff', '#c8b8f8', '#4a389a'], ['大象', '🐘', 280, '#fff0f0', '#ffc0b8', '#a84840'], ['長頸鹿', '🦒', 300, '#e8f4ff', '#a8c8f8', '#2a50a0'], ['斑馬', '🦓', 280, '#f8ffe0', '#e0f080', '#788a10'], ['松鼠', '🐿️', 220, '#e8fff4', '#a0e8c0', '#208050']]);
+  icons('交通', 'vx', [['汽車', '🚗', 150, '#e8f8ff', '#a0d8f8', '#2a70a8'], ['公車', '🚌', 150, '#f0f0ff', '#b8b8f8', '#3a3a9a'], ['警車', '🚓', 180, '#fff8d8', '#ffe070', '#a88000'], ['消防車', '🚒', 180, '#f0fbff', '#c0e8f8', '#3a88a8'], ['救護車', '🚑', 180, '#f0ffec', '#b0e8a0', '#3a8a2a'], ['拖拉機', '🚜', 200, '#fff8e8', '#ffd890', '#a86a10'], ['賽車', '🏎️', 250, '#d0d0e0', '#5a5a78', '#14141f'], ['腳踏車', '🚲', 120, '#f4ffe8', '#c8ec90', '#5a8a18'], ['機車', '🛵', 150, '#fff0f8', '#ffc0e0', '#a83a78'], ['飛機', '✈️', 250, '#e0f4ff', '#70c0f8', '#0a58a8'], ['直升機', '🚁', 250, '#fff4e8', '#ffc898', '#b05a18'], ['大船', '🚢', 300, '#e8fdff', '#80d8e8', '#0a6878']]);
+
+  // 表情
+  const mood = f => g => { shade(g, '#fff9c0', '#ffd428', '#b88200'); f(g); };
+  const ink = '#4a2c00', open_ = (g, x, y, rx, ry) => oval(g, x, y, rx, ry, ink);
+  const face = (id, name, price, f) => add(id, '表情', name, price, mood(f), 0);
+  face('e_wink', '眨眼', 100, g => { open_(g, -.34, -.2, .1, .15); arc(g, ink, .09, .34, -.14, .17, 3.6, 5.8); smile(g, .05, .5, ink); });
+  face('e_cool', '耍酷墨鏡', 200, g => { g.fillStyle = '#141414'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * .36, -.2, .3, .2, 0, 0, TAU); g.fill(); } line(g, '#141414', .08, -.9, -.32, .9, -.32); line(g, '#ffffff88', .05, -.5, -.26, -.38, -.34); line(g, '#ffffff88', .05, .22, -.26, .34, -.34); arc(g, ink, .09, .1, .2, .34, .2, 2.4); });
+  face('e_love', '愛心眼', 180, g => { heart(g, -.36, -.18, .26, '#e0243c'); heart(g, .36, -.18, .26, '#e0243c'); oval(g, 0, .38, .3, .2, ink); });
+  face('e_wow', '哇！', 120, g => { eyes(g, -.25, .32, .13, ink); oval(g, 0, .34, .2, .27, ink); });
+  face('e_sleep', '睡著了', 120, g => { arc(g, ink, .08, -.34, -.2, .17, .3, 2.8); arc(g, ink, .08, .34, -.2, .17, .3, 2.8); oval(g, 0, .34, .12, .1, ink); line(g, '#2f6fd0', .07, .42, -.75, .66, -.75, .42, -.52, .66, -.52); });
+  face('e_tongue', '吐舌頭', 150, g => { open_(g, -.32, -.22, .1, .14); arc(g, ink, .08, .34, -.18, .16, 3.5, 5.9); arc(g, ink, .09, 0, .12, .42, .15, 3); oval(g, .1, .55, .18, .22, '#f0506a'); line(g, '#b02a44', .04, .1, .46, .1, .68); });
+  face('e_cry', '大哭', 150, g => { for (const s of [-1, 1]) { arc(g, ink, .09, s * .34, -.12, .17, 3.6, 5.8); g.fillStyle = '#4ab8f8'; g.fillRect(s * .34 - .1, -.08, .2, 1); } oval(g, 0, .42, .28, .24, ink); });
+  face('e_angry', '生氣', 150, g => { dot(g, 0, 0, 1.2, '#e8401855'); for (const s of [-1, 1]) { line(g, ink, .11, s * .58, -.46, s * .16, -.26); dot(g, s * .34, -.1, .11, ink); } arc(g, ink, .09, 0, .66, .34, 1.2 * Math.PI, 1.8 * Math.PI); });
+  face('e_shy', '害羞', 180, g => { arc(g, ink, .08, -.32, -.14, .15, 3.5, 5.9); arc(g, ink, .08, .32, -.14, .15, 3.5, 5.9); oval(g, -.55, .18, .2, .13, '#ff6a7acc'); oval(g, .55, .18, .2, .13, '#ff6a7acc'); smile(g, .14, .2, ink); });
+  face('e_laugh', '大笑', 180, g => { line(g, ink, .09, -.52, -.34, -.24, -.2, -.52, -.06); line(g, ink, .09, .52, -.34, .24, -.2, .52, -.06); g.fillStyle = ink; g.beginPath(); g.arc(0, .14, .52, 0, Math.PI); g.fill(); oval(g, 0, .52, .26, .13, '#f0506a'); });
+
+  // 更多球類
+  add('b_bowl', '球類', '保齡球', 150, g => { shade(g, '#8aa8ff', '#24359a', '#080c34'); for (let i = 0; i < 5; i++) arc(g, '#ffffff22', .12, -.5 + i * .3, .4 - i * .15, .5, i, i + 2); for (const [x, y] of [[-.12, -.45], [.22, -.4], [.08, -.12]]) dot(g, x, y, .12, '#05071c'); });
+  add('b_pong', '球類', '乒乓球', 80, g => { shade(g, '#fff', '#ffa42e', '#a85400'); arc(g, '#fff8', .04, 0, -1.3, 1.2); g.fillStyle = '#7a3a00'; g.font = 'bold .3px sans-serif'; g.textAlign = 'center'; g.fillText('★★★', 0, .28); });
+  add('b_beach', '球類', '海灘球', 150, g => { ['#ef4d5a', '#fff', '#2f8fd6', '#fff', '#f5c023', '#fff'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(-.1, -.15); g.arc(-.1, -.15, 1.4, i * TAU / 6, (i + 1) * TAU / 6); g.fill(); }); dot(g, -.1, -.15, .18, '#fff'); });
+  add('b_rugby', '球類', '橄欖球', 150, g => { shade(g, '#d8905a', '#8a4420', '#3a1604'); arc(g, '#fff', .09, -1.5, 0, 1.0, -.6, .6); arc(g, '#fff', .09, 1.5, 0, 1.0, Math.PI - .6, Math.PI + .6); line(g, '#fff', .08, -.32, 0, .32, 0); for (let x = -2; x <= 2; x++) line(g, '#fff', .06, x * .13, -.13, x * .13, .13); });
+  [['1 號球', '1', '#fff0a0', '#f0b800', '#8a6000'], ['3 號球', '3', '#ffb0a8', '#d81e28', '#6a0008']].forEach(([name, n, a, b, c], i) => add(`b_n${i}`, '球類', name, 150, g => { shade(g, a, b, c); dot(g, 0, 0, .52, '#fff'); g.fillStyle = '#111'; g.font = 'bold .8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 0, .06); }));
+
   // 每月限定（1～12 月）
   const MONTHS = [['新春紅包', '🧧', '#ffd8b0', '#e02a30', '#6a0008'], ['情人愛心', '💘', '#fff0f6', '#ff88b0', '#a01c58'], ['櫻花季', '🌸', '#fff8fb', '#ffc0d8', '#b85a80'], ['春雨小傘', '☔', '#e8f4ff', '#88b8e8', '#2a5288'],
     ['母親節花束', '💐', '#fff4f8', '#f8a8c0', '#983a60'], ['端午龍舟', '🐲', '#e8ffe0', '#60c070', '#105028'], ['夏日剉冰', '🍧', '#f0fdff', '#80e0f0', '#10708a'], ['向陽盛夏', '🌻', '#fffbd0', '#ffd030', '#a06000'],
@@ -175,6 +269,31 @@ const Looks = (() => {
     ['s_gold30', '三十天金磚', 0, '#fff0a8', '#b8860b', '#f2cf5b', 'check', ['#8a6400', '#d9a92a', '#fff2b0'], '#fff6c8']
   ];
 
+  BOARDS.push(
+    ['brick', '紅磚地', 200, '#8a8f96', '#454a52', '#c0603c', 'brick', ['#4a4e56', '#8a909a', '#d0d6de'], '#f4d8c8'],
+    ['waves', '海浪', 220, '#2f8ab0', '#14526e', '#bfe8f4', 'waves', ['#14526e', '#2f8ab0', '#8ad0e8'], '#2f7fa8'],
+    ['deepsea', '深海', 300, '#1f6a80', '#082e3e', '#0c2e50', 'waves', ['#1a7a8a', '#3fc0c8', '#b8f8f0'], '#5ad0e8'],
+    ['dusk', '沙漠落日', 250, '#a8503a', '#5a2014', '#f6b878', 'waves', ['#7a2a1a', '#b84a30', '#f08a60'], '#c85a30'],
+    ['stars', '星星紙', 200, '#e8b840', '#8a6410', '#fff6d8', 'stars', ['#a87a10', '#e0aa2a', '#ffdc78'], '#e0a828'],
+    ['cosmos', '星際', 400, '#7a5ac0', '#2e1c68', '#141030', 'stars', ['#4a3a9a', '#8a78e0', '#d8d0ff'], '#fff0a8'],
+    ['lovely', '愛心粉', 220, '#e86a90', '#a02a58', '#ffe4ee', 'hearts', ['#b02a5a', '#e85a88', '#ffa8c4'], '#f07aa0'],
+    ['soda', '氣泡水', 220, '#3fb8c0', '#14707a', '#dcfaf8', 'bubbles', ['#14707a', '#2fa8b0', '#90e0e0'], '#3fa8c0'],
+    ['honey', '蜂蜜', 260, '#c88a10', '#6e4800', '#ffd860', 'honey', ['#6e3a00', '#a86410', '#e8a840'], '#b87800'],
+    ['petals', '櫻花毯', 280, '#d87a98', '#8a3050', '#fff0f4', 'petals', ['#6a4030', '#9a6a50', '#d0a890'], '#f08aac'],
+    ['autumn', '秋葉', 280, '#8a5a20', '#4a2c08', '#f4ddb0', 'petals', ['#5a3010', '#8a5428', '#c89058'], '#d0601c'],
+    ['cork', '軟木塞', 150, '#6a4a2a', '#342210', '#cda274', 'chips', ['#2e4a3a', '#4f7a60', '#98c4a8'], '#000'],
+    ['nightstone', '黑石', 300, '#8a8f9e', '#3a3f4c', '#262a33', 'vein', ['#6a7080', '#b0b8c8', '#f0f4fc'], '#c8d0e0'],
+    ['rosestone', '玫瑰石', 300, '#d8a0a0', '#8a4a52', '#f8e0dc', 'vein', ['#8a5a48', '#c89078', '#f0c8b0'], '#c86a78'],
+    ['jadestone', '翡翠石', 350, '#d8b860', '#7a5a14', '#bfe4cc', 'vein', ['#1f5a40', '#3f8a68', '#90c8a8'], '#2f8a5a'],
+    ['mint', '薄荷格子', 180, '#48b098', '#1c6a58', '#e2faf2', 'check', ['#1c6a58', '#38a088', '#90d8c4'], '#48b098'],
+    ['lemonade', '檸檬格子', 180, '#e8c020', '#8a6a00', '#fffad8', 'check', ['#4a7a1c', '#74a834', '#b8e07a'], '#e8c020'],
+    ['navy', '海軍藍', 200, '#c8a050', '#6e5010', '#1c2c52', 'twill', ['#8a7a58', '#d8c490', '#fff4d0'], '#a8c0f0'],
+    ['cherrydot', '紅底點點', 200, '#f0e0c0', '#a08858', '#c8303c', 'dots', ['#a89068', '#e8d4a8', '#fff8e4'], '#fff'],
+    ['blueprint', '藍圖紙', 220, '#c8d4e8', '#6a7898', '#2458a8', 'grid', ['#7a90b8', '#c0d0f0', '#fff'], '#c8e0ff'],
+    ['frosting', '糖霜', 250, '#f0a0c0', '#a85078', '#fdf4ff', 'dots', ['#6a58a8', '#a088d8', '#d8c8f8'], '#e870a8'],
+    ['silent', '雪夜', 300, '#8ab0d8', '#3a5a88', '#1a2850', 'snowfall', ['#5a7aa8', '#a8c8f0', '#f0f8ff'], '#fff']
+  );
+
   function paint(g, b, W, H, rnd) {
     const [, , , , , floor, kind, , ink] = b;
     g.fillStyle = floor; g.fillRect(0, 0, W, H);
@@ -182,6 +301,18 @@ const Looks = (() => {
     const full = ink.length === 4 ? (i => '#' + [...ink.slice(1)].map(c => c + c).join('') + i) : null;
     const col = a => full ? full(Math.round(a * 255).toString(16).padStart(2, '0')) : soft(a);
     const speck = (n, r, a) => { for (let i = 0; i < n; i++) dot(g, rnd() * W, rnd() * H, r * (.4 + rnd()), col(a * (.5 + rnd() * .5))); };
+    if (kind === 'brick') for (let y = 0, r = 0; y < H; y += 14, r++) { line(g, col(.45), 1.5, 0, y, W, y); for (let x = (r % 2) * 16; x < W; x += 32) line(g, col(.45), 1.5, x, y, x, y + 14); }
+    if (kind === 'waves') for (let y = 10; y < H; y += 20) for (let x = -10 + (y % 40 ? 0 : 12); x < W + 12; x += 24) arc(g, col(.3), 1.6, x, y, 12, .2, Math.PI - .2);
+    if (kind === 'stars' || kind === 'hearts' || kind === 'petals') for (let i = 0; i < (kind === 'petals' ? 90 : 46); i++) {
+      const x = rnd() * W, y = rnd() * H, r = 4 + rnd() * 5;
+      if (kind === 'petals') { oval(g, x, y, r, r * .55, col(.25 + rnd() * .35), rnd() * 6); continue; }
+      g.fillStyle = col(.25 + rnd() * .3); g.beginPath();
+      if (kind === 'stars') for (let k = 0; k < 10; k++) { const a = k / 10 * TAU - Math.PI / 2, d = k % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+      else { g.moveTo(x, y + r * .8); g.bezierCurveTo(x - r * 1.3, y - r * .1, x - r * .6, y - r, x, y - r * .35); g.bezierCurveTo(x + r * .6, y - r, x + r * 1.3, y - r * .1, x, y + r * .8); }
+      g.fill();
+    }
+    if (kind === 'bubbles') for (let i = 0; i < 70; i++) { const x = rnd() * W, y = rnd() * H, r = 2 + rnd() * 9; arc(g, col(.45), 1.2, x, y, r); dot(g, x - r * .35, y - r * .35, r * .22, col(.5)); }
+    if (kind === 'honey') for (let y = 0, row = 0; y < H + 16; y += 21, row++) for (let x = (row % 2) * 12; x < W + 16; x += 24) { const p = []; for (let k = 0; k < 7; k++) p.push(x + Math.cos(k * TAU / 6 + Math.PI / 6) * 14, y + Math.sin(k * TAU / 6 + Math.PI / 6) * 14); line(g, col(.35), 1.6, ...p); }
     if (kind === 'weave') for (let y = 0; y < H; y += 9) for (let x = (y / 9 % 2) * 9; x < W; x += 18) { g.fillStyle = col(.18); g.fillRect(x, y, 9, 9); line(g, col(.3), 1, x, y + 4.5, x + 9, y + 4.5); }
     if (kind === 'vein') for (let i = 0; i < 11; i++) { let x = rnd() * W, y = rnd() * H; const p = [x, y]; for (let k = 0; k < 7; k++) p.push(x += rnd() * 46 - 16, y += rnd() * 46 - 16); line(g, col(.15 + rnd() * .3), .6 + rnd() * 1.8, ...p); }
     if (kind === 'chalk') { speck(260, 1, .2); for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * H; arc(g, col(.18), 1.5, x, y, 6 + rnd() * 14, rnd() * 6, rnd() * 6 + 3); } }

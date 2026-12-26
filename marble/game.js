@@ -70,13 +70,13 @@
     ctx.globalAlpha = 1;
   }
   let shopTab = 'orb', shopCat = '寶石';
-  const CATS = ['寶石', '球類', '星球', '點心', '動物', '花草', '海洋', '特別'];
+  const CATS = ['寶石', '彈珠', '花紋', '球類', '星球', '水果', '點心', '動物', '花草', '海洋', '交通', '表情', '特別'];
   // [種類, id, 名字, 價錢, 是不是用任務章]
   const exclusive = id => id.startsWith('q_');
   const ware = (kind, id, name, price) => [kind, id, name, exclusive(id) ? price : price * 3, exclusive(id)];
   const goods = () => [...SHOP.map(x => ware(...x)), ...Looks.ORBS.map(o => ware('orb', o[0], o[2], o[3])), ...Looks.BOARDS.map(b => ware('board', b[0], b[1], b[2]))];
   // [圖示, 深色, 淺色]
-  const SHOPLOOK = { 寶石: ['💎', '#7d47c2', '#efe3ff'], 球類: ['⚽', '#c9650f', '#ffe6cc'], 星球: ['🪐', '#343a8c', '#dfe2ff'], 點心: ['🍩', '#c23c6c', '#ffdfe9'],
+  const SHOPLOOK = { 彈珠: ['🔮', '#3a5cc0', '#e0e8ff'], 花紋: ['🏁', '#8a3a5c', '#ffe0ec'], 水果: ['🍓', '#b8323c', '#ffe4e0'], 交通: ['🚗', '#2a6a80', '#d8eef4'], 表情: ['😄', '#a8720a', '#fff0c0'], 寶石: ['💎', '#7d47c2', '#efe3ff'], 球類: ['⚽', '#c9650f', '#ffe6cc'], 星球: ['🪐', '#343a8c', '#dfe2ff'], 點心: ['🍩', '#c23c6c', '#ffdfe9'],
     動物: ['🐼', '#8a5a28', '#f4e2c6'], 花草: ['🌸', '#357f33', '#dff3cf'], 海洋: ['🐠', '#0f728f', '#d3f0fa'], 特別: ['✨', '#94700a', '#fff0b8'], 檯面: ['🟩', '#2f6f62', '#dcefe8'], 限定: ['🎖️', '#8c2f39', '#fde3d8'], 拖尾: ['💫', '#a23f8a', '#fde0f4'] };
   function shop(keep) {
     const top = keep === true ? $('card').scrollTop : 0;
@@ -1367,7 +1367,7 @@
     const list = [['經典鋼珠', '#dfe6ec', SKINS.map((v, k) => ['skin', k, v[0]]).filter(x => unlocked(SKINS, x[1], have)), SKINS.length]];
     for (const cat of CATS) {
       const all = Looks.ORBS.filter(o => o[1] === cat).map(o => ['orb', o[0], o[2]]).concat(cat === '特別' ? SHOP.filter(x => x[0] === 'orb').map(x => ['orb', x[1], x[2].replace(/^\S+ /, '')]) : []);
-      list.push([cat, { 寶石: '#ff9fb4', 球類: '#ffc078', 星球: '#b7a6ff', 點心: '#ffd97a', 動物: '#e8c39e', 花草: '#b6e38f', 海洋: '#8fdcef', 特別: '#ffe27a' }[cat], all.filter(x => mine(x[1])), all.length]);
+      list.push([cat, { 彈珠: '#a8c0ff', 花紋: '#ffb8d0', 水果: '#ff9f9f', 交通: '#9fd8e0', 表情: '#ffe08a', 寶石: '#ff9fb4', 球類: '#ffc078', 星球: '#b7a6ff', 點心: '#ffd97a', 動物: '#e8c39e', 花草: '#b6e38f', 海洋: '#8fdcef', 特別: '#ffe27a' }[cat], all.filter(x => mine(x[1])), all.length]);
     }
     const ex = Looks.ORBS.filter(o => o[1] === '限定');
     list.push(['任務限定', '#fde3d8', ex.filter(o => mine(o[0])).map(o => ['orb', o[0], o[2]]), ex.length]);
