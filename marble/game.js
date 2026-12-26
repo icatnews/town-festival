@@ -938,7 +938,7 @@
     t.onclick = () => start(500 + k); g.appendChild(t);
   }
   // 匿名次數統計（GoatCounter）：只送事件名稱和來源，不送任何個人資料。GC 空白＝不統計
-  const GC = '';
+  const GC = 'marblebox';
   const SRC = (() => {
     const q = (new URLSearchParams(location.search).get('src') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
     try { if (q) localStorage.setItem('marble-src', q); return q || localStorage.getItem('marble-src') || (matchMedia('(display-mode: standalone)').matches ? 'app' : 'direct'); }
