@@ -19,6 +19,10 @@
     }
     root.data[n] = Object.assign(blank(), d);
   }
+  if (root.free) {                               // 舊版的全開是整支手機一起開，改成只給「我」
+    (root.data['我'] || root.data[root.cur]).free = true; delete root.free;
+    try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e) { }
+  }
   let save = root.data[root.cur];
   const store = () => {
     try { localStorage.setItem('marble-family', JSON.stringify(root)); }
@@ -938,8 +942,8 @@
     $('hint').style.display = falls >= 5 ? '' : 'none';
     $('skip').style.display = !run && falls >= 5 && idx < Levels.count - 1 ? '' : 'none';
   }
-  // 過一關開下一關；玩過的可以重玩。root.free 是藏起來的全開開關
-  const open = i => root.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
+  // 過一關開下一關；玩過的可以重玩。save.free 是藏起來的全開開關，跟著玩家走
+  const open = i => save.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
   const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖'],
     ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿'],
     ['🏜️', '沙漠', '流沙・沙塵暴'], ['🏚️', '鬼屋', '手電筒・移動牆'], ['🎡', '遊樂園', '彈跳床・旋轉盤']];
@@ -999,7 +1003,7 @@
       b.onclick = () => start(i);
       g.appendChild(b);
     }
-    const t = document.createElement('button'), have = rateSum(k), can = root.free || have >= TREASURE;
+    const t = document.createElement('button'), have = rateSum(k), can = save.free || have >= TREASURE;
     t.className = 'treasure'; t.disabled = !can;
     t.innerHTML = `${can ? '🏆' : '🔒'} 黃金寶藏關<small>${save.best[500 + k] ? '已挖到寶藏 ✓' : `評分星 ${have} / ${TREASURE}${can ? '，可以挑戰了' : ' 開啟'}`}</small>`;
     t.onclick = () => start(500 + k); g.appendChild(t);
@@ -1013,7 +1017,7 @@
   })();
   // 開發者自己（全部解鎖中）和電腦上的測試不算
   function count(name, level) {
-    if (!GC || (root && root.free) || !location.hostname.endsWith('github.io')) return;
+    if (!GC || Object.values(root.data).some(d => d.free) || !location.hostname.endsWith('github.io')) return;
     new Image().src = `https://${GC}.goatcounter.com/count?e=true&p=${encodeURIComponent([name, SRC, level].filter(Boolean).join('-'))}&rnd=${Math.random().toString(36).slice(2)}`;
   }
   const levelTag = () => run ? 'fun' : daily ? 'daily' : idx >= 3000 ? 'endless' : idx >= 2000 ? 'memory' : idx >= 1000 ? 'twin' : idx >= 500 && idx < 600 ? 'treasure' : 'L' + String(idx + 1).padStart(3, '0');
@@ -1394,9 +1398,9 @@
   // 開發者解鎖：長按最下面的作者那行 3 秒，再輸入密碼（程式裡只存雜湊值）
   const scramble = s => { let h = 2166136261; for (let r = 0; r < 5000; r++) for (const c of 'marble:' + s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   function askCode(wrong) {
-    popup(root.free ? '目前全部開放' : '輸入密碼', `${wrong ? '密碼不對，再試一次。<br>' : root.free ? '輸入密碼可以鎖回去。<br>' : ''}<input id="nm" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">`, [['確定', () => {
+    popup(save.free ? '目前全部開放' : '輸入密碼', `${wrong ? '密碼不對，再試一次。<br>' : save.free ? '輸入密碼可以鎖回去。<br>' : ''}<input id="nm" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">`, [['確定', () => {
       if (scramble($('nm').value.trim()) !== 1379029909) return askCode(true);
-      root.free = !root.free; store(); popup(root.free ? '🔓 全部開放了' : '🔒 鎖回去了', root.free ? '現在每一關都可以選。' : '要一關一關過。', [['好', menu]]);
+      save.free = !save.free; store(); popup(save.free ? '🔓 全部開放了' : '🔒 鎖回去了', save.free ? '只有這位玩家每一關都可以選。' : '這位玩家要一關一關過。', [['好', menu]]);
     }], ['取消', menu, true]]);
   }
   let held = null;

@@ -487,6 +487,8 @@
   "選一頁": "Choose a page",
   "💡 許願箱開張": "💡 The wish box is open",
   "想要什麼新關卡或玩法，按下面的「我要許願」告訴我。": "Tell me what you would like to see: tap Make a wish below.",
+  "只有這位玩家每一關都可以選。": "Every level is now open for this player only.",
+  "這位玩家要一關一關過。": "This player clears levels one by one.",
   "開始": "Start",
   "每日挑戰": "Daily Challenge",
   "用你舒服的角度拿好，按「開始」。": "Hold the phone comfortably, then tap Start.",
