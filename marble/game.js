@@ -24,6 +24,8 @@
     try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e) { }
   }
   let save = root.data[root.cur];
+  // 2026-12-26 的暫停鍵曾把時間倒扣，最佳秒數變成 1。這種紀錄改記 999 秒（仍算過關），重玩就會蓋掉
+  for (const p of Object.values(root.data)) for (const i in p.best || {}) if (p.best[i] <= 1) { p.best[i] = 999; if (p.ghost) delete p.ghost[i]; }
   const store = () => {
     try { localStorage.setItem('marble-family', JSON.stringify(root)); }
     catch (e) { for (const n in root.data) root.data[n].ghost = {}; try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e2) { } }
@@ -907,7 +909,7 @@
     requestAnimationFrame(loop);
     if (state === 'pause') { last = now - pausedSum; if (lv) draw(pausedAt - pausedSum); return; }      // 畫面照畫，只是時間不走
     now -= pausedSum;
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000 || 0)); last = now;   // 不能是負的：暫停後第一格會倒退
     if (!lv) return;
     if (state === 'play') {
       time += dt; sample();
@@ -1100,6 +1102,11 @@
   /* ---------- 成績卡：在手機上畫一張圖，用手機的分享選單傳出去 ---------- */
   // 成績卡的 QR 碼：固定指向 ?src=card（掃進來的次數會記在 GoatCounter）
   const CARD_QR = ['111111100100110010010001001111111','100000101001111100001101101000001','101110101111110011100010001011101','101110100111011100110010001011101','101110101000011010100101101011101','100000101101011001010010101000001','111111101010101010101010101111111','000000001100101001001100100000000','110100110010000110010100101110110','001111011011001100001110101001001','100000100110000000010110011111001','010110000000001110000110000000011','011000111000100011011101101101001','100101001011100001010010101011111','000001100000100011000101111111010','101010001110111001111100111001010','100011101001011011101101101010001','100111000100000011000001010001100','111110101010010001000000111001011','100010011111010111100100011001000','011111100001101010100101110001010','001011011101110010101100111000101','111011101111111011011110010001001','011000000101110000100100101001011','110101110001001011000100111110000','000000001011011001111110100011101','111111101001011000101000101010110','100000100111000111110110100010000','101110100100110111001110111110010','101110101110111000100110001010000','101110100111101001101110010111001','100000101100101011001101110010000','111111101000000010001100100011010'];
+  // 成績卡底色跟著主題走：[亮, 中, 暗]，順序同 CHAPS
+  const CARD_BG = [['#c8935a', '#80532f', '#38220f'], ['#6aa99d', '#356660', '#152c2b'], ['#98cbea', '#4581b0', '#16385a'], ['#3d9cc2', '#135b88', '#052a45'],
+    ['#8273c9', '#3d357d', '#130f31'], ['#dd6c47', '#902e1e', '#330f0b'], ['#98a5b3', '#535f70', '#1d2631'], ['#b377c0', '#69397c', '#261138'],
+    ['#ee94b8', '#b24a7b', '#481833'], ['#e0b160', '#9c6a26', '#40250a'], ['#6b6986', '#323049', '#0d0c16'], ['#f6926a', '#c2435d', '#46153c']];
+  const cardBg = i => typeof i === 'number' && i < CARD_BG.length * 20 ? CARD_BG[i / 20 | 0] : i >= 500 && i < 600 ? ['#d9b553', '#8c6a18', '#352603'] : ['#7f9fb0', '#465c73', '#1a2232'];
   function cardImage(d) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1116,8 +1123,9 @@
     g.fillStyle = lin(0, 0, 1080, 1350, ['#d9a766', '#9a6530', '#c98f4e', '#6d4220']); g.fillRect(0, 0, 1080, 1350);
     for (let i = 0; i < 130; i++) { g.strokeStyle = `rgba(80,45,10,${.05 + (i * 7 % 11) / 110})`; g.lineWidth = 1 + i % 3; const x = i * 8.4; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 18 * Math.sin(i), 450, x - 18 * Math.cos(i), 900, x + 9 * Math.sin(i * 3), 1350); g.stroke(); }
     g.strokeStyle = '#ffe6bd99'; g.lineWidth = 6; box(8, 8, 1064, 1334, 30); g.stroke();
-    shadow(30, 0, '#000b'); g.fillStyle = '#23403f'; box(34, 34, 1012, 1282, 44); g.fill(); shadow(0, 0);
-    const bg = g.createRadialGradient(540, 420, 40, 540, 520, 900); bg.addColorStop(0, '#6aa99d'); bg.addColorStop(.55, '#356660'); bg.addColorStop(1, '#152c2b');
+    const tone_dark = cardBg(d.i)[2];
+    shadow(30, 0, '#000b'); g.fillStyle = tone_dark; box(34, 34, 1012, 1282, 44); g.fill(); shadow(0, 0);
+    const bg = g.createRadialGradient(540, 420, 40, 540, 520, 900); const tone_ = cardBg(d.i); bg.addColorStop(0, tone_[0]); bg.addColorStop(.55, tone_[1]); bg.addColorStop(1, tone_[2]);
     g.fillStyle = bg; box(34, 34, 1012, 1282, 44); g.fill();
     g.save(); box(34, 34, 1012, 1282, 44); g.clip();
     for (let i = 0; i < 12; i++) { g.save(); g.translate(540, 500); g.rotate(i * Math.PI / 6); g.fillStyle = '#ffffff0a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -110); g.lineTo(900, 110); g.fill(); g.restore(); }
@@ -1153,8 +1161,8 @@
     [[350, 958, 66, -.18], [540, 945, 86, 0], [730, 958, 66, .18]].forEach(([x, y, R_, a], n) => {
       const on = n < d.rating, path = dy => { g.beginPath(); for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + a + i * Math.PI / 5, q = i % 2 ? R_ * .48 : R_; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(t) * q, y + dy + Math.sin(t) * q); } g.closePath(); };
       g.lineJoin = 'round';
-      shadow(20, 12); path(9); g.fillStyle = on ? '#a86510' : '#182f2e'; g.fill(); shadow(0, 0);
-      path(0); g.fillStyle = on ? lin(x, y - R_, x, y + R_, ['#fff6b8', '#ffcb33', '#f09a12']) : '#2c4d4b'; g.fill();
+      shadow(20, 12); path(9); g.fillStyle = on ? '#a86510' : '#0006'; g.fill(); shadow(0, 0);
+      path(0); g.fillStyle = on ? lin(x, y - R_, x, y + R_, ['#fff6b8', '#ffcb33', '#f09a12']) : '#0003'; g.fill();
       g.strokeStyle = on ? '#fff4c2' : '#ffffff30'; g.lineWidth = 4; path(0); g.stroke();
     });
     // 成績：兩塊浮起來的牌子
