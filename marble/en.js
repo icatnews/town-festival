@@ -485,6 +485,8 @@
   "前 180 關全部過關": "Clear the first 180 levels",
   "：過關後按「📸 成績卡」，或在「紀錄 → 各關最佳」按 📸，做一張圖分享。": ": tap 📸 Score card after a clear, or 📸 in Records → Best, to share a picture.",
   "選一頁": "Choose a page",
+  "💡 許願箱開張": "💡 The wish box is open",
+  "想要什麼新關卡或玩法，按下面的「我要許願」告訴我。": "Tell me what you would like to see: tap Make a wish below.",
   "開始": "Start",
   "每日挑戰": "Daily Challenge",
   "用你舒服的角度拿好，按「開始」。": "Hold the phone comfortably, then tap Start.",
