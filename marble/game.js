@@ -240,7 +240,7 @@
   }
 
   /* ---------- 道具 ---------- */
-  const ITEMS = { freeze: ['⏸️', '暫停', 60, '機關、魔王、岩漿停 6 秒'], shield: ['🛡️', '護盾', 50, '掉洞時彈回來一次'], fly: ['🎈', '飛行', 80, '5 秒內飄過洞'] };
+  const ITEMS = { freeze: ['❄️', '凍結', 60, '機關、魔王、岩漿停 6 秒'], shield: ['🛡️', '護盾', 50, '掉洞時彈回來一次'], fly: ['🎈', '飛行', 80, '5 秒內飄過洞'] };
   let frozen = 0, run = null, usedItem = false;
   function useItem(id) {
     if (state !== 'play' || !save.items[id] || balls || daily) return;
@@ -296,7 +296,7 @@
   }
   function wheel() {
     const prizes = [['🪙 20 金幣', () => save.coins += 20], ['🪙 50 金幣', () => save.coins += 50], ['🪙 120 金幣', () => save.coins += 120],
-      ['⏸️ 暫停道具 ×2', () => save.items.freeze += 2], ['🛡️ 護盾道具 ×2', () => save.items.shield += 2], ['🎈 飛行道具 ×2', () => save.items.fly += 2]];
+      ['❄️ 凍結道具 ×2', () => save.items.freeze += 2], ['🛡️ 護盾道具 ×2', () => save.items.shield += 2], ['🎈 飛行道具 ×2', () => save.items.fly += 2]];
     const k = Math.floor(Math.random() * prizes.length); prizes[k][1](); save.wheel = dayNo(0); questAdd({ t: 'wheel' }); store();
     popup('幸運轉盤', '<div class="pic spin">🎡</div><div id="prize">轉動中…</div>', [['好', funfair]]);
     for (let i = 0; i < 10; i++) tone(400 + i * 40, .06, .15, 'square', i * .12);
@@ -312,7 +312,7 @@
     const list = [...Object.entries(RUNS).map(([id, [name, text]]) => [name, `${text}　最高 ${save.high[id] || 0} 關`, () => startRun(id)]),
       ['🎰 扭蛋貼紙簿', `收集 ${Object.keys(save.album).length} / ${STICKERS.length}`, () => gacha()],
       ['🎡 幸運轉盤', save.wheel === dayNo(0) ? '今天轉過了' : '每天免費轉一次', () => save.wheel === dayNo(0) ? funfair() : wheel()],
-      ['🎒 道具店', '暫停、護盾、飛行', buyItems],
+      ['🎒 道具店', '凍結、護盾、飛行', buyItems],
       [`🎵 背景音樂：${save.music ? '開' : '關'}`, '過關時的小旋律', () => { save.music = !save.music; store(); funfair(); }]];
     popup('遊樂場', `你的稱號：<b>${titleOf(save)}</b><div class="fair">${list.map((x, i) => `<button data-n="${i}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>`, [['回首頁', menu, true]]);
     for (const b of $('card').querySelectorAll('.fair button')) b.onclick = () => { $('pop').classList.remove('on'); list[+b.dataset.n][2](); };
@@ -896,9 +896,17 @@
   }
 
   function sample() { while (trail.length <= time * 10 && trail.length < 1800) trail.push([Math.round(ball.x * 100), Math.round(ball.y * 100)]); }
-  let last = 0;
+  let last = 0, pausedAt = 0, pausedSum = 0;
+  // 暫停：球、秒數、魔王和各種機關一起停住（遊戲用的時鐘扣掉暫停的時間）
+  function pause() {
+    if (state !== 'play') return;
+    state = 'pause'; roll(0); pausedAt = performance.now(); drag = null; dragVec = [0, 0];
+    popup('⏸ 暫停', '球和時間都停住了。<br>拿好手機再按「繼續」。', [['繼續', () => setTimeout(() => { if (state !== 'pause') return; calibrate(); pausedSum += performance.now() - pausedAt; state = 'play'; }, 250)], ['‹ 選關', menu, true]]);
+  }
   function loop(now) {
     requestAnimationFrame(loop);
+    if (state === 'pause') { last = now - pausedSum; if (lv) draw(pausedAt - pausedSum); return; }      // 畫面照畫，只是時間不走
+    now -= pausedSum;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     if (!lv) return;
     if (state === 'play') {
@@ -936,7 +944,7 @@
     if (lv.plates) bits.push('踏板開對方的門');
     if (lv.radius) bits.push('大珠不掉小洞');
     if (run) bits.unshift(run.type === 'rush' ? `⏱️${Math.max(0, Math.ceil(120 - spent()))} 秒` : run.type === 'life' ? '❤️'.repeat(Math.max(0, run.lives)) : run.mod);
-    if (frozen > 0) bits.push('⏸️ 暫停中');
+    if (frozen > 0) bits.push('❄️ 凍結中');
     $('info').textContent = bits.join('　'); itemBar();
     $('again').style.display = lv.start2 ? '' : 'none';
     $('hint').style.display = falls >= 5 ? '' : 'none';
@@ -1269,7 +1277,7 @@
   function rules() {
     const ul = a => `<ul>${a.map(t => `<li>${t}</li>`).join('')}</ul>`;
     const parts = [
-      ['🕹️ 怎麼玩', ul(['傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
+      ['🕹️ 怎麼玩', ul(['遊戲中按上方的 ⏸ 可以暫停，球、秒數和機關都會停住。', '傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
       ['★ 評分和三星', ul(['★ 有過關。', '★★ 掉洞 0 或 1 次。', '★★★ 一次都沒掉洞，<b>而且</b>在目標秒數內。每關秒數不同，沒拿到三星時，過關畫面會告訴你。', '選關畫面的 🥉🥈🥇 就是 1、2、3 星。'])],
       ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', `經典鋼珠要 ⭐ ${SKINS.slice(1).map(x => x[1]).join('、')}；木盒要 ⭐ ${BOXES.slice(1).map(x => x[1]).join('、')}。`, '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
       ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。不想看影子的話，在「開始」那張卡片按「👻 影子」可以關掉，再按一次打開；紀錄照樣會存。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
@@ -1470,6 +1478,7 @@
   $('back').onclick = menu;
   $('cback').onclick = () => { view = null; menu(); };
   $('cal').onclick = () => { if (state === 'play') ready(); };
+  $('pause').onclick = pause;
   $('again').onclick = () => start(idx);
   $('fun').onclick = funfair;
   for (const b of $('items').children) b.onclick = () => useItem(b.dataset.i);
@@ -1481,7 +1490,7 @@
   cv.addEventListener('pointermove', e => { if (drag) dragVec = [(e.clientX - drag[0]) / 250, (e.clientY - drag[1]) / 250]; });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = null; dragVec = [0, 0]; });
   addEventListener('resize', layout);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); if (state === 'play') ready(); } else if (lv) awake(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { roll(0); pause(); } else if (lv) awake(); });
   document.addEventListener('touchmove', e => { if (!e.target.closest('#reclist,#menu,#chap,#card,#cab')) e.preventDefault(); }, { passive: false });
 
   window.__marble = { get boss() { return boss && { ...foe, shots: shots.length }; }, get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
