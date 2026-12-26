@@ -232,7 +232,7 @@
   }
   function questCard() {
     const q = quest(), done = todays().filter(([id, , goal]) => (q.got[id] || 0) >= goal).length;
-    $('qsub').textContent = `完成 ${done} / 3　🔥 連續 ${streakNow()} 天`;
+    $('qsub').textContent = `完成 ${done}/3　🔥 ${streakNow()} 天`;
   }
 
   /* ---------- 道具 ---------- */
@@ -968,9 +968,13 @@
     });
     for (let k = CHAPS.length; k < 18; k++) { const b = document.createElement('div'); b.className = 'cc soon'; b.innerHTML = '<em>⏳</em><b>敬請期待</b>'; pages[1].appendChild(b); }
     const dots = $('dots'); dots.innerHTML = '';
-    pages.forEach((p, n) => { const d_ = document.createElement('button'); d_.textContent = n ? '181–360' : '1–180'; d_.onclick = () => box.scrollTo({ left: n * box.clientWidth, behavior: 'smooth' }); dots.appendChild(d_); });
-    const mark_ = () => [...dots.children].forEach((d_, n) => d_.className = n === homePage ? 'on' : '');
-    box.onscroll = () => { if (!box.clientWidth) return; homePage = Math.round(box.scrollLeft / box.clientWidth); mark_(); };
+    // 翻頁列：‹ 範圍 頁數 ›，頁再多寬度也不變；點中間可以直接挑
+    const range = n => `${n * 180 + 1}–${n * 180 + 180}`, go = n => box.scrollTo({ left: n * box.clientWidth, behavior: 'smooth' });
+    const nav = (text, fn) => { const d_ = document.createElement('button'); d_.textContent = text; d_.onclick = fn; dots.appendChild(d_); return d_; };
+    const prev_ = nav('‹', () => go(homePage - 1)), now_ = nav('', () => popup('選一頁', '', pages.map((p, n) => [range(n), () => go(n), n !== homePage]))), next_ = nav('›', () => go(homePage + 1));
+    now_.className = 'now';
+    const mark_ = () => { now_.innerHTML = `${range(homePage)}<small>${homePage + 1} / ${pages.length}</small>`; prev_.disabled = homePage === 0; next_.disabled = homePage === pages.length - 1; };
+    box.onscroll = () => { if (!box.clientWidth) return; const n = Math.round(box.scrollLeft / box.clientWidth); if (n !== homePage) { homePage = n; mark_(); } };
     box.scrollLeft = homePage * box.clientWidth; mark_();
     const d = 'd' + today();
     $('daily').querySelector('small').textContent = save.best[d] ? `今天 ${Math.round(save.best[d])} 秒 ✓` : '今天的新迷宮';

@@ -484,6 +484,7 @@
   "在「開始」那張卡片可以關掉或打開。": "Turn it off or on from the Start card.",
   "前 180 關全部過關": "Clear the first 180 levels",
   "：過關後按「📸 成績卡」，或在「紀錄 → 各關最佳」按 📸，做一張圖分享。": ": tap 📸 Score card after a clear, or 📸 in Records → Best, to share a picture.",
+  "選一頁": "Choose a page",
   "開始": "Start",
   "每日挑戰": "Daily Challenge",
   "用你舒服的角度拿好，按「開始」。": "Hold the phone comfortably, then tap Start.",
@@ -892,7 +893,7 @@
   const P = [
     [/寶藏關(?=\s*$)/g, 'Treasure'], [/還差 ?(?=$)/g, 'Need more: '],
     [/👑 大關卡　第 ?(\d+) ?關有魔王/g, '👑 Level $1 has a boss'],
-    [/完成 ?(\d+) ?\/ ?3　🔥 連續 ?(\d+) ?天/g, 'Done $1/3 · 🔥$2'], [/檯面：/g, 'Board: '],
+    [/完成 ?(\d+) ?\/ ?3　🔥 ?(\d+) ?天/g, 'Done $1/3 · 🔥$2'], [/檯面：/g, 'Board: '],
     [/(\d+) ?秒內/g, '$1 s'], [/看 ?(\d+) ?秒記住洞的位置，之後洞就隱形了！/g, 'Look for $1 s. Then the holes vanish!'], [/^ ?關(?= |　|$)/g, ' levels'],
     [/第 ?(\d+) ?章完成/g, 'Chapter $1 complete'], [/三星：不掉洞，而且 ?(\d+) ?秒內/g, 'For 3 stars: no falls, within $1 s'],
     [/(\d+) ?分(?![鐘鐘])/g, '$1 m'], [/剩 ?(\d+) ?秒/g, '$1 s left'], [/看 ?(\d+) ?秒記住/g, 'Look for $1 秒記住'],
