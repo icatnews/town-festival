@@ -1090,27 +1090,78 @@
     done_();
   }
   /* ---------- 成績卡：在手機上畫一張圖，用手機的分享選單傳出去 ---------- */
+  // 成績卡的 QR 碼：固定指向 ?src=card（掃進來的次數會記在 GoatCounter）
+  const CARD_QR = ['111111100100110010010001001111111','100000101001111100001101101000001','101110101111110011100010001011101','101110100111011100110010001011101','101110101000011010100101101011101','100000101101011001010010101000001','111111101010101010101010101111111','000000001100101001001100100000000','110100110010000110010100101110110','001111011011001100001110101001001','100000100110000000010110011111001','010110000000001110000110000000011','011000111000100011011101101101001','100101001011100001010010101011111','000001100000100011000101111111010','101010001110111001111100111001010','100011101001011011101101101010001','100111000100000011000001010001100','111110101010010001000000111001011','100010011111010111100100011001000','011111100001101010100101110001010','001011011101110010101100111000101','111011101111111011011110010001001','011000000101110000100100101001011','110101110001001011000100111110000','000000001011011001111110100011101','111111101001011000101000101010110','100000100111000111110110100010000','101110100100110111001110111110010','101110101110111000100110001010000','101110100111101001101110010111001','100000101100101011001101110010000','111111101000000010001100100011010'];
   function cardImage(d) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
-    const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, '#4d8079'); bg.addColorStop(1, '#1f3a39'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
-    const write = (t, y, size, color = '#fff', x = 540) => { g.fillStyle = color; g.font = `800 ${size}px system-ui, sans-serif`; g.fillText(t, x, y, 980); };
-    write('滾珠小木盒', 105, 82); write('Marble Box by Joanne', 180, 34, '#ffffffaa');
+    const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+    const lin = (x0, y0, x1, y1, cols) => { const l = g.createLinearGradient(x0, y0, x1, y1); cols.forEach((col, i) => l.addColorStop(i / (cols.length - 1), col)); return l; };
+    const shadow = (blur, dy, col = '#0009') => { g.shadowColor = col; g.shadowBlur = blur; g.shadowOffsetY = dy; };
+    // 立體字：先疊幾層深色當厚度，再蓋上亮面
+    const write = (t, x, y, size, fill = '#fff', deep = 0, edge = '#0007') => {
+      g.font = `900 ${size}px system-ui, sans-serif`; g.fillStyle = edge;
+      for (let k = deep; k > 0; k--) g.fillText(t, x, y + k, 900);
+      g.fillStyle = fill; g.fillText(t, x, y, 900);
+    };
+    // 外框：有厚度的木框
+    g.fillStyle = lin(0, 0, 1080, 1350, ['#d9a766', '#9a6530', '#c98f4e', '#6d4220']); g.fillRect(0, 0, 1080, 1350);
+    for (let i = 0; i < 130; i++) { g.strokeStyle = `rgba(80,45,10,${.05 + (i * 7 % 11) / 110})`; g.lineWidth = 1 + i % 3; const x = i * 8.4; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 18 * Math.sin(i), 450, x - 18 * Math.cos(i), 900, x + 9 * Math.sin(i * 3), 1350); g.stroke(); }
+    g.strokeStyle = '#ffe6bd99'; g.lineWidth = 6; box(8, 8, 1064, 1334, 30); g.stroke();
+    shadow(30, 0, '#000b'); g.fillStyle = '#23403f'; box(34, 34, 1012, 1282, 44); g.fill(); shadow(0, 0);
+    const bg = g.createRadialGradient(540, 420, 40, 540, 520, 900); bg.addColorStop(0, '#6aa99d'); bg.addColorStop(.55, '#356660'); bg.addColorStop(1, '#152c2b');
+    g.fillStyle = bg; box(34, 34, 1012, 1282, 44); g.fill();
+    g.save(); box(34, 34, 1012, 1282, 44); g.clip();
+    for (let i = 0; i < 12; i++) { g.save(); g.translate(540, 500); g.rotate(i * Math.PI / 6); g.fillStyle = '#ffffff0a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -110); g.lineTo(900, 110); g.fill(); g.restore(); }
+    g.restore();
+    g.strokeStyle = '#0008'; g.lineWidth = 8; box(38, 38, 1004, 1274, 40); g.stroke();
+    // 標題
+    write('滾珠小木盒', 540, 122, 92, lin(0, 76, 0, 168, ['#fff7d6', '#ffd66b', '#e09a2c']), 9, '#4a2a08');
+    write('作者：Joanne', 540, 198, 32, '#ffffffcc', 2);
+    // 木盒迷宮：稍微轉個角度，下面疊出厚度
+    g.save(); g.translate(540, 500); g.rotate(-.045);
     if (d.board) {
-      const k = Math.min(620 / d.board.width, 600 / d.board.height), w = d.board.width * k, h = d.board.height * k;
-      g.shadowColor = '#0008'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.drawImage(d.board, 540 - w / 2, 540 - h / 2, w, h); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+      const k = Math.min(560 / d.board.width, 510 / d.board.height), w = d.board.width * k, h = d.board.height * k;
+      shadow(60, 40, '#000b'); g.fillStyle = '#5a3516'; box(-w / 2, -h / 2 + 26, w, h, 24); g.fill(); shadow(0, 0);
+      for (let t = 24; t > 0; t -= 2) { g.fillStyle = lin(-w / 2, 0, w / 2, 0, ['#8a5a2b', '#a9743c', '#5f3a19']); box(-w / 2, -h / 2 + t, w, h, 24); g.fill(); }
+      g.drawImage(d.board, -w / 2, -h / 2, w, h);
+      g.strokeStyle = '#fff6'; g.lineWidth = 4; box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 20); g.stroke();
+      g.fillStyle = lin(-w / 2, -h / 2, w / 3, h / 4, ['#ffffff38', '#ffffff00']); box(-w / 2, -h / 2, w, h, 24); g.fill();
+      g.restore(); g.save(); g.translate(540 + w / 2 - 6, 500 + h / 2 - 40);
     } else {
-      const gr = g.createRadialGradient(440, 440, 20, 540, 540, 260);
-      SKINS[save.skin][2].forEach((col, i) => gr.addColorStop([0, .25, .6, .85, 1][i], col));
-      g.fillStyle = gr; g.beginPath(); g.arc(540, 540, 250, 0, 7); g.fill();
+      g.restore(); g.save(); g.translate(540, 490);
     }
-    write(label(d.i), 910, 64);
-    write('★'.repeat(d.rating) + '☆'.repeat(3 - d.rating), 1020, 130, '#ffd04a');
-    for (const [x, t, v] of [[320, '用時', `${d.secs} 秒`], [760, '掉洞', `${d.falls} 次`]]) {
-      g.fillStyle = '#ffffff1f'; g.beginPath(); g.roundRect ? g.roundRect(x - 190, 1100, 380, 140, 36) : g.rect(x - 190, 1100, 380, 140); g.fill();
-      write(t, 1135, 32, '#ffffffbb', x); write(v, 1195, 60, '#fff', x);
+    // 大鋼珠（目前用的那顆）
+    const r = d.board ? 92 : 225;
+    g.fillStyle = '#0006'; g.beginPath(); g.ellipse(14, r * .9, r * .95, r * .28, 0, 0, 7); g.fill();
+    ballArt(g, 0, 0, r, save.orb, save.skin); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // 關卡緞帶
+    for (const sx of [-1, 1]) { g.fillStyle = '#a8561c'; g.beginPath(); g.moveTo(540 + sx * 200, 800); g.lineTo(540 + sx * 325, 800); g.lineTo(540 + sx * 290, 842); g.lineTo(540 + sx * 325, 884); g.lineTo(540 + sx * 200, 884); g.fill(); }
+    shadow(22, 12); g.fillStyle = lin(0, 780, 0, 870, ['#ffb75a', '#e2761f']); box(290, 780, 500, 90, 22); g.fill(); shadow(0, 0);
+    g.strokeStyle = '#fff7'; g.lineWidth = 3; box(298, 788, 484, 74, 16); g.stroke();
+    write(label(d.i), 540, 827, 56, '#fff', 4, '#7a3606');
+    // 立體星星
+    [[350, 958, 66, -.18], [540, 945, 86, 0], [730, 958, 66, .18]].forEach(([x, y, R_, a], n) => {
+      const on = n < d.rating, path = dy => { g.beginPath(); for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + a + i * Math.PI / 5, q = i % 2 ? R_ * .48 : R_; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(t) * q, y + dy + Math.sin(t) * q); } g.closePath(); };
+      g.lineJoin = 'round';
+      shadow(20, 12); path(9); g.fillStyle = on ? '#a86510' : '#182f2e'; g.fill(); shadow(0, 0);
+      path(0); g.fillStyle = on ? lin(x, y - R_, x, y + R_, ['#fff6b8', '#ffcb33', '#f09a12']) : '#2c4d4b'; g.fill();
+      g.strokeStyle = on ? '#fff4c2' : '#ffffff30'; g.lineWidth = 4; path(0); g.stroke();
+    });
+    // 成績：兩塊浮起來的牌子
+    for (const [x, t, v] of [[322, '用時', `${d.secs} 秒`], [758, '掉洞', `${d.falls} 次`]]) {
+      shadow(24, 12); g.fillStyle = lin(0, 1040, 0, 1140, ['#fffaf0', '#ead9bb']); box(x - 175, 1040, 350, 100, 30); g.fill(); shadow(0, 0);
+      g.fillStyle = '#b79a6c'; box(x - 160, 1140, 320, 6, 3); g.fill();
+      write(t, x - 82, 1091, 34, '#8a6b3f'); write(v, x + 58, 1091, 56, '#3f2a10');
     }
-    write('換你挑戰！', 1275, 34, '#ffd04a'); write('icatnews.github.io/town-festival/marble', 1320, 30, '#ffffffcc');
+    // QR 碼和連結
+    shadow(22, 10); g.fillStyle = '#fff'; box(96, 1168, 136, 136, 18); g.fill(); shadow(0, 0);
+    const u = 120 / CARD_QR.length; g.fillStyle = '#14201f';
+    CARD_QR.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') g.fillRect(104 + i * u, 1176 + j * u, u + .4, u + .4); });
+    write('換你挑戰！', 625, 1200, 46, '#ffd66b', 4, '#3a2405');
+    write('掃 QR 碼，或在瀏覽器輸入', 625, 1248, 28, '#ffffffcc');
+    write('icatnews.github.io/town-festival/marble/?src=card', 625, 1288, 27, '#fff');
     return c.toDataURL('image/png');
   }
   function scoreCard(d, buttons) {
