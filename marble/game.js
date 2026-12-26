@@ -105,7 +105,7 @@
   }
 
   /* ---------- 魔王：每章最後一關 ---------- */
-  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬']];
+  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬'], ['🦂', '🪨'], ['🧛', '🦇'], ['🤡', '🎈']];
   const bossFor = i => !daily && i < Levels.count && i % 20 === 19 ? { c: i / 20 | 0, face: BOSSES[i / 20 | 0][0], shot: BOSSES[i / 20 | 0][1] } : null;
   function resetBoss() {
     shots = [];
@@ -333,7 +333,13 @@
     ['whirl', v => v.whirl.length, '⚪➰🌀', '漩渦', '會把鋼珠吸進去，反方向用力。'],
     ['jelly', v => v.jelly.length, '🪼 ➡️ 😵', '水母', '碰到會暈，方向顛倒 2 秒。'],
     ['anti', v => v.anti.length, '🟪 ↔️', '反重力', '紫色格子裡方向顛倒。'],
-    ['tide', v => v.tide.length, '🚧 ⏱️', '潮汐閘門', '定時開開關關。'],
+    ['sand', v => v.sand.length, '🏜️ ⚪🐌', '流沙', '會把鋼珠往中心拖、變很慢，用力傾斜衝出去。'],
+    ['storm', v => v.storm, '🌪️ 👀❓', '沙塵暴', '每隔幾秒颳一陣，只看得到鋼珠附近，停一下等它過去。'],
+    ['torch', v => v.torch, '🔦 ⚪', '手電筒', '屋裡很黑，手電筒只照得到鋼珠前進的方向。'],
+    ['movewall', v => v.torch && v.tide.length, '🧱 ⏱️', '移動的牆', '牆會自己開開關關，看準時機。'],
+    ['tramp', v => v.tramp.length, '⚪⤴️ 🕳️', '彈跳床', '踩到會彈起來，短時間可以飛過洞。'],
+    ['disc', v => v.disc.length, '🎡 🔄', '旋轉盤', '會帶著鋼珠轉圈，看準方向再出去。'],
+    ['tide', v => v.tide.length && !v.torch,  '🚧 ⏱️', '潮汐閘門', '定時開開關關。'],
     ['key', v => v.key, '🔑 ➡️ 🚪', '鑰匙', '先拿鑰匙，柵欄才會打開。'],
     ['need', v => v.need, '⭐⭐⭐ ➡️ 🔓', '星座鎖', '三顆星全拿到，終點才打開。'],
     ['boss', () => boss, '👹 💥 ⚪', '魔王關', '別被魔王或牠丟的東西碰到，滾到終點就贏。丟過來的東西，躲到牆後面就擋掉了。']];
@@ -371,7 +377,7 @@
     ['🌊', '海洋之王', '第 61–80 關全過', d => [...Array(20).keys()].every(i => d.best[i + 60])],
     ['🌌', '星空大師', '第 81–100 關全過', d => [...Array(20).keys()].every(i => d.best[i + 80])],
     ['👑', '百關制霸', '100 關全部過關', d => [...Array(100).keys()].every(i => d.best[i])],
-    ['🏆', '全部征服', '180 關全部過關', d => [...Array(180).keys()].every(i => d.best[i])],
+    ['🏆', '全部征服', '前 180 關全部過關', d => [...Array(180).keys()].every(i => d.best[i])],
     ['🎯', '一次沒掉', '任一關完全沒掉洞', d => d.log.some(r => !r.skip && r.f === 0)],
     ['🧘', '穩如泰山', '連續 5 次過關都沒掉洞', d => d.log.reduce((n, r) => n >= 5 ? n : !r.skip && r.f === 0 ? n + 1 : 0, 0) >= 5],
     ['⭐', '摘星手', '一關拿滿 3 顆星', d => Object.values(d.stars).some(v => v >= 3)],
@@ -471,13 +477,13 @@
   const angle = () => { if (!lv.flip) return 0; const t = Math.max(0, time - tries), k = t / lv.flip | 0; return k ? (k - 1 + Math.min(1, (t - k * lv.flip) / 1.2)) * Math.PI : 0; };
   const forest = () => th() === 1, snowy = () => th() === 2, ocean = () => th() === 3, space = () => th() === 4;
   const locked_ = () => lv.need && got.size < lv.stars.length;
-  let dizzy = 0, float_ = 0, usedBubble = false;
+  let dizzy = 0, float_ = 0, usedBubble = false, hop = -1, face = Math.PI / 2;
   const shutTide = t => Math.sin(clock * 1.25 + t.phase) > .15;
   const peeking = () => lv.peek && time - tries < lv.peek;
   let tries = 0;
   const driftAt = b => { const e = Math.max(-1, Math.min(1, Math.sin(clock * 1.3 + b.phase) * 1.7)) * .23; return [b.x + b.dx * e, b.y + b.dy * e]; };
   const skinned = () => { const b = Looks.board(save.board); return b ? [b[3], b[4], b[5]] : null; };
-  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 9 ? ['#d9a55a', '#8a5a22', '#f3dcae'] : th() === 10 ? ['#5a4a72', '#241c36', '#b8a9c9'] : th() === 11 ? ['#3fb6c9', '#d2486b', '#fff1d6'] : null) || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
@@ -600,7 +606,7 @@
       ctx.beginPath(); ctx.moveTo(g_[0] * cell, g_[1] * cell); ctx.lineTo(g_[2] * cell, g_[3] * cell); ctx.stroke(); ctx.globalAlpha = 1;
     });
     if (lv.goal3) { ctx.strokeStyle = RING[2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lv.goal3[0] * cell, lv.goal3[1] * cell, cell * .34, 0, 7); ctx.stroke(); }
-    for (const [x, y] of lv.bumps) icon(th() === 8 ? '🍬' : snowy() ? '⛄' : '🍄', x, y, .36);
+    for (const [x, y] of lv.bumps) icon(th() === 9 ? '🌵' : th() === 8 ? '🍬' : snowy() ? '⛄' : '🍄', x, y, .36);
     lv.stars.forEach(([x, y], i) => { if (!got.has(i)) icon('⭐', x, y, .4 + Math.sin(now / 250 + i) * .03); });
     if (lv.key && !hasKey) icon('🔑', ...lv.key, .46);
     if (lv.gate) {
@@ -614,7 +620,7 @@
       ctx.restore();
     }
     if (locked_()) icon('🔒', lv.goal[0], lv.goal[1], .42);
-    for (const b of lv.bugs) icon(space() ? '👾' : ocean() ? '🦀' : '🐞', ...bugAt(b), .36);
+    for (const b of lv.bugs) icon(th() === 10 ? '👻' : space() ? '👾' : ocean() ? '🦀' : '🐞', ...bugAt(b), .36);
     for (const [x, y] of lv.whirl) {
       pit(x, y, .9); ctx.strokeStyle = 'rgba(30,110,200,.75)'; ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * (.3 + i * .12), -now / 220 + i * 2.1, -now / 220 + i * 2.1 + 2.4); ctx.stroke(); }
@@ -624,10 +630,26 @@
       ctx.strokeStyle = shut ? '#0d6e8c' : 'rgba(13,110,140,.2)'; ctx.lineWidth = cell * .13; ctx.setLineDash(shut ? [] : [cell * .1, cell * .15]);
       ctx.beginPath(); ctx.moveTo(a * cell, b * cell); ctx.lineTo(c * cell, d * cell); ctx.stroke(); ctx.setLineDash([]);
     }
+    for (const [x, y] of lv.sand) {
+      const cx_ = (x + .5) * cell, cy_ = (y + .5) * cell;
+      ctx.fillStyle = 'rgba(196,140,58,.6)'; ctx.beginPath(); ctx.arc(cx_, cy_, cell * .46, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,78,24,.7)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { const k = 1 - (now / 1600 + i / 3) % 1; ctx.beginPath(); ctx.arc(cx_, cy_, cell * .44 * k, now / 500 + i * 2, now / 500 + i * 2 + 4); ctx.stroke(); }
+    }
+    for (const [x, y, d] of lv.disc) {
+      const a0 = d * now / 450;
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.7)' : 'rgba(225,80,120,.55)'; ctx.beginPath(); ctx.moveTo(x * cell, y * cell); ctx.arc(x * cell, y * cell, cell * .44, a0 + i * Math.PI / 3, a0 + (i + 1) * Math.PI / 3); ctx.fill(); }
+    }
+    for (const [x, y] of lv.tramp) {
+      ctx.fillStyle = '#2b4b8f'; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .3, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = cell * .08; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .3, 0, 7); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * (.1 + .05 * Math.sin(now / 200)), 0, 7); ctx.stroke();
+    }
     for (const j of lv.jelly) icon('🪼', ...bugAt(j), .4);
     if (lv.bubble && !usedBubble) icon('🫧', ...lv.bubble, .46);
   }
 
+  const shade = document.createElement('canvas');
   function draw(now) {
     const W = cv.width / dpr, H = cv.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -661,6 +683,7 @@
       x = fall.x + (fall.hx - fall.x) * Math.min(1, k * 2); y = fall.y + (fall.hy - fall.y) * Math.min(1, k * 2);
       r *= 1 - k * .6; ctx.globalAlpha = 1 - k * .85;
     }
+    if (hop > 0) r *= 1 + .5 * Math.sin(Math.min(1, hop / .8) * Math.PI);
     const px = x * cell, py = y * cell;
     ctx.fillStyle = 'rgba(60,35,10,.35)'; ctx.beginPath(); ctx.ellipse(px + r * .35, py + r * .45, r, r * .92, 0, 0, 7); ctx.fill();
     const gr = ctx.createRadialGradient(px - r * .38, py - r * .42, r * .05, px, py, r);
@@ -685,7 +708,7 @@
       }
     }
     if (peeking() && state === 'play') { ctx.fillStyle = 'rgba(90,58,23,.85)'; ctx.font = `bold ${cell * 1.4}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Math.ceil(lv.peek - (time - tries)), lv.cols * cell / 2, lv.rows * cell / 2); }
-    if (float_ > 0) { ctx.fillStyle = 'rgba(190,235,255,.4)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, r + 7 + (float_ < 1 ? Math.sin(now / 50) * 3 : 0), 0, 7); ctx.fill(); ctx.stroke(); }
+    if (float_ > 0 && !(hop > 0)) { ctx.fillStyle = 'rgba(190,235,255,.4)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, r + 7 + (float_ < 1 ? Math.sin(now / 50) * 3 : 0), 0, 7); ctx.fill(); ctx.stroke(); }
     if (dizzy > 0) icon('💫', x, y - .42, .34);
     if (shield) { ctx.strokeStyle = '#3fae4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, r + 4, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = 1;
@@ -694,6 +717,27 @@
       dark.addColorStop(0, 'rgba(8,14,30,0)'); dark.addColorStop(1, 'rgba(8,14,30,.95)');
       ctx.fillStyle = dark; ctx.fillRect(-pad, -pad, W, H);
       for (let i = 0; i < 14; i++) { ctx.fillStyle = `rgba(230,255,140,${.25 + .6 * Math.abs(Math.sin(now / 600 + i * 2))})`; ctx.beginPath(); ctx.arc((i * .618 % 1) * lv.cols * cell + Math.sin(now / 900 + i) * 8, (i * .381 % 1) * lv.rows * cell + Math.cos(now / 800 + i) * 8, 2, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = `rgba(255,240,170,${.4 + pulse * .4})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx * cell, gy * cell, cell * .3, 0, 7); ctx.stroke();
+    }
+    if (lv.storm && state === 'play') {                 // 沙塵暴：每 9 秒颳 3 秒
+      const t_ = (time - tries) % 9, k_ = t_ > 6 ? Math.min(1, (t_ - 6) * 2, (9 - t_) * 2) : 0;
+      if (k_ > 0) {
+        const veil = ctx.createRadialGradient(px, py, cell * 1.1, px, py, cell * 2.6);
+        veil.addColorStop(0, 'rgba(198,150,80,0)'); veil.addColorStop(1, `rgba(198,150,80,${.93 * k_})`);
+        ctx.fillStyle = veil; ctx.fillRect(-pad, -pad, W, H);
+        ctx.strokeStyle = `rgba(255,236,190,${.55 * k_})`; ctx.lineWidth = 2;
+        for (let i = 0; i < 26; i++) { const sx = ((i * .618 + now / 900) % 1) * W - pad, sy = (i * .381 % 1) * H - pad; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + cell * .5, sy + cell * .08); ctx.stroke(); }
+      }
+    }
+    if (lv.torch) {                                     // 鬼屋：手電筒朝鋼珠前進的方向照
+      if (Math.hypot(ball.vx, ball.vy) > .35) { const want = Math.atan2(ball.vy, ball.vx); face += Math.atan2(Math.sin(want - face), Math.cos(want - face)) * .12; }
+      if (shade.width !== cv.width || shade.height !== cv.height) { shade.width = cv.width; shade.height = cv.height; }
+      const k = shade.getContext('2d'); k.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+      k.globalCompositeOperation = 'source-over'; k.clearRect(-pad, -pad, W, H); k.fillStyle = 'rgba(14,8,28,.93)'; k.fillRect(-pad, -pad, W, H);
+      k.globalCompositeOperation = 'destination-out';
+      k.fillStyle = '#000d'; k.beginPath(); k.arc(px, py, cell * 1.15, 0, 7); k.fill();
+      k.beginPath(); k.moveTo(px, py); k.arc(px, py, cell * 4.5, face - .6, face + .6); k.closePath(); k.fill();
+      ctx.drawImage(shade, -pad, -pad, W, H);
       ctx.strokeStyle = `rgba(255,240,170,${.4 + pulse * .4})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx * cell, gy * cell, cell * .3, 0, 7); ctx.stroke();
     }
     ctx.restore();
@@ -710,6 +754,11 @@
       if (d < 1 && d > .01 && !(float_ > 0)) { const p = 6 * (1 - d) + 1.5; ball.vx += (dx / d * p - dy / d * p * .5) * dt; ball.vy += (dy / d * p + dx / d * p * .5) * dt; }
     }
     for (const [x, y, dx, dy] of lv.boost) if (x === cx && y === cy) { ball.vx += dx * 9 * dt; ball.vy += dy * 9 * dt; }
+    for (const [x, y] of lv.sand) if (x === cx && y === cy) { ball.vx += (x + .5 - ball.x) * 14 * dt; ball.vy += (y + .5 - ball.y) * 14 * dt; const d_ = Math.exp(-3.2 * dt); ball.vx *= d_; ball.vy *= d_; }
+    for (const [x, y, d] of lv.disc) {
+      const dx = ball.x - x, dy = ball.y - y, r_ = Math.hypot(dx, dy);
+      if (r_ < .44 && !(hop > 0)) { const p = 9 * d * dt / Math.max(r_, .15); ball.vx += -dy * p; ball.vy += dx * p; }
+    }
     const icy = lv.ice.some(([x, y]) => x === cx && y === cy);
     const muddy = lv.mud.some(([x, y]) => x === cx && y === cy);
     const drag_ = Math.exp((muddy ? -7 : icy || lv.slick ? -.3 : -1.6) * dt); ball.vx *= drag_; ball.vy *= drag_;
@@ -748,6 +797,10 @@
   }
   const near = (p, d) => Math.hypot(ball.x - p[0], ball.y - p[1]) < d;
   function pickups() {
+    if (!(hop > -.4) && lv.tramp.some(p => near(p, .32))) {
+      hop = .8; float_ = Math.max(float_, .8); tone(220, .3, .3, 'sine', 0, 880);
+      const sp_ = Math.hypot(ball.vx, ball.vy) || 1, to_ = Math.max(sp_ * 1.2, 2.2); ball.vx *= to_ / sp_; ball.vy *= to_ / sp_;
+    }
     if (lv.bubble && !usedBubble && near(lv.bubble, .35)) { usedBubble = true; float_ = 5; tone(600, .5, .2, 'sine', 0, 1400); }
     if (dizzy <= -1 && lv.jelly.some(j => near(bugAt(j), R + .14))) { dizzy = 2.5; tone(200, .5, .25, 'sawtooth', 0, 500); }
     lv.stars.forEach((p, i) => { if (!got.has(i) && near(p, .35)) { got.add(i); tone(988, .18, .2, 'sine'); tone(1319, .25, .15, 'sine', .08); footer(); if (lv.need) hintPath = route(); } });
@@ -769,7 +822,7 @@
     if (lv.lava && ball.y > lv.rows - Math.max(0, time - tries - 4) * lv.lava) {
       state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx: ball.x, hy: ball.y }; falls++; tone(200, .6, .35, 'sawtooth', 0, 70); roll(0); footer(); return;
     }
-    dizzy -= 1 / 960; float_ -= 1 / 960;
+    dizzy -= 1 / 960; float_ -= 1 / 960; hop -= 1 / 960;
     const holes = float_ > 0 ? [] : lv.holes.concat(lv.whirl,lv.cracks.filter((_, i) => cracked[i] === 2), lv.hidden, lv.drift.map(driftAt));
     for (const [hx, hy] of holes) if (Math.hypot(ball.x - hx, ball.y - hy) < CATCH) {
       if (shield) {                                    // 幸運草：彈回來一次
@@ -826,7 +879,7 @@
 
   function respawn() {
     const from = cpHit ? lv.cp : lv.start;
-    cracked = []; saved = 0; tries = time; dizzy = -1; float_ = 0; usedBubble = false;
+    cracked = []; saved = 0; tries = time; dizzy = -1; float_ = 0; usedBubble = false; hop = -1; face = Math.PI / 2;
     ball = { x: from[0], y: from[1], vx: 0, vy: 0 }; fall = null; state = 'play';
     balls = null; locked = []; opened = []; broken = new Set();
     if (lv.start2) {
@@ -888,7 +941,9 @@
   // 過一關開下一關；玩過的可以重玩。root.free 是藏起來的全開開關
   const open = i => root.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
   const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖'],
-    ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿']];
+    ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿'],
+    ['🏜️', '沙漠', '流沙・沙塵暴'], ['🏚️', '鬼屋', '手電筒・移動牆'], ['🎡', '遊樂園', '彈跳床・旋轉盤']];
+  let homePage = null;
   let view = null;                                      // null＝首頁，0–4＝某一章的選關
   const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
   function menu() {
@@ -903,12 +958,20 @@
     $('menu').classList.add('on');
     $('who').textContent = `👤 ${root.cur} ▾`;
     const box = $('chapters'); box.innerHTML = '';
+    if (homePage === null) homePage = save.chap >= 9 ? 1 : 0;
+    const pages = [0, 1].map(() => { const p = document.createElement('div'); p.className = 'page'; box.appendChild(p); return p; });
     CHAPS.forEach(([icon_, name, sub], k) => {
       const b = document.createElement('button'), n = cleared(k); b.className = 'cc t' + k + (open(k * 20) ? '' : ' shut');
       b.innerHTML = `<em>${open(k * 20) ? icon_ : '🔒'}</em><b>${name}</b><small>${k * 20 + 1}–${k * 20 + 20}</small><i><u style="width:${n * 5}%"></u></i>`;
       b.onclick = () => { if (!open(k * 20)) return popup('還沒解鎖', `先過完第 ${k * 20} 關，才能進入「${name}」。`, [['好', menu]]); view = k; save.chap = k; store(); menu(); };
-      box.appendChild(b);
+      pages[k / 9 | 0].appendChild(b);
     });
+    for (let k = CHAPS.length; k < 18; k++) { const b = document.createElement('div'); b.className = 'cc soon'; b.innerHTML = '<em>⏳</em><b>敬請期待</b>'; pages[1].appendChild(b); }
+    const dots = $('dots'); dots.innerHTML = '';
+    pages.forEach((p, n) => { const d_ = document.createElement('button'); d_.textContent = n ? '181–360' : '1–180'; d_.onclick = () => box.scrollTo({ left: n * box.clientWidth, behavior: 'smooth' }); dots.appendChild(d_); });
+    const mark_ = () => [...dots.children].forEach((d_, n) => d_.className = n === homePage ? 'on' : '');
+    box.onscroll = () => { if (!box.clientWidth) return; homePage = Math.round(box.scrollLeft / box.clientWidth); mark_(); };
+    box.scrollLeft = homePage * box.clientWidth; mark_();
     const d = 'd' + today();
     $('daily').querySelector('small').textContent = save.best[d] ? `今天 ${Math.round(save.best[d])} 秒 ✓` : '今天的新迷宮';
     $('endless').querySelector('small').textContent = `第 ${nextEndless(save) - 2999} 關`;
@@ -974,7 +1037,7 @@
       40: '藍色冰面很滑，早一點煞車！', 42: '有些冰洞靠近了才看得見，慢慢走。', 44: '冰洞會左右漂，等它漂開再過。', 46: '⏳ 限時！時間到冰就融了，要重來。',
       60: '藍色箭頭是洋流，會推著你走。', 62: '漩渦會把鋼珠吸過去，反方向用力傾斜！', 64: '潮汐閘門會開開關關，看準時機。',
       66: '🪼 碰到水母會暈，方向顛倒 2 秒！', 68: '🫧 吃到泡泡，5 秒內可以飄過洞。',
-      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
+      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
     const KIND = { mirror: '鏡像珠：橘珠的方向相反！', plates: '踩自己顏色框的踏板，會打開對方顏色的門。', size: '大珠不會掉進小洞，小珠什麼洞都會掉。', magnet: lv.magnet > 0 ? '磁鐵珠：靠近會互相吸住。' : '磁鐵珠：靠近會互相推開。', triple: '一次控三顆！' };
     const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
@@ -1010,8 +1073,63 @@
     const earned = MEDALS.filter((m, k) => !had[k] && m[3](save)).map(m => `<br>${m[0]} 得到獎章「${m[1]}」`).join('');
     const secs = Math.max(1, Math.round(time));
     const text = `<div class="rate">${'★'.repeat(rating)}<span>${'★'.repeat(3 - rating)}</span></div>${boss ? '<b>打敗魔王！</b><br>' : ''}🪙 +${coins}${extra}<br>（共 ${save.coins} 金幣）<br>${rating < 3 ? `三星：不掉洞，而且 ${par} 秒內<br>` : ''}用了 ${secs} 秒，掉洞 ${falls} 次` + (lv.stars.length ? `<br>星星 ${got.size} / ${lv.stars.length}` : '') + note + earned;
-    if (daily) popup('今日挑戰完成！', text, [['分享成績', () => share(`滾珠小木盒 ${label(idx)} 挑戰：${root.cur} 用了 ${secs} 秒，掉洞 ${falls} 次，星星 ${got.size}/3！換你了：`)], ['回選關', menu, true]]);
-    else popup(idx < 1000 && idx % 20 === 19 ? `第 ${(idx + 1) / 20} 章完成！` : '過關！', text, more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]]);
+    const pic = document.createElement('canvas'); pic.width = board.width; pic.height = board.height; pic.getContext('2d').drawImage(board, 0, 0);
+    const data = { i: idx, rating, secs, falls, board: pic };
+    const title = daily ? '今日挑戰完成！' : idx < 1000 && idx % 20 === 19 ? `第 ${(idx + 1) / 20} 章完成！` : '過關！';
+    const next = daily ? [['回選關', menu, true]] : more ? [['下一關', () => start(idx + 1)], ['選關', menu, true]] : [['回選關', menu]];
+    const done_ = () => popup(title, text, (daily ? [['分享成績', () => share(`滾珠小木盒 ${label(idx)} 挑戰：${root.cur} 用了 ${secs} 秒，掉洞 ${falls} 次，星星 ${got.size}/3！換你了：`)]] : [])
+      .concat(next.slice(0, more && !daily ? 1 : 0), [['📸 成績卡', () => scoreCard(data, more && !daily ? [['下一關', () => start(idx + 1), true], ['返回', done_, true]] : [['返回', done_, true]]), true]], next.slice(more && !daily ? 1 : 0)));
+    done_();
+  }
+  /* ---------- 成績卡：在手機上畫一張圖，用手機的分享選單傳出去 ---------- */
+  function cardImage(d) {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+    const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, '#4d8079'); bg.addColorStop(1, '#1f3a39'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    const write = (t, y, size, color = '#fff', x = 540) => { g.fillStyle = color; g.font = `800 ${size}px system-ui, sans-serif`; g.fillText(t, x, y, 980); };
+    write('滾珠小木盒', 105, 82); write('Marble Box by Joanne', 180, 34, '#ffffffaa');
+    if (d.board) {
+      const k = Math.min(620 / d.board.width, 600 / d.board.height), w = d.board.width * k, h = d.board.height * k;
+      g.shadowColor = '#0008'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.drawImage(d.board, 540 - w / 2, 540 - h / 2, w, h); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+    } else {
+      const gr = g.createRadialGradient(440, 440, 20, 540, 540, 260);
+      SKINS[save.skin][2].forEach((col, i) => gr.addColorStop([0, .25, .6, .85, 1][i], col));
+      g.fillStyle = gr; g.beginPath(); g.arc(540, 540, 250, 0, 7); g.fill();
+    }
+    write(label(d.i), 910, 64);
+    write('★'.repeat(d.rating) + '☆'.repeat(3 - d.rating), 1020, 130, '#ffd04a');
+    for (const [x, t, v] of [[320, '用時', `${d.secs} 秒`], [760, '掉洞', `${d.falls} 次`]]) {
+      g.fillStyle = '#ffffff1f'; g.beginPath(); g.roundRect ? g.roundRect(x - 190, 1100, 380, 140, 36) : g.rect(x - 190, 1100, 380, 140); g.fill();
+      write(t, 1135, 32, '#ffffffbb', x); write(v, 1195, 60, '#fff', x);
+    }
+    write('換你挑戰！', 1275, 34, '#ffd04a'); write('icatnews.github.io/town-festival/marble', 1320, 30, '#ffffffcc');
+    return c.toDataURL('image/png');
+  }
+  function scoreCard(d, buttons) {
+    const url = cardImage(d), bin = atob(url.split(',')[1]), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const file = new File([bytes], 'marble-box.png', { type: 'image/png' });
+    const show = () => popup('成績卡', `<img class="scard" src="${url}" alt=""><br><small>長按圖片也可以存到相簿</small>`, [['分享', async () => {
+      count('card_share');
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: 'https://icatnews.github.io/town-festival/marble/?src=share' });
+        else { const a = document.createElement('a'); a.href = url; a.download = 'marble-box.png'; document.body.appendChild(a); a.click(); a.remove(); }
+      } catch (e) { }
+      show();
+    }]].concat(buttons));
+    show();
+  }
+
+  /* ---------- 公告欄：內容由作者寫；許願表單連結填好（WISH）才出現按鈕 ---------- */
+  const WISH = '';
+  const NEWS = [
+    ['🏜️ 新章節：沙漠、鬼屋、遊樂園', '第 181–240 關，有流沙、沙塵暴、手電筒、移動的牆、彈跳床和旋轉盤。'],
+    ['📸 成績卡', '過關畫面和「紀錄」裡，可以把成績做成一張圖分享。'],
+    ['👻 影子鋼珠開關', '在「開始」那張卡片可以關掉或打開。']];
+  function board_() {
+    popup('公告欄', `<div class="news">${NEWS.map(([t, b]) => `<div><b>${t}</b><p>${b}</p></div>`).join('')}</div>`,
+      (WISH ? [['💡 我要許願', () => window.open(WISH, '_blank', 'noopener')]] : []).concat([['知道了', menu, !!WISH]]));
+    $('card').scrollTop = 0;
   }
 
   /* ---------- 紀錄本 ---------- */
@@ -1031,10 +1149,14 @@
       ? save.log.slice().reverse().map(r => `<li><span><b>${label(r.i)}</b><small>${when(r.d)}</small></span><span>${r.skip ? '跳過' : clock2(r.s)}<small>掉洞 ${r.f} 次${(r.i >= 20 && r.i < 1000) || r.i >= 3000 || typeof r.i === 'string' ? '　⭐' + r.st : ''}</small></span></li>`)
       : levels.map(i => {
         const w = wins.filter(r => r.i === i);
-        return `<li><span><b>${label(i)}</b><small>${typeof i === 'string' ? '每日挑戰' : Levels.names[i] || '特別模式'}</small></span><span>${save.best[i] ? '最快 ' + clock2(Math.max(1, Math.round(save.best[i]))) : '還沒過'}<small>${w.length ? `過關 ${w.length} 次　最少掉 ${Math.min(...w.map(r => r.f))} 次` : ''}</small></span></li>`;
+        return `<li>${save.best[i] ? `<button class="mini" data-card="${i}">📸</button>` : ''}<span><b>${label(i)}</b><small>${typeof i === 'string' ? '每日挑戰' : Levels.names[i] || '特別模式'}</small></span><span>${save.best[i] ? '最快 ' + clock2(Math.max(1, Math.round(save.best[i]))) : '還沒過'}<small>${w.length ? `過關 ${w.length} 次　最少掉 ${Math.min(...w.map(r => r.f))} 次` : ''}</small></span></li>`;
       });
     $('reclist').innerHTML = rows.join('') || '<li><span>還沒有紀錄，去過一關吧！</span></li>';
     $('reclist').scrollTop = 0;
+    for (const b of $('reclist').querySelectorAll('[data-card]')) b.onclick = () => {
+      const i = b.dataset.card[0] === 'd' ? b.dataset.card : +b.dataset.card, w = wins.filter(r => r.i === i);
+      scoreCard({ i, rating: save.rate[i] || 1, secs: Math.max(1, Math.round(save.best[i])), falls: w.length ? Math.min(...w.map(r => r.f)) : 0 }, [['返回', () => { }, true]]);
+    };
   }
   function family() {
     const names = Object.keys(root.data);
@@ -1097,7 +1219,7 @@
       ['🎖️ 任務章和限定收藏', ul(['任務章一天最多 4 個。', '金幣商店的「限定」只收任務章，花金幣買不到。', `限定鋼珠有 ${Looks.ORBS.filter(o => o[1] === '限定').length} 顆（6～45 章），檯面 2 款（20、40 章）。`])],
       ['👹 魔王和 🏆 寶藏關', ul(['每章第 20 關是魔王關。別被魔王或牠丟的東西碰到，丟的東西躲到牆後面就擋掉。', `一章的評分星累積到 ${TREASURE} 顆（滿分 60），會開那一章的黃金寶藏關。`])],
       ['🧩 各種機關', ul(TIPS.map(t => `<b>${t[3]}</b>：${t[4]}`).concat(['<b>其他</b>：🍄 蘑菇和雪人會把鋼珠彈開；爛泥和糖漿讓你變慢；風和洋流會推你；樹洞和星門會傳送；🍀 保你一次不掉洞；枯葉第二次滾過會破；🫧 泡泡讓你暫時飄過洞；⏳ 限時關時間到要重來。']))],
-      ['🎮 其他玩法', ul(['<b>每日挑戰</b>：每天一個新迷宮，大家同一題，可以分享成績。', '<b>無限模式</b>：迷宮永遠玩不完。', '<b>雙珠、記憶迷宮</b>：各 50 關，過完開無限。'])],
+      ['🎮 其他玩法', ul(['<b>成績卡</b>：過關後按「📸 成績卡」，或在「紀錄 → 各關最佳」按 📸，做一張圖分享。', '<b>每日挑戰</b>：每天一個新迷宮，大家同一題，可以分享成績。', '<b>無限模式</b>：迷宮永遠玩不完。', '<b>雙珠、記憶迷宮</b>：各 50 關，過完開無限。'])],
       ['🎪 遊樂場和道具', ul([...Object.values(RUNS).map(r => `<b>${r[0]}</b>：${r[1]}`), '挑戰結束後，每過 1 關得 🪙8。', ...Object.values(ITEMS).map(x => `<b>${x[0]} ${x[1]}</b>：${x[3]}`), '雙珠和每日挑戰不能用道具。', '扭蛋 🪙50 一次，重複退 15，36 張全收齊送 1000。幸運轉盤每天免費一次。', `稱號看「評分星＋貼紙數」：${TITLES.map(t => `${t[1]}(${t[0]})`).join('、')}`])],
       ['💾 紀錄和離線', ul(['第一次要連網打開，之後沒網路也能玩。', '紀錄存在自己的手機裡，別人看不到。玩到一半關掉的那一關不會存。', '「紀錄」右上角的「備份」可以存成檔案，換手機時放回來。', 'iPhone 建議「加入主畫面」後，固定從那個圖示玩。'])],
       ['🛡️ 安全和隱私', ul(['走路、騎車、開車時不要玩。累了就休息。', '只做匿名次數統計（打開、開始、過關、點贊助的次數），不收集個人資料，沒有廣告。紀錄只存在你的手機。', '刪掉主畫面的圖示，紀錄會一起不見，刪之前先備份。'])],
@@ -1107,6 +1229,8 @@
     $('card').scrollTop = 0;
   }
   $('rules').onclick = rules;
+  $('news').textContent = WISH ? '📌 公告・許願' : '📌 公告欄';
+  $('news').onclick = board_;
   $('book').onclick = records;
   $('rback').onclick = () => { $('rec').classList.remove('on'); menu(); };
   document.querySelectorAll('#rtabs button').forEach((b, k) => b.onclick = () => { tab = k; records(); });

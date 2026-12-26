@@ -147,7 +147,7 @@
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
     const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
-      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
+      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: !!f.storm, torch: !!f.torch, need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
     let cpCell = -1;
     if (hasCp) { cpCell = onPath[f.key || f.portal ? Math.round(onPath.length * .75) : onPath.length >> 1]; lv.cp = center(cpCell); }
     const used = new Set([0, goalCell, onPath[1]]);
@@ -270,6 +270,11 @@
       const d = [0,1,2,3].filter(d => m.open[c][d]); if (!d.length) return false;
       lv.boost.push([c % cols, c / cols | 0, ...DIRS[d[rand() * d.length | 0]]]); used.add(c); return true;
     });
+    // 沙漠、遊樂園：流沙多半在路上；彈跳床、旋轉盤也是（都不擋路）
+    const along = (count, fn) => { for (const c of shuffle(onPath.slice(2, -1)).concat(free())) { if (count <= 0) break; if (!used.has(c)) { fn(c); used.add(c); count--; } } };
+    if (f.sand) along(f.sand, c => lv.sand.push([c % cols, c / cols | 0]));
+    if (f.tramp) along(f.tramp, c => lv.tramp.push(center(c)));
+    if (f.disc) along(f.disc, c => lv.disc.push([...center(c), rand() < .5 ? 1 : -1]));
     if (f.planks) {                                // 可以撞破的木板（撞不破也走得到終點）
       const inner = shuffle(lv.walls.slice(4).filter(w => w !== lv.gate)).slice(0, f.planks);
       lv.walls = lv.walls.filter(w => !inner.includes(w)); lv.planks = inner;
@@ -303,6 +308,21 @@
         { stars: 3, bump: 4 + step(4), mud: 4 + step(4), clover: k % 3 === 0 ? 1 : 0, jelly: k >= 8 ? 3 : 0, tide: k >= 14 ? 3 : 0, need: k >= 16 ? 1 : 0 }
       ][c];
       TABLE.push([Math.min(8, 6 + step(6)), Math.min(12, 9 + step(5)), f.key ? 0 : .1, 4 + step(3), 2 + step(5), k % 10 === 9 ? 1 : 0, f]);
+      NAMES.push(`${theme} ${k + 1}`);
+    }
+  });
+
+  // 第 10–12 章：沙漠、鬼屋、遊樂園
+  ['沙漠', '鬼屋', '遊樂園'].forEach((theme, c) => {
+    for (let k = 0; k < 20; k++) {
+      const step = d => k / d | 0;
+      const f = [
+        { stars: 3, sand: 5 + step(3), storm: k >= 6 ? 1 : 0, bump: k >= 3 ? 3 + step(6) : 0, crack: k >= 12 ? 4 : 0, key: k >= 14 && k % 2 ? 1 : 0 },
+        { stars: 3, torch: 1, tide: k >= 3 ? 3 + step(8) : 0, bug: k >= 6 ? 2 + step(8) : 0, key: k >= 10 && k % 2 ? 1 : 0, portal: k >= 15 && k % 2 === 0 ? 1 : 0 },
+        { stars: 3, tramp: 3 + step(5), disc: k >= 2 ? 3 + step(5) : 0, boost: k >= 8 ? 3 : 0, bump: k >= 12 ? 4 : 0 }
+      ][c];
+      const dark = c === 1;
+      TABLE.push([Math.min(8, 6 + step(6)), Math.min(12, 9 + step(5)), f.key || f.portal ? 0 : .1, dark ? 3 + step(4) : 4 + step(3), dark ? 1 + step(6) : 2 + step(5), k % 10 === 9 ? 1 : 0, f]);
       NAMES.push(`${theme} ${k + 1}`);
     }
   });
