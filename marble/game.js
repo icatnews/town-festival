@@ -26,6 +26,8 @@
   let save = root.data[root.cur];
   // 2026-12-26 的暫停鍵曾把時間倒扣，最佳秒數變成 1。這種紀錄改記 999 秒（仍算過關），重玩就會蓋掉
   for (const p of Object.values(root.data)) for (const i in p.best || {}) if (p.best[i] <= 1) { p.best[i] = 999; if (p.ghost) delete p.ghost[i]; }
+  // 作者的太極球不見了，補送一次（只送給用密碼全開的作者本人）
+  for (const p of Object.values(root.data)) if (p.free && !p.gift1) { p.gift1 = true; if (!p.owned.includes('taiji')) p.owned.push('taiji'); }
   const store = () => {
     try { localStorage.setItem('marble-family', JSON.stringify(root)); }
     catch (e) { for (const n in root.data) root.data[n].ghost = {}; try { localStorage.setItem('marble-family', JSON.stringify(root)); } catch (e2) { } }
