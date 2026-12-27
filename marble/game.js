@@ -81,6 +81,7 @@
     for (const p of Object.values(root.data)) if (p.free) p.owned = [...new Set([...p.owned, ...ids])];
   };
   giveAll();
+  for (const p of Object.values(root.data)) if (p.board && !Looks.board(p.board)) p.board = '';   // 淘汰掉的檯面換回原木
   // [圖示, 深色, 淺色]
   const SHOPLOOK = { 彈珠: ['🔮', '#3a5cc0', '#e0e8ff'], 花紋: ['🏁', '#8a3a5c', '#ffe0ec'], 水果: ['🍓', '#b8323c', '#ffe4e0'], 交通: ['🚗', '#2a6a80', '#d8eef4'], 表情: ['😄', '#a8720a', '#fff0c0'], 寶石: ['💎', '#7d47c2', '#efe3ff'], 球類: ['⚽', '#c9650f', '#ffe6cc'], 星球: ['🪐', '#343a8c', '#dfe2ff'], 點心: ['🍩', '#c23c6c', '#ffdfe9'],
     動物: ['🐼', '#8a5a28', '#f4e2c6'], 花草: ['🌸', '#357f33', '#dff3cf'], 海洋: ['🐠', '#0f728f', '#d3f0fa'], 特別: ['✨', '#94700a', '#fff0b8'], 檯面: ['🟩', '#2f6f62', '#dcefe8'], 限定: ['🎖️', '#8c2f39', '#fde3d8'], 拖尾: ['💫', '#a23f8a', '#fde0f4'] };
@@ -554,6 +555,11 @@
     }
     for (const [hn, [hx, hy]] of (lv.peek ? [] : lv.holes).entries()) {
       const x = hx * cell, y = hy * cell, r = HOLE * cell * (lv.radius && hn % 2 === 0 ? .68 : 1);
+      if (look) {                                            // 有花樣的檯面：洞外面加一圈亮邊，才看得清楚
+        const halo = g.createRadialGradient(x, y, r, x, y, r * 1.75);
+        halo.addColorStop(0, 'rgba(255,255,255,.9)'); halo.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = halo; g.beginPath(); g.arc(x, y, r * 1.75, 0, 7); g.fill();
+      }
       g.fillStyle = wall[1]; g.beginPath(); g.arc(x, y, r * 1.1, 0, 7); g.fill();
       const gr = g.createRadialGradient(x, y + r * .35, r * .1, x, y, r);
       gr.addColorStop(0, '#120a04'); gr.addColorStop(.75, '#2a1a0c'); gr.addColorStop(1, '#6b4522');

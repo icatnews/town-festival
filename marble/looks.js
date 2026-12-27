@@ -309,34 +309,26 @@ const Looks = (() => {
     ['milkyway', '銀河', 450, '#9a80e0', '#3a2278', '#0c0a24', 'galaxy', ['#3a2a7a', '#6e58c0', '#c8b8fc'], '#c890ff'],
     ['seigaiha', '青海波', 300, '#d8b860', '#7a5a14', '#1e3c72', 'seigaiha', ['#8a6a20', '#d0a840', '#ffe8a0'], '#a8c8f4'],
     ['asanoha', '麻葉紋', 300, '#8a5a3a', '#43240e', '#f4ead2', 'asanoha', ['#5a3a20', '#8a6038', '#c8a070'], '#a87848'],
-    ['stained', '彩繪玻璃', 450, '#6a6a72', '#26262c', '#f4f1ea', 'stained', ['#26262c', '#55555e', '#b0b0bc'], '#202028'],
-    ['splash', '潑墨', 300, '#e4e0d8', '#8a847a', '#fbf8f2', 'splash', ['#222228', '#4a4a54', '#9a9aa4'], '#e8506a'],
     ['inkhill', '水墨山水', 400, '#9a7a52', '#4a3418', '#f2ecdc', 'inkhill', ['#3a3430', '#6a605a', '#b0a69c'], '#3a4448'],
     ['taijiboard', '太極', 500, '#d8b860', '#70541a', '#dce8e0', 'taiji', ['#2a3a38', '#4a625e', '#a0bcb4'], '#22302e'],
     ['circuit', '電路板', 350, '#c8a850', '#6a5210', '#0e5a3c', 'circuit', ['#8a6a10', '#d0a828', '#fce480'], '#e8c850'],
     ['pixel', '像素草原', 250, '#a8743c', '#523210', '#78c850', 'pixel', ['#5a3818', '#98682f', '#d8a860'], '#3f8a2a'],
     ['neon', '霓虹格線', 400, '#40e0e0', '#107078', '#140a2a', 'neon', ['#8a1a80', '#e040c8', '#ffb0f4'], '#30e8f0'],
     ['chess', '西洋棋盤', 300, '#8a5a30', '#3c2008', '#f0d9b5', 'chess', ['#3a2410', '#6a4824', '#b08858'], '#b58863'],
-    ['blocks', '彩色積木', 300, '#f4f4f4', '#9a9a9a', '#f8f4ea', 'blocks', ['#34343c', '#60606c', '#b0b0bc'], '#3a7ad0'],
-    ['dart', '飛鏢靶', 350, '#8a6a44', '#452e16', '#f0e8d4', 'target', ['#3a2a1c', '#6a5038', '#b89c78'], '#d8343c'],
     ['luckycoin', '新年金幣', 350, '#f4cc58', '#8a6008', '#b8141e', 'coins', ['#8a6000', '#d8a820', '#ffe880'], '#ffd858'],
     ['firework', '煙火', 400, '#7a80c0', '#242860', '#0e1030', 'firework', ['#40447a', '#767cc0', '#c8ccfc'], '#ffd860'],
     ['lantern', '燈籠', 350, '#e8b448', '#7a5008', '#3a1420', 'lantern', ['#7a5008', '#c88c18', '#ffd870'], '#ff4a30'],
     ['pumpkin', '萬聖南瓜', 350, '#f08a20', '#8a4400', '#2a1c48', 'pumpkin', ['#8a4400', '#e07814', '#ffbc68'], '#ff9018'],
     ['cane', '拐杖糖', 250, '#3a9a5a', '#10522a', '#fff6f4', 'cane', ['#10522a', '#2a8a4a', '#90d8a4'], '#e8404a'],
-    ['party', '生日彩帶', 250, '#60c0e8', '#1c6a90', '#fffaf0', 'party', ['#6a3a8a', '#9a5cc0', '#d8b0f0'], '#f05a80'],
     ['gingham', '野餐格紋', 200, '#c89a5a', '#6e4a18', '#fff6f2', 'gingham', ['#6e4a18', '#a87830', '#e0b870'], '#e0485a'],
     ['melonskin', '西瓜', 250, '#4a9a3a', '#1c5414', '#f4586a', 'melon', ['#1c5414', '#3a8a2c', '#a8e090'], '#301418'],
     ['paws', '貓掌', 300, '#e8a860', '#8a5418', '#ffeedc', 'paws', ['#6a3c20', '#a06438', '#d8a070'], '#f09a8a'],
-    ['sprinkle', '糖粒甜甜圈', 250, '#c88850', '#70400c', '#ff9cc4', 'sprinkle', ['#70400c', '#b07430', '#f0c080'], '#ffffff'],
-    ['cow', '乳牛斑點', 250, '#e86a80', '#8a2438', '#fbfaf6', 'cow', ['#8a2438', '#d04a64', '#ffa8b8'], '#26242a'],
-    ['gum', '彩色糖果', 300, '#a080e0', '#48287a', '#fff4fc', 'gum', ['#48287a', '#7854bc', '#c8b0f4'], '#ff70a0']
   );
 
   // ── 2026-12-27 特殊檯面的畫法 ──
   const poly = (g, c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); g.fill(); };
   const scatter = (W, H, rnd, step, fn) => { for (let y = step / 2; y < H + step / 2; y += step) for (let x = step / 2; x < W + step / 2; x += step) fn(x + (rnd() - .5) * step * .6, y + (rnd() - .5) * step * .6); };
-  const WASH = { stained: .66, taiji: .68, target: .35, cracks: .25, blocks: .55, cow: .6, chess: .4, circuit: .4, inkhill: .4, splash: .3, coins: .35, pumpkin: .3, lantern: .3 };
+  const WASH = { seigaiha: .74, cracks: .35, circuit: .65, chess: .62, pixel: .6, coins: .6, lantern: .55, pumpkin: .55, asanoha: .55, inkhill: .45, taiji: .7, moon: .15, galaxy: .2, neon: .4, rainbow: .4 };   // 沒列到的刷 .5
   const EXTRA = {
     lily(g, W, H, rnd, ink) { scatter(W, H, rnd, 62, (x, y) => { for (let k = 1; k < 4; k++) arc(g, '#ffffff2a', 1, x + 22, y + 20, k * 7);
       const r = 10 + rnd() * 11, a = rnd() * TAU; g.fillStyle = ink + 'cc'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a, a + TAU - .7); g.fill();
@@ -363,9 +355,6 @@ const Looks = (() => {
     seigaiha(g, W, H, rnd, ink, floor) { for (let y = 0, r = 0; y < H + 28; y += 13, r++) for (let x = (r % 2) * 26; x < W + 26; x += 52) { dot(g, x, y, 26, floor); for (let k = 0; k < 4; k++) arc(g, ink + 'aa', 1.6, x, y, 25 - k * 7); } },
     asanoha(g, W, H, rnd, ink) { const s = 34, h = s * .866; for (let y = 0, r = 0; y < H + h; y += h, r++) for (let x = (r % 2) * s / 2 - s; x < W + s; x += s) for (const d of [1, -1]) { const a = [x, y], b = [x + s, y], c = [x + s / 2, y + d * h], m = [x + s / 2, y + d * h / 3];
         line(g, ink + '88', 1.2, ...a, ...b, ...c, ...a); for (const p of [a, b, c]) line(g, ink + '88', 1, ...p, ...m); } },
-    stained(g, W, H, rnd, ink) { const c = ['#d8485a', '#e8982c', '#e8cc40', '#4aa860', '#3a88d0', '#7a5ac8', '#3ab0b0'], s = 40, P = []; for (let j = 0; j <= H / s + 1; j++) { P[j] = []; for (let i = 0; i <= W / s + 1; i++) P[j][i] = [(i - .3) * s + rnd() * 20, (j - .3) * s + rnd() * 20]; }
-      for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < P[0].length - 1; i++) { const a = P[j][i], b = P[j][i + 1], d = P[j + 1][i + 1], e = P[j + 1][i]; for (const t of [[a, b, d], [a, d, e]]) { poly(g, c[rnd() * c.length | 0] + 'cc', ...t.flat()); line(g, ink, 2.5, ...t.flat(), ...t[0]); } } },
-    splash(g, W, H, rnd, ink) { const c = [ink, '#2f8ae0', '#f0b020', '#30a870', '#8a5ad0']; scatter(W, H, rnd, 66, (x, y) => { const col = c[rnd() * c.length | 0] + '99', r = 6 + rnd() * 12; dot(g, x, y, r, col); for (let k = 0; k < 11; k++) { const a = rnd() * TAU, d = r + rnd() * 16; dot(g, x + Math.cos(a) * d, y + Math.sin(a) * d, .8 + rnd() * 3, col); } }); },
     inkhill(g, W, H, rnd, ink) { dot(g, W * .76, H * .15, W * .08, '#d85a3acc'); [[.42, '2e'], [.62, '48'], [.84, '70']].forEach(([base, a]) => { g.fillStyle = ink + a; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * base); for (let x = 0; x < W; x += W / 4) g.quadraticCurveTo(x + W / 8, H * (base - .12 - rnd() * .16), x + W / 4, H * (base + rnd() * .04 - .02)); g.lineTo(W, H); g.fill(); });
       for (let i = 0; i < 5; i++) { const x = W * (.2 + rnd() * .4), y = H * (.12 + rnd() * .12); line(g, ink + '99', 1.3, x - 6, y - 3, x, y, x + 6, y - 3); } },
     taiji(g, W, H, rnd, ink) { const x = W / 2, y = H / 2, r = Math.min(W, H) * .3; dot(g, x, y, r, '#ffffffb0'); g.fillStyle = ink + '88'; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, Math.PI / 2); g.arc(x, y + r / 2, r / 2, Math.PI / 2, -Math.PI / 2); g.arc(x, y - r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true); g.fill();
@@ -378,22 +367,15 @@ const Looks = (() => {
     neon(g, W, H, rnd, ink) { const hz = H * .3; for (let i = 0; i < 70; i++) dot(g, rnd() * W, rnd() * hz, .8, '#ffffff88'); const gr = g.createLinearGradient(0, hz - 50, 0, hz); gr.addColorStop(0, '#ffd040'); gr.addColorStop(1, '#ff3090'); g.fillStyle = gr; g.beginPath(); g.arc(W / 2, hz, W * .18, Math.PI, TAU); g.fill();
       for (let y = hz, d = 8; y < H; y += d, d *= 1.18) line(g, ink + '88', 1.4, 0, y, W, y); for (let k = -10; k <= 10; k++) line(g, ink + '88', 1.4, W / 2 + k * W * .04, hz, W / 2 + k * W * .22, H); },
     chess(g, W, H, rnd, ink) { const s = W / 8; for (let y = 0, r = 0; y < H; y += s, r++) for (let i = 0; i < 8; i++) if ((i + r) & 1) { g.fillStyle = ink; g.fillRect(i * s, y, s + .5, s + .5); } },
-    blocks(g, W, H, rnd) { const c = ['#e8484c', '#3a7ad0', '#f4c020', '#3aa858']; for (let y = 2, r = 0; y < H; y += 30, r++) for (let x = (r % 2) * -30 + 2; x < W; x += 60) { const col = c[rnd() * 4 | 0]; g.fillStyle = col + '66'; g.fillRect(x, y, 56, 26); for (const d of [15, 41]) { dot(g, x + d, y + 14, 8, col + '55'); dot(g, x + d, y + 12, 8, col + '99'); } } },
-    target(g, W, H, rnd, ink) { const x = W / 2, y = H / 2, R0 = Math.hypot(W, H) / 2; for (let i = 0; i < 20; i++) if (i & 1) { g.fillStyle = '#4a40302e'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, R0, i * TAU / 20, (i + 1) * TAU / 20); g.fill(); }
-      for (const [r, c] of [[.44, ink], [.28, '#2a8a50'], [.12, ink]]) arc(g, c + 'cc', W * .035, x, y, W * r); dot(g, x, y, W * .04, '#2a8a50'); },
     coins(g, W, H, rnd, ink) { scatter(W, H, rnd, 52, (x, y) => { const r = 9 + rnd() * 6; dot(g, x, y, r, ink + 'bb'); arc(g, '#8a5a0088', 1.5, x, y, r * .78); g.fillStyle = '#b8141e'; g.fillRect(x - r * .25, y - r * .25, r * .5, r * .5); }); },
     firework(g, W, H, rnd, ink) { const c = [ink, '#ff6090', '#60e8ff', '#90ff80', '#c890ff']; scatter(W, H, rnd, 76, (x, y) => { const col = c[rnd() * c.length | 0], r = 14 + rnd() * 18; for (let k = 0; k < 14; k++) { const a = k * TAU / 14; line(g, col + '99', 1.4, x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); dot(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 1.5, col); } }); },
     lantern(g, W, H, rnd, ink) { scatter(W, H, rnd, 66, (x, y) => { line(g, '#ffd87077', 1, x, y - 30, x, y - 13); dot(g, x, y, 22, '#ffb04018'); oval(g, x, y, 14, 11, ink + 'dd', 0); for (const k of [-6, 0, 6]) line(g, '#ffd87099', 1, x + k, y - 10, x + k * 1.2, y, x + k, y + 10); g.fillStyle = '#ffd870'; g.fillRect(x - 6, y - 14, 12, 4); g.fillRect(x - 6, y + 10, 12, 4); line(g, '#ffd870cc', 2, x, y + 14, x, y + 22); }); },
     pumpkin(g, W, H, rnd, ink) { for (let i = 0; i < 70; i++) dot(g, rnd() * W, rnd() * H, .8, '#fff6'); scatter(W, H, rnd, 64, (x, y) => { if (rnd() < .65) { for (const [dx, rx] of [[-6, 8], [6, 8], [0, 8]]) { oval(g, x + dx, y, rx, 11, ink, 0); arc(g, '#8a440066', 1, x + dx, y, 8); } line(g, '#5a8a2a', 3, x, y - 10, x + 3, y - 15); poly(g, '#3a1800', x - 7, y - 3, x - 2, y - 3, x - 4.5, y - 7); poly(g, '#3a1800', x + 2, y - 3, x + 7, y - 3, x + 4.5, y - 7); poly(g, '#3a1800', x - 8, y + 3, x, y + 8, x + 8, y + 3, x, y + 5); }
       else poly(g, '#0a0618', x, y - 3, x - 14, y - 9, x - 9, y, x - 5, y - 2, x, y + 5, x + 5, y - 2, x + 9, y, x + 14, y - 9); }); },
     cane(g, W, H, rnd, ink) { for (let x = -H; x < W; x += 44) line(g, ink + '55', 13, x, H, x + H, 0); for (let x = -H + 17; x < W; x += 44) line(g, '#2a9a5a40', 3, x, H, x + H, 0); },
-    party(g, W, H, rnd, ink) { const c = [ink, '#30a0e0', '#f4b820', '#40b870', '#9a60d8']; scatter(W, H, rnd, 24, (x, y) => { const col = c[rnd() * c.length | 0] + 'cc', k = rnd(); if (k < .4) { const p = []; for (let i = 0; i < 5; i++) p.push(x + i * 4, y + (i % 2 ? -4 : 2)); line(g, col, 2.2, ...p); } else if (k < .7) oval(g, x, y, 4, 2, col, rnd() * 6); else dot(g, x, y, 2.6, col); }); },
     gingham(g, W, H, rnd, ink) { g.fillStyle = ink + '4d'; for (let x = 0; x < W; x += 36) g.fillRect(x, 0, 18, H); for (let y = 0; y < H; y += 36) g.fillRect(0, y, W, 18); },
     melon(g, W, H, rnd, ink) { for (let x = 0; x < W; x += 56) { g.fillStyle = '#ff8a9030'; g.fillRect(x, 0, 24, H); } scatter(W, H, rnd, 42, (x, y) => oval(g, x, y, 3, 5.5, ink + 'cc', rnd() - .5)); },
     paws(g, W, H, rnd, ink) { scatter(W, H, rnd, 56, (x, y) => { g.save(); g.translate(x, y); g.rotate(rnd() * 1.4 - .7); oval(g, 0, 4, 8, 6.5, ink + 'aa', 0); for (const [a, b] of [[-9, -3], [-3.5, -8], [3.5, -8], [9, -3]]) dot(g, a, b, 3, ink + 'aa'); g.restore(); }); },
-    sprinkle(g, W, H, rnd) { const c = ['#fff', '#ffe040', '#50d0e0', '#8ae060', '#a070e0']; scatter(W, H, rnd, 20, (x, y) => { const a = rnd() * TAU; line(g, c[rnd() * c.length | 0], 3.4, x, y, x + Math.cos(a) * 8, y + Math.sin(a) * 8); }); },
-    cow(g, W, H, rnd, ink) { scatter(W, H, rnd, 72, (x, y) => { for (let k = 0; k < 4; k++) oval(g, x + rnd() * 22 - 11, y + rnd() * 22 - 11, 7 + rnd() * 9, 6 + rnd() * 7, ink + 'b8', rnd() * 3); }); },
-    gum(g, W, H, rnd, ink) { const c = [ink, '#50b0f0', '#ffc830', '#60cc70', '#a878e8', '#ff9050']; scatter(W, H, rnd, 34, (x, y) => { const r = 6 + rnd() * 7; dot(g, x, y, r, c[rnd() * c.length | 0] + 'aa'); dot(g, x - r * .35, y - r * .35, r * .25, '#ffffffcc'); }); },
   };
 
   // 商店和收藏櫃裡的檯面分類
@@ -401,10 +383,10 @@ const Looks = (() => {
     ['材質', 'bamboo tatami marble blackgold chalk graph denim velvet cork terrazzo brick nightstone rosestone jadestone blueprint navy'.split(' ')],
     ['自然', 'grass sand snow petals autumn honey lily moss grove lava glacier oasis'.split(' ')],
     ['海天', 'waves deepsea dusk stars cosmos aurora silent soda sky rainbowsky reef caustic moonnight milkyway'.split(' ')],
-    ['和風藝術', 'seigaiha asanoha stained splash inkhill taijiboard'.split(' ')],
-    ['復古遊戲', 'circuit pixel neon chess blocks dart'.split(' ')],
-    ['節慶', 'noel s_gold30 luckycoin firework lantern pumpkin cane party'.split(' ')],
-    ['甜蜜可愛', 'matcha lavender peach choco mint lemonade cherrydot frosting lovely gingham melonskin paws sprinkle cow gum'.split(' ')],
+    ['和風藝術', 'seigaiha asanoha inkhill taijiboard'.split(' ')],
+    ['復古遊戲', 'circuit pixel neon chess'.split(' ')],
+    ['節慶', 'noel s_gold30 luckycoin firework lantern pumpkin cane'.split(' ')],
+    ['甜蜜可愛', 'matcha lavender peach choco mint lemonade cherrydot frosting lovely gingham melonskin paws'.split(' ')],
   ];
 
   function paint(g, b, W, H, rnd) {
@@ -412,7 +394,7 @@ const Looks = (() => {
     g.fillStyle = floor; g.fillRect(0, 0, W, H);
     if (EXTRA[kind]) {
       EXTRA[kind](g, W, H, rnd, ink, floor);
-      if (WASH[kind]) { g.globalAlpha = WASH[kind]; g.fillStyle = floor; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }   // 花樣刷淡，牆、洞、球才看得清楚
+      { g.globalAlpha = WASH[kind] ?? .5; g.fillStyle = floor; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }   // 花樣刷淡，牆、洞、球才看得清楚
       return;
     }
     const soft = a => ink + Math.round(a * 255).toString(16).padStart(2, '0');
