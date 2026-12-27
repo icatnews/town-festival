@@ -991,7 +991,7 @@
     // 翻頁列：‹ 範圍 頁數 ›，頁再多寬度也不變；點中間可以直接挑
     const range = n => `${n * 180 + 1}–${n * 180 + 180}`, go = n => box.scrollTo({ left: n * box.clientWidth, behavior: 'smooth' });
     const nav = (text, fn) => { const d_ = document.createElement('button'); d_.textContent = text; d_.onclick = fn; dots.appendChild(d_); return d_; };
-    const prev_ = nav('‹', () => go(homePage - 1)), now_ = nav('', () => popup('選一頁', '', pages.map((p, n) => [range(n), () => go(n), n !== homePage]))), next_ = nav('›', () => go(homePage + 1));
+    const prev_ = nav('‹', () => go(homePage - 1)), now_ = nav('', () => { popup('選一頁', '', pages.map((p, n) => [range(n), () => go(n), n !== homePage])); $('card').className = 'pager'; }), next_ = nav('›', () => go(homePage + 1));
     now_.className = 'now';
     const mark_ = () => { now_.innerHTML = `${range(homePage)}<small>${homePage + 1} / ${pages.length}</small>`; prev_.disabled = homePage === 0; next_.disabled = homePage === pages.length - 1; };
     box.onscroll = () => { if (!box.clientWidth) return; const n = Math.round(box.scrollLeft / box.clientWidth); if (n !== homePage) { homePage = n; mark_(); } };

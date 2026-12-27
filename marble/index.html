@@ -204,6 +204,11 @@ canvas{display:block}
 #card.gold .row button.alt{color:#2e2620;background:linear-gradient(150deg,#ffffffd0,#ffffff66);border:1px solid #fff;box-shadow:0 5px 12px #6b4a2a33}
 .coin{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;vertical-align:-.2em;background:radial-gradient(circle at 34% 28%,#fffbe0,#ffd93d 38%,#e6a512 72%,#a86c00);box-shadow:inset 0 0 0 .11em #b97f06,inset 0 0 0 .2em #ffe680,0 1px 2px #0006}
 #pop:has(.gold){padding:10px}
+/* 首頁的選頁小框：半透明墨綠玻璃，跟首頁同色系 */
+#card.pager{background:linear-gradient(160deg,#4a706ccc,#213d3cd9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#eef4ee;border:1px solid #ffffff33;box-shadow:inset 0 1px 0 #ffffff30,0 14px 36px #0008}
+#card.pager h2{color:#eef4ee}#card.pager p:empty{display:none}
+#card.pager button{background:linear-gradient(#ffffff47,#ffffff24);color:#fff;border:1px solid #ffffff80;box-shadow:inset 0 1px 0 #ffffff40,0 4px 10px #0004}
+#card.pager button.alt{background:#ffffff12;color:#cfddd6;border-color:#ffffff26;box-shadow:none}
 .ware.nope{animation:nope .35s}@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 
 /* iPhone 主畫面 App：版面高度會少一截狀態列，底部露出空白帶 */
