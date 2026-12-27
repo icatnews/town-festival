@@ -298,7 +298,7 @@ const Looks = (() => {
     ['lily', '荷葉池', 300, '#c8a860', '#6e5418', '#2f7a78', 'lily', ['#14502c', '#2f8a4a', '#9ad87a'], '#5fbf6a'],
     ['moss', '青苔', 250, '#8a6a44', '#452e16', '#6c8c34', 'moss', ['#4a3a26', '#80684a', '#c8ae88'], '#b8d860'],
     ['grove', '竹林', 280, '#c9a86a', '#70511c', '#e6f0cc', 'grove', ['#4a3018', '#80582c', '#c09058'], '#5a9a32'],
-    ['lava', '熔岩', 400, '#8a8078', '#3c342e', '#2a1a18', 'cracks', ['#3c3430', '#7a6c62', '#cabcae'], '#ff7a20'],
+    ['lava', '熔岩', 400, '#8a8078', '#3c342e', '#8c6254', 'cracks', ['#3c3430', '#7a6c62', '#cabcae'], '#ff7a20'],
     ['glacier', '冰川', 350, '#a8d0ec', '#4a78a0', '#d4eefc', 'cracks', ['#2a5a88', '#4a88bc', '#b0dcf8'], '#4a90c8'],
     ['oasis', '沙漠綠洲', 300, '#b8743c', '#66340e', '#f2d492', 'dunes', ['#2f6a3a', '#4f9a54', '#a8dc90'], '#c88838'],
     ['sky', '藍天白雲', 220, '#f4f0e4', '#9a9478', '#8cccf6', 'clouds', ['#2a5a8a', '#4a88c0', '#b8e0fc'], '#ffffff'],
@@ -309,7 +309,7 @@ const Looks = (() => {
     ['milkyway', '銀河', 450, '#9a80e0', '#3a2278', '#0c0a24', 'galaxy', ['#3a2a7a', '#6e58c0', '#c8b8fc'], '#c890ff'],
     ['seigaiha', '青海波', 300, '#d8b860', '#7a5a14', '#1e3c72', 'seigaiha', ['#8a6a20', '#d0a840', '#ffe8a0'], '#a8c8f4'],
     ['asanoha', '麻葉紋', 300, '#8a5a3a', '#43240e', '#f4ead2', 'asanoha', ['#5a3a20', '#8a6038', '#c8a070'], '#a87848'],
-    ['stained', '彩繪玻璃', 450, '#6a6a72', '#26262c', '#3a3a48', 'stained', ['#26262c', '#55555e', '#b0b0bc'], '#202028'],
+    ['stained', '彩繪玻璃', 450, '#6a6a72', '#26262c', '#f4f1ea', 'stained', ['#26262c', '#55555e', '#b0b0bc'], '#202028'],
     ['splash', '潑墨', 300, '#e4e0d8', '#8a847a', '#fbf8f2', 'splash', ['#222228', '#4a4a54', '#9a9aa4'], '#e8506a'],
     ['inkhill', '水墨山水', 400, '#9a7a52', '#4a3418', '#f2ecdc', 'inkhill', ['#3a3430', '#6a605a', '#b0a69c'], '#3a4448'],
     ['taijiboard', '太極', 500, '#d8b860', '#70541a', '#dce8e0', 'taiji', ['#2a3a38', '#4a625e', '#a0bcb4'], '#22302e'],
@@ -318,7 +318,7 @@ const Looks = (() => {
     ['neon', '霓虹格線', 400, '#40e0e0', '#107078', '#140a2a', 'neon', ['#8a1a80', '#e040c8', '#ffb0f4'], '#30e8f0'],
     ['chess', '西洋棋盤', 300, '#8a5a30', '#3c2008', '#f0d9b5', 'chess', ['#3a2410', '#6a4824', '#b08858'], '#b58863'],
     ['blocks', '彩色積木', 300, '#f4f4f4', '#9a9a9a', '#f8f4ea', 'blocks', ['#34343c', '#60606c', '#b0b0bc'], '#3a7ad0'],
-    ['dart', '飛鏢靶', 350, '#c8c8cc', '#56565c', '#1c1c20', 'target', ['#8a8a92', '#c0c0c8', '#f4f4f8'], '#d8343c'],
+    ['dart', '飛鏢靶', 350, '#8a6a44', '#452e16', '#f0e8d4', 'target', ['#3a2a1c', '#6a5038', '#b89c78'], '#d8343c'],
     ['luckycoin', '新年金幣', 350, '#f4cc58', '#8a6008', '#b8141e', 'coins', ['#8a6000', '#d8a820', '#ffe880'], '#ffd858'],
     ['firework', '煙火', 400, '#7a80c0', '#242860', '#0e1030', 'firework', ['#40447a', '#767cc0', '#c8ccfc'], '#ffd860'],
     ['lantern', '燈籠', 350, '#e8b448', '#7a5008', '#3a1420', 'lantern', ['#7a5008', '#c88c18', '#ffd870'], '#ff4a30'],
@@ -336,6 +336,7 @@ const Looks = (() => {
   // ── 2026-12-27 特殊檯面的畫法 ──
   const poly = (g, c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); g.fill(); };
   const scatter = (W, H, rnd, step, fn) => { for (let y = step / 2; y < H + step / 2; y += step) for (let x = step / 2; x < W + step / 2; x += step) fn(x + (rnd() - .5) * step * .6, y + (rnd() - .5) * step * .6); };
+  const WASH = { stained: .66, taiji: .68, target: .35, cracks: .25, blocks: .55, cow: .6, chess: .4, circuit: .4, inkhill: .4, splash: .3, coins: .35, pumpkin: .3, lantern: .3 };
   const EXTRA = {
     lily(g, W, H, rnd, ink) { scatter(W, H, rnd, 62, (x, y) => { for (let k = 1; k < 4; k++) arc(g, '#ffffff2a', 1, x + 22, y + 20, k * 7);
       const r = 10 + rnd() * 11, a = rnd() * TAU; g.fillStyle = ink + 'cc'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a, a + TAU - .7); g.fill();
@@ -378,7 +379,7 @@ const Looks = (() => {
       for (let y = hz, d = 8; y < H; y += d, d *= 1.18) line(g, ink + '88', 1.4, 0, y, W, y); for (let k = -10; k <= 10; k++) line(g, ink + '88', 1.4, W / 2 + k * W * .04, hz, W / 2 + k * W * .22, H); },
     chess(g, W, H, rnd, ink) { const s = W / 8; for (let y = 0, r = 0; y < H; y += s, r++) for (let i = 0; i < 8; i++) if ((i + r) & 1) { g.fillStyle = ink; g.fillRect(i * s, y, s + .5, s + .5); } },
     blocks(g, W, H, rnd) { const c = ['#e8484c', '#3a7ad0', '#f4c020', '#3aa858']; for (let y = 2, r = 0; y < H; y += 30, r++) for (let x = (r % 2) * -30 + 2; x < W; x += 60) { const col = c[rnd() * 4 | 0]; g.fillStyle = col + '66'; g.fillRect(x, y, 56, 26); for (const d of [15, 41]) { dot(g, x + d, y + 14, 8, col + '55'); dot(g, x + d, y + 12, 8, col + '99'); } } },
-    target(g, W, H, rnd, ink) { const x = W / 2, y = H / 2, R0 = Math.hypot(W, H) / 2; for (let i = 0; i < 20; i++) if (i & 1) { g.fillStyle = '#e8d8b855'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, R0, i * TAU / 20, (i + 1) * TAU / 20); g.fill(); }
+    target(g, W, H, rnd, ink) { const x = W / 2, y = H / 2, R0 = Math.hypot(W, H) / 2; for (let i = 0; i < 20; i++) if (i & 1) { g.fillStyle = '#4a40302e'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, R0, i * TAU / 20, (i + 1) * TAU / 20); g.fill(); }
       for (const [r, c] of [[.44, ink], [.28, '#2a8a50'], [.12, ink]]) arc(g, c + 'cc', W * .035, x, y, W * r); dot(g, x, y, W * .04, '#2a8a50'); },
     coins(g, W, H, rnd, ink) { scatter(W, H, rnd, 52, (x, y) => { const r = 9 + rnd() * 6; dot(g, x, y, r, ink + 'bb'); arc(g, '#8a5a0088', 1.5, x, y, r * .78); g.fillStyle = '#b8141e'; g.fillRect(x - r * .25, y - r * .25, r * .5, r * .5); }); },
     firework(g, W, H, rnd, ink) { const c = [ink, '#ff6090', '#60e8ff', '#90ff80', '#c890ff']; scatter(W, H, rnd, 76, (x, y) => { const col = c[rnd() * c.length | 0], r = 14 + rnd() * 18; for (let k = 0; k < 14; k++) { const a = k * TAU / 14; line(g, col + '99', 1.4, x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); dot(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 1.5, col); } }); },
@@ -409,7 +410,11 @@ const Looks = (() => {
   function paint(g, b, W, H, rnd) {
     const [, , , , , floor, kind, , ink] = b;
     g.fillStyle = floor; g.fillRect(0, 0, W, H);
-    if (EXTRA[kind]) return EXTRA[kind](g, W, H, rnd, ink, floor);
+    if (EXTRA[kind]) {
+      EXTRA[kind](g, W, H, rnd, ink, floor);
+      if (WASH[kind]) { g.globalAlpha = WASH[kind]; g.fillStyle = floor; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }   // 花樣刷淡，牆、洞、球才看得清楚
+      return;
+    }
     const soft = a => ink + Math.round(a * 255).toString(16).padStart(2, '0');
     const full = ink.length === 4 ? (i => '#' + [...ink.slice(1)].map(c => c + c).join('') + i) : null;
     const col = a => full ? full(Math.round(a * 255).toString(16).padStart(2, '0')) : soft(a);
