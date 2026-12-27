@@ -286,7 +286,7 @@
     const gift = questAdd({ t: 'win', run: true, falls: run.falls, rating: 0, secs: time, stars: got.size, item: usedItem, classic: !save.orb });
     run.used += time; run.n++; [659, 988].forEach((f, k) => tone(f, .2, .2, 'sine', k * .08));
     if (run.type === 'rush' && run.used >= 120) return endRun();
-    popup('過關！', `${gift ? gift.slice(4) + '<br>' : ''}已經過 <b>${run.n}</b> 關${run.type === 'rush' ? `　剩 ${Math.ceil(120 - run.used)} 秒` : run.type === 'life' ? `　${'❤️'.repeat(run.lives)}` : ''}`, [['下一關', nextRun], ['結束', endRun, true]]);
+    popup('過關！', `${gift ? gift.slice(4) + '<br>' : ''}已經過 ${run.n} 關${run.type === 'rush' ? `　剩 ${Math.ceil(120 - run.used)} 秒` : run.type === 'life' ? `　${'❤️'.repeat(run.lives)}` : ''}`, [['下一關', nextRun], ['結束', endRun, true]]);
   }
 
   /* ---------- 扭蛋、轉盤、稱號、音樂 ---------- */
@@ -1314,7 +1314,7 @@
       ['🎪 遊樂場和道具', ul([...Object.values(RUNS).map(r => `<b>${r[0]}</b>：${r[1]}`), '挑戰結束後，每過 1 關得 🪙8。', ...Object.values(ITEMS).map(x => `<b>${x[0]} ${x[1]}</b>：${x[3]}`), '雙珠和每日挑戰不能用道具。', '扭蛋 🪙50 一次，重複退 15，36 張全收齊送 1000。幸運轉盤每天免費一次。', `稱號看「評分星＋貼紙數」：${TITLES.map(t => `${t[1]}(${t[0]})`).join('、')}`])],
       ['💾 紀錄和離線', ul(['第一次要連網打開，之後沒網路也能玩。', '紀錄存在自己的手機裡，別人看不到。玩到一半關掉的那一關不會存。', '「紀錄」右上角的「備份」可以存成檔案，換手機時放回來。', 'iPhone 建議「加入主畫面」後，固定從那個圖示玩。'])],
       ['🛡️ 安全和隱私', ul(['走路、騎車、開車時不要玩。累了就休息。', '只做匿名次數統計（打開、開始、過關、點贊助的次數），不收集個人資料，沒有廣告。紀錄只存在你的手機。', '刪掉主畫面的圖示，紀錄會一起不見，刪之前先備份。'])],
-      ['🌐 About (English)', ul(['<b>Marble Box</b>: tilt your phone to roll the marble into the green circle. Do not fall into the holes.', 'iPhone: open in Safari, tap <b>Allow</b> for motion access, then Add to Home Screen. Android: open in Chrome.', 'The angle you hold the phone when you start counts as level.', 'No ads, no tracking, no personal data. Your progress stays on your phone.', 'Do not play while walking, cycling or driving.', 'Created by Joanne © 2026. All rights reserved.'])]
+      ['🌐 About (English)', ul(['<b>Marble Box</b>: tilt your phone to roll the marble into the green circle. Do not fall into the holes.', 'iPhone: open in Safari, tap <b>Allow</b> for motion access, then Add to Home Screen. Android: open in Chrome.', 'The way you hold the phone when you start counts as level.', 'No ads and no personal data: only anonymous counts (opens, starts, clears, donation clicks). Your progress stays on your phone.', 'Do not play while walking, cycling or driving.', 'Created by Joanne © 2026. All rights reserved.'])]
     ];
     popup('遊戲規則', `點標題打開<div class="rules">${parts.map(([t, b]) => `<details><summary>${t}</summary>${b}</details>`).join('')}</div>`, [['知道了', menu]]);
     $('card').scrollTop = 0;
