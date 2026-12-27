@@ -288,7 +288,6 @@ const Looks = (() => {
     ['mint', '薄荷格子', 180, '#48b098', '#1c6a58', '#e2faf2', 'check', ['#1c6a58', '#38a088', '#90d8c4'], '#48b098'],
     ['lemonade', '檸檬格子', 180, '#e8c020', '#8a6a00', '#fffad8', 'check', ['#4a7a1c', '#74a834', '#b8e07a'], '#e8c020'],
     ['navy', '海軍藍', 200, '#c8a050', '#6e5010', '#1c2c52', 'twill', ['#8a7a58', '#d8c490', '#fff4d0'], '#a8c0f0'],
-    ['cherrydot', '紅底點點', 200, '#f0e0c0', '#a08858', '#c8303c', 'dots', ['#a89068', '#e8d4a8', '#fff8e4'], '#fff'],
     ['blueprint', '藍圖紙', 220, '#c8d4e8', '#6a7898', '#2458a8', 'grid', ['#7a90b8', '#c0d0f0', '#fff'], '#c8e0ff'],
     ['frosting', '糖霜', 250, '#f0a0c0', '#a85078', '#fdf4ff', 'dots', ['#6a58a8', '#a088d8', '#d8c8f8'], '#e870a8'],
     ['silent', '雪夜', 300, '#8ab0d8', '#3a5a88', '#1a2850', 'snowfall', ['#5a7aa8', '#a8c8f0', '#f0f8ff'], '#fff']
@@ -386,7 +385,7 @@ const Looks = (() => {
     ['和風藝術', 'seigaiha asanoha inkhill taijiboard'.split(' ')],
     ['復古遊戲', 'circuit pixel neon chess'.split(' ')],
     ['節慶', 'noel s_gold30 luckycoin firework lantern pumpkin cane'.split(' ')],
-    ['甜蜜可愛', 'matcha lavender peach choco mint lemonade cherrydot frosting lovely gingham melonskin paws'.split(' ')],
+    ['甜蜜可愛', 'matcha lavender peach choco mint lemonade frosting lovely gingham melonskin paws'.split(' ')],
   ];
 
   function paint(g, b, W, H, rnd) {
