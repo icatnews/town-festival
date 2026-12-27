@@ -1102,6 +1102,8 @@
       r = r.replace(/(\d+)-day streak/g, '$1-day run');
       const one = { 第: 'No.', 個: '', 開啟: 'to open', 關: 'levels', '關　🏆 新紀錄！': 'levels　🏆 New record!', 剩: 'left', 開: 'on', 關閉: 'off' };
       if (r.trim() in one) r = r.replace(r.trim(), one[r.trim()]);
+      r = r.replace(/(\d) 開啟$/, '$1 to open');
+      r = r.replace(/(\d) 開啟$/, '$1 to open');
       r = r.replace(/(Music: ?)關/, '$1off').replace(/(Music: ?)開/, '$1on');
       const u = r.trim();
       if (u.length === 1 && D[u]) r = r.replace(u, D[u]);
