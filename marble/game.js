@@ -67,7 +67,9 @@
     });
     ctx.globalAlpha = 1;
   }
-  let shopTab = 'orb', shopCat = '寶石';
+  let shopTab = 'orb', shopCat = '寶石', boardCat = '材質';
+  const BLOOK = { 材質: '🧱', 自然: '🌿', 海天: '🌊', 和風藝術: '🎨', 復古遊戲: '🕹️', 節慶: '🏮', 甜蜜可愛: '🍬' };
+  const boardsIn = c => Looks.BOARDCATS.find(x => x[0] === c)[1];
   const CATS = ['寶石', '彈珠', '花紋', '球類', '星球', '水果', '點心', '動物', '花草', '海洋', '交通', '表情', '特別'];
   // [種類, id, 名字, 價錢, 是不是用任務章]
   const exclusive = id => id.startsWith('q_');
@@ -93,9 +95,9 @@
     };
     const mine = goods().filter(x => x[0] !== 'tail' && save.owned.includes(x[1])).length, all = goods().filter(x => x[0] !== 'tail').length;
     const inCat = c => goods().filter(x => x[0] === 'orb' && (Looks.ORBS.find(o => o[0] === x[1]) || [0, '特別'])[1] === c);
-    const key = shopTab === 'orb' ? shopCat : shopTab === 'board' ? '檯面' : shopTab === 'ex' ? '限定' : '拖尾', [icon_, dark, light] = SHOPLOOK[key];
-    const list = shopTab === 'orb' ? inCat(shopCat) : goods().filter(x => shopTab === 'ex' ? x[4] : shopTab === 'board' ? x[0] === 'board' && !x[4] : x[0] === 'tail');
-    const cats = shopTab !== 'orb' ? '' : `<div class="shelfs">${CATS.map(c => `<button data-cat="${c}" class="shelf${c === shopCat ? ' sel' : ''}" style="--d:${SHOPLOOK[c][1]};--l:${SHOPLOOK[c][2]}"><i>${SHOPLOOK[c][0]}</i>${c}</button>`).join('')}</div>`;
+    const key = shopTab === 'orb' ? shopCat : shopTab === 'board' ? '檯面' : shopTab === 'ex' ? '限定' : '拖尾', [icon0, dark, light] = SHOPLOOK[key], icon_ = shopTab === 'board' ? BLOOK[boardCat] : icon0;
+    const list = shopTab === 'orb' ? inCat(shopCat) : goods().filter(x => shopTab === 'ex' ? x[4] : shopTab === 'board' ? x[0] === 'board' && boardsIn(boardCat).includes(x[1]) : x[0] === 'tail');
+    const cats = shopTab === 'board' ? `<div class="shelfs four">${Looks.BOARDCATS.map(([c]) => `<button data-bcat="${c}" class="shelf${c === boardCat ? ' sel' : ''}"><i>${BLOOK[c]}</i>${c}</button>`).join('')}</div>` : shopTab !== 'orb' ? '' : `<div class="shelfs">${CATS.map(c => `<button data-cat="${c}" class="shelf${c === shopCat ? ' sel' : ''}" style="--d:${SHOPLOOK[c][1]};--l:${SHOPLOOK[c][2]}"><i>${SHOPLOOK[c][0]}</i>${c}</button>`).join('')}</div>`;
     const off = shopTab === 'tail' ? `<button data-off="1" class="ware${save.tail ? '' : ' sel'}"><i class="em">🚫</i><b>不要拖尾</b><small class="${save.tail ? 'has' : 'on'}">${save.tail ? '免費' : '✓ 使用中'}</small></button>` : '';
     popup('金幣商店', `<span class="wallet">🪙 <b>${save.coins}</b><em>🎖️ 任務章 ${save.tickets}　已收藏 ${mine}／${all}</em></span><span class="tabs3">${[['orb', '鋼珠'], ['board', '檯面'], ['tail', '拖尾'], ['ex', '限定']].map(([k, n]) => `<button data-tab="${k}" class="tab${k === shopTab ? ' sel' : ''}">${n}</button>`).join('')}</span>${cats}<span class="shelfbox" style="--d:${dark};--l:${light}"><span class="shelfname">${icon_} ${key}<em>已收 ${list.filter(x => save.owned.includes(x[1])).length}／${list.length}</em></span><span class="wares">${off}${list.map(item).join('')}</span></span>`,
       [['回收藏櫃', collection], ['完成', menu, true]]);
@@ -106,6 +108,7 @@
       const d = b.dataset;
       if (d.tab) { shopTab = d.tab; return shop(); }
       if (d.cat) { shopCat = d.cat; return shop(true); }
+      if (d.bcat) { boardCat = d.bcat; return shop(true); }
       if (d.off) { save.tail = ''; store(); return shop(true); }
       const [kind, id, , price, ticket] = goods().find(x => x[1] === d.id), purse = ticket ? 'tickets' : 'coins';
       if (!save.owned.includes(id)) {
@@ -1379,7 +1382,9 @@
     const nums = save.owned.filter(id => id.startsWith('n_'));
     list.push(['編號珠', '#fde3d8', nums.map(id => ['orb', id, Looks.find(id)[2]]), Infinity]);
     const boxes = BOXES.map((v, k) => ['box', k, v[0]]).filter(x => unlocked(BOXES, x[1], have));
-    list.push(['檯面', '#c9e4d6', boxes.concat(Looks.BOARDS.filter(b => mine(b[0])).map(b => ['board', b[0], b[1]])), BOXES.length + Looks.BOARDS.length]);
+    list.push(['原木檯面', '#c9e4d6', boxes, BOXES.length]);
+    for (const [cat, ids] of Looks.BOARDCATS) list.push([`${cat}檯面`, '#c9e4d6', ids.filter(mine).map(id => ['board', id, Looks.board(id)[1]]), ids.length]);
+    list.push(['限定檯面', '#c9e4d6', Looks.BOARDS.filter(b => b[0].startsWith('q_') && mine(b[0])).map(b => ['board', b[0], b[1]]), Looks.BOARDS.filter(b => b[0].startsWith('q_')).length]);
     const tails = SHOP.filter(x => x[0] === 'tail');
     list.push(['拖尾', '#ffd1ee', [['tail', '', '不要拖尾']].concat(tails.filter(x => mine(x[1])).map(x => ['tail', x[1], x[2].replace(/^\S+ /, '')])), tails.length]);
     return list;
