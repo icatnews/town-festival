@@ -1482,7 +1482,7 @@
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('by').addEventListener(t, letGo));
   $('by').addEventListener('contextmenu', e => e.preventDefault());
   $('who').onclick = choosePlayer;
-  $('bag').onclick = collection;
+  $('bag').onclick = () => shop();
   $('quest').onclick = questBoard;
   $('daily').onclick = () => start('d' + today());
 
