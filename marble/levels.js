@@ -438,6 +438,7 @@
       const kind = KINDS[k < 50 ? (k - 10) / 8 | 0 : (k * 7) % 5], f = { twin: 1 };
       f[kind] = kind === 'magnet' ? (k % 2 ? 1 : -1) : 1;
       const lv = make(0, { cfg: [6 + k % 3, 8 + k % 4, kind === 'plates' ? 0 : .12, Math.min(9, 3 + (k / 10 | 0)), Math.min(4, 1 + (k / 15 | 0)), 0, f], seed: i * 577 + 13 });
+      if (kind === 'mirror') openWay(lv);
       lv.kind = kind; return lv;
     }
     const lv = make(0, { cfg: [Math.min(8, 6 + (k / 12 | 0)), Math.min(12, 9 + (k / 10 | 0)), .08, Math.min(14, 8 + (k / 8 | 0)), Math.min(5, 2 + (k / 15 | 0)), 0, {}], seed: i * 577 + 13 });
@@ -445,6 +446,38 @@
     lv.blind = (k >= 20 && k < 30) || (k >= 30 && k % 2 === 1);    // 連牆都會隱形
     return lv;
   };
+
+  // 鏡像珠兩顆方向相反，沒辦法靠邊閃洞：找一組「踩到最少洞」的走法，把擋在那條路上的洞拿掉
+  function openWay(lv) {
+    const C = lv.cols, R = lv.rows, cell = p => Math.floor(p[1]) * C + Math.floor(p[0]);
+    const walls = new Set(lv.walls.map(String));
+    const step = (c, d) => {
+      const x = c % C, y = c / C | 0, nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+      if (nx < 0 || ny < 0 || nx >= C || ny >= R) return c;
+      const seg = DIRS[d][0] ? [Math.max(x, nx), y, Math.max(x, nx), y + 1] : [x, Math.max(y, ny), x + 1, Math.max(y, ny)];
+      return walls.has(String(seg)) ? c : ny * C + nx;
+    };
+    const holes = new Set(lv.holes.map(cell)), g1 = cell(lv.goal), g2 = cell(lv.goal2);
+    const first = { a: cell(lv.start), b: cell(lv.start2), la: 0, lb: 0, cost: 0, from: null };
+    const buckets = [[first]], best = new Map();
+    for (let w = 0; w < buckets.length; w++) for (let i = 0; i < (buckets[w] || []).length; i++) {
+      const q = buckets[w][i];
+      if (q.la && q.lb) {                          // 找到了：沿路上的洞拿掉
+        const used = new Set();
+        for (let p = q; p; p = p.from) { used.add(p.a); used.add(p.b); }
+        lv.holes = lv.holes.filter(h => !used.has(cell(h)));
+        return;
+      }
+      for (let d = 0; d < 4; d++) {
+        const a = q.la ? q.a : step(q.a, d), b = q.lb ? q.b : step(q.b, (d + 2) % 4);
+        if (a === b) continue;
+        const la = q.la || +(a === g1), lb = q.lb || +(b === g2), key = `${a},${b},${la},${lb}`;
+        const cost = q.cost + (a !== q.a && holes.has(a) ? 1 : 0) + (b !== q.b && holes.has(b) ? 1 : 0);
+        if (best.has(key) && best.get(key) <= cost) continue;
+        best.set(key, cost); (buckets[cost] = buckets[cost] || []).push({ a, b, la, lb, cost, from: q });
+      }
+    }
+  }
 
   // 無限模式：關卡號碼就是亂數種子，越後面越大、機關越多
   function endless(n) {
