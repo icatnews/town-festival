@@ -121,7 +121,7 @@
   }
 
   /* ---------- 魔王：每章最後一關 ---------- */
-  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬'], ['🦂', '🪨'], ['🧛', '🦇'], ['🤡', '🎈']];
+  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬'], ['🦂', '🪨'], ['🧛', '🦇'], ['🤡', '🎈'], ['🧲'], ['📻', '🎵'], ['🏗️', '📦']];
   const bossFor = i => !daily && i < Levels.count && i % 20 === 19 ? { c: i / 20 | 0, face: BOSSES[i / 20 | 0][0], shot: BOSSES[i / 20 | 0][1] } : null;
   function resetBoss() {
     shots = [];
@@ -137,10 +137,10 @@
       return d < .38;
     }
     if (t >= foe.next) {                                // 噴射型：朝鋼珠目前的位置丟
-      foe.next = t + 4.8 - boss.c * .1; const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = 1.15 + boss.c * .05;
+      foe.next = t + (boss.c === 14 ? 9 : 4.8 - boss.c * .1); const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = boss.c === 14 ? .9 : 1.15 + boss.c * .05;
       shots.push({ x: foe.x, y: foe.y, vx: dx / d * v, vy: dy / d * v }); tone(150, .3, .2, 'sawtooth', 0, 300);
     }
-    shots = shots.filter(q => q.x > 0 && q.y > 0 && q.x < lv.cols && q.y < lv.rows && !lv.walls.some(w => Levels.segDist(q.x, q.y, w) < .1));   // 牆會擋住
+    shots = shots.filter(q => q.x > 0 && q.y > 0 && q.x < lv.cols && q.y < lv.rows && !lv.walls.some(w => Levels.segDist(q.x, q.y, w) < .1) && !crates.some(c => Math.abs(q.x - c.x - .5) < .4 && Math.abs(q.y - c.y - .5) < .4));   // 牆會擋住
     return shots.some(q => { q.x += q.vx * dt; q.y += q.vy * dt; return Math.hypot(q.x - ball.x, q.y - ball.y) < R + .13; });
   }
   function drawBoss(now) {
@@ -355,6 +355,12 @@
     ['movewall', v => v.torch && v.tide.length, '🧱 ⏱️', '移動的牆', '牆會自己開開關關，看準時機。'],
     ['tramp', v => v.tramp.length, '⚪⤴️ 🕳️', '彈跳床', '踩到會彈起來，短時間可以飛過洞。'],
     ['disc', v => v.disc.length, '🎡 🔄', '旋轉盤', '會帶著鋼珠轉圈，看準方向再出去。'],
+    ['mags', v => v.mags.length, '🔵⬅️⚪　🔴➡️', '磁鐵', '藍色磁鐵把鋼珠吸過去，紅色磁鐵把鋼珠推開，傾斜手機跟它拔河。'],
+    ['swaps', v => v.swaps.length, '⚪➡️🔘　🔵⇄🔴', '切換鈕', '滾過圓形切換鈕，所有磁鐵紅藍對調。'],
+    ['notes', v => v.notes.length, '1️⃣➡️2️⃣➡️3️⃣', '音樂盒', '照號碼順序撞音符，全部撞完終點才打開。'],
+    ['hear', v => v.hear, '👂➡️🎵', '聽順序', '開始時音符會照順序亮一次，記下來再照著撞。'],
+    ['strict', v => v.strict, '❌➡️🔁', '撞錯重來', '撞錯順序，要從第一個音重新開始。'],
+    ['crates', v => v.crates.length, '⚪➡️📦➡️🕳️', '推箱子', '頂著箱子傾斜，箱子會滑一格。推進壕溝就填平，可以走過去。卡住了按「重來」。'],
     ['tide', v => v.tide.length && !v.torch,  '🚧 ⏱️', '潮汐閘門', '定時開開關關。'],
     ['key', v => v.key, '🔑 ➡️ 🚪', '鑰匙', '先拿鑰匙，柵欄才會打開。'],
     ['need', v => v.need, '⭐⭐⭐ ➡️ 🔓', '星座鎖', '三顆星全拿到，終點才打開。'],
@@ -371,6 +377,8 @@
   function setPar() {
     const path = Levels.solve(lv, lv.start, lv.goal);
     par = (path ? path.length / 12 * 1.5 : lv.cols * lv.rows * .4) * (lv.key || lv.need ? 1.7 : 1) * (lv.start2 ? 2 : 1) + 8 + (lv.peek || 0);
+    if (lv.notes.length) par += lv.notes.length * 7 + demoLen();
+    if (lv.crates.length) { const r = Levels.solveCrates(lv, 0, lv.crates.map(c => c[1] * lv.cols + c[0]), lv.pits.map(c => c[1] * lv.cols + c[0])); par = 20 + (r ? r.pushes : 6) * 9; }
     par = Math.round(par);
   }
   function confetti() {
@@ -492,19 +500,34 @@
   // 旋轉木盒：每隔幾秒轉半圈
   const angle = () => { if (!lv.flip) return 0; const t = Math.max(0, time - tries), k = t / lv.flip | 0; return k ? (k - 1 + Math.min(1, (t - k * lv.flip) / 1.2)) * Math.PI : 0; };
   const forest = () => th() === 1, snowy = () => th() === 2, ocean = () => th() === 3, space = () => th() === 4;
-  const locked_ = () => lv.need && got.size < lv.stars.length;
+  const locked_ = () => (lv.need && got.size < lv.stars.length) || noteNo < lv.notes.length;
+  // 音樂盒：撞到第幾個音、剛剛踩在哪個鈕上。磁鐵：紅藍有沒有對調。倉庫：箱子和壕溝
+  let noteNo = 0, onNote = -1, swapped = false, onSwap = -1, crates = [], pits = [], filled = [], push = { n: -1, t: 0 }, demoShown = -1, keepCrates = false;
+  const NOTE_HZ = [523, 659, 784, 880, 1047, 1175], NOTE_COLOR = ['#ff6b81', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc'];
+  const demoLen = () => lv.hear ? lv.notes.length * .7 + .8 : 0;
+  const demoing = () => time - tries < demoLen();
+  const resetCrates = () => { crates = lv.crates.map(([x, y]) => ({ x, y, fx: x, fy: y, a: 1 })); pits = lv.pits.map(p => p.slice()); filled = []; push = { n: -1, t: 0 }; };
+  const cellNo = (x, y) => y * lv.cols + x;
+  const solveNow = () => Levels.solveCrates(lv, cellNo(Math.max(0, Math.min(lv.cols - 1, Math.floor(ball.x))), Math.max(0, Math.min(lv.rows - 1, Math.floor(ball.y)))), crates.map(c => cellNo(c.x, c.y)), pits.map(p => cellNo(p[0], p[1])));
   let dizzy = 0, float_ = 0, usedBubble = false, hop = -1, face = Math.PI / 2;
   const shutTide = t => Math.sin(clock * 1.25 + t.phase) > .15;
   const peeking = () => lv.peek && time - tries < lv.peek;
   let tries = 0;
   const driftAt = b => { const e = Math.max(-1, Math.min(1, Math.sin(clock * 1.3 + b.phase) * 1.7)) * .23; return [b.x + b.dx * e, b.y + b.dy * e]; };
   const skinned = () => { const b = Looks.board(save.board); return b ? [b[3], b[4], b[5]] : null; };
-  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 9 ? ['#d9a55a', '#8a5a22', '#f3dcae'] : th() === 10 ? ['#5a4a72', '#241c36', '#b8a9c9'] : th() === 11 ? ['#3fb6c9', '#d2486b', '#fff1d6'] : null) || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 9 ? ['#d9a55a', '#8a5a22', '#f3dcae'] : th() === 10 ? ['#5a4a72', '#241c36', '#b8a9c9'] : th() === 11 ? ['#3fb6c9', '#d2486b', '#fff1d6'] : th() === 12 ? ['#7d8ea8', '#35405a', '#d9e0ea'] : th() === 13 ? ['#7b5fc0', '#3a2766', '#efe6fb'] : th() === 14 ? ['#b5864f', '#5f3d1d', '#e6d2ae'] : null) || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
     const shut = lv.gate && !hasKey ? [lv.gate] : [];
     const star = lv.need && lv.stars.find((p, i) => !got.has(i));
+    if (noteNo < lv.notes.length) return Levels.solve(lv, from, lv.notes[noteNo]) || hintPath;
+    if (lv.crates.length) {                          // 倉庫：指到下一個要推的箱子背後，再指進箱子
+      const r = solveNow(), mid = c => [c % lv.cols + .5, (c / lv.cols | 0) + .5];
+      if (!r) return null;
+      if (!r.first) return [from, lv.goal];
+      return [from, mid(r.first[2]), mid(r.first[0])];
+    }
     const tries = [star, !star && lv.goal, lv.key && !hasKey && lv.key, lv.portal && lv.portal.a];
     for (const to of tries) { if (!to) continue; const p = Levels.solve(lv, from, to, shut); if (p) return p; }
     return hintPath;
@@ -666,6 +689,45 @@
       ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = cell * .08; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .3, 0, 7); ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * (.1 + .05 * Math.sin(now / 200)), 0, 7); ctx.stroke();
     }
+    for (const [x, y] of filled) {                     // 填平的壕溝
+      ctx.fillStyle = '#b98a4e'; ctx.fillRect(x * cell + 2, y * cell + 2, cell - 4, cell - 4);
+      ctx.strokeStyle = 'rgba(80,50,20,.55)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (const o of [.34, .66]) { ctx.moveTo(x * cell + 3, (y + o) * cell); ctx.lineTo((x + 1) * cell - 3, (y + o) * cell); }
+      ctx.stroke();
+    }
+    for (const [x, y] of pits) {
+      const g2 = ctx.createLinearGradient(0, y * cell, 0, (y + 1) * cell); g2.addColorStop(0, '#0d0906'); g2.addColorStop(1, '#4a3420');
+      ctx.fillStyle = g2; ctx.fillRect(x * cell, (y + .06) * cell, cell, cell * .88);
+    }
+    for (const c of crates) {
+      const x = (c.fx + (c.x - c.fx) * c.a + .16) * cell, y = (c.fy + (c.y - c.fy) * c.a + .16) * cell, w = cell * .68;
+      ctx.fillStyle = 'rgba(40,20,5,.4)'; ctx.fillRect(x + cell * .06, y + cell * .08, w, w);
+      ctx.fillStyle = '#d99a4e'; ctx.fillRect(x, y, w, w);
+      ctx.strokeStyle = '#7a4a1c'; ctx.lineWidth = cell * .07; ctx.strokeRect(x + cell * .035, y + cell * .035, w - cell * .07, w - cell * .07);
+      ctx.lineWidth = cell * .05; ctx.beginPath(); ctx.moveTo(x + cell * .08, y + cell * .08); ctx.lineTo(x + w - cell * .08, y + w - cell * .08); ctx.moveTo(x + w - cell * .08, y + cell * .08); ctx.lineTo(x + cell * .08, y + w - cell * .08); ctx.stroke();
+    }
+    for (const [x, y, sign] of lv.mags) {
+      const now_ = sign * (swapped ? -1 : 1), rgb = now_ > 0 ? '40,120,235' : '230,60,60';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { const k = (now / 1300 + i / 3) % 1, q = now_ > 0 ? 1 - k : k; ctx.strokeStyle = `rgba(${rgb},${.55 * (now_ > 0 ? k : 1 - k)})`; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * (.22 + q * .7), 0, 7); ctx.stroke(); }
+      ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .2, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); icon('🧲', x, y, .24);
+    }
+    for (const [x, y] of lv.swaps) {
+      ctx.fillStyle = '#4a4f5a'; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .25, 0, 7); ctx.fill();
+      for (const [a0, col] of [[0, swapped ? '#e63c3c' : '#2878eb'], [Math.PI, swapped ? '#2878eb' : '#e63c3c']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .17, a0 + .8, a0 + .8 + Math.PI); ctx.fill(); }
+    }
+    if (lv.notes.length) lv.notes.forEach(([x, y], i) => {
+      const demo = demoing(), flash = demo && state !== 'ready' && i === demoShown, done = i < noteNo;
+      const hidden = lv.hear && !done && !flash;
+      ctx.fillStyle = hidden ? '#8d86a8' : NOTE_COLOR[i];
+      if (done || flash) { ctx.save(); ctx.shadowColor = NOTE_COLOR[i]; ctx.shadowBlur = 16; }
+      ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * (flash ? .38 : .28), 0, 7); ctx.fill();
+      if (done || flash) ctx.restore();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = i === noteNo && !lv.hear ? 4 : 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${cell * .32}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(hidden ? '♪' : done ? '✓' : String(i + 1), x * cell, y * cell);
+    });
     for (const j of lv.jelly) icon('🪼', ...bugAt(j), .4);
     if (lv.bubble && !usedBubble) icon('🫧', ...lv.bubble, .46);
   }
@@ -780,12 +842,18 @@
       const dx = ball.x - x, dy = ball.y - y, r_ = Math.hypot(dx, dy);
       if (r_ < .44 && !(hop > 0)) { const p = 9 * d * dt / Math.max(r_, .15); ball.vx += -dy * p; ball.vy += dx * p; }
     }
+    for (const [x, y, sign] of lv.mags) {
+      const dx = x - ball.x, dy = y - ball.y, d = Math.hypot(dx, dy);
+      if (d < 1.7 && d > .06 && !(float_ > 0) && !(frozen > 0)) { const p = 6 * (1 - d / 1.7) * sign * (swapped ? -1 : 1); ball.vx += dx / d * p * dt; ball.vy += dy / d * p * dt; }
+    }
+    if (boss && boss.c === 12 && foe && !(frozen > 0)) { const dx = foe.x - ball.x, dy = foe.y - ball.y, d = Math.hypot(dx, dy); if (d < 2.4 && d > .1) { ball.vx += dx / d * 4 * (1 - d / 2.4) * dt; ball.vy += dy / d * 4 * (1 - d / 2.4) * dt; } }
     const icy = lv.ice.some(([x, y]) => x === cx && y === cy);
     const muddy = lv.mud.some(([x, y]) => x === cx && y === cy);
     const drag_ = Math.exp((muddy ? -7 : icy || lv.slick ? -.3 : -1.6) * dt); ball.vx *= drag_; ball.vy *= drag_;
     const sp = Math.hypot(ball.vx, ball.vy), max = 7;
     if (sp > max) { ball.vx *= max / sp; ball.vy *= max / sp; }
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    if (crates.length) crateStep(dt, ix, iy);
     const min = (ball.r || R) + WALL;
     for (let pass = 0; pass < 2; pass++) for (const s of (lv.gate && !hasKey ? lv.walls.concat([lv.gate]) : lv.walls).concat(lv.tide.filter(shutTide).map(t => t.s),
       (lv.planks || []).filter(w => !broken.has(w)), lv.gates && !opened[ball.n || 0] ? [lv.gates[ball.n || 0]] : [])) {
@@ -803,6 +871,41 @@
         if (vn < -1.3) tone(170 + Math.random() * 40, .07, Math.min(.4, -vn * .06), 'triangle');
       }
     }
+  }
+
+  // 倉庫的箱子：實心方塊；頂著它傾斜一下下，就往前滑一格
+  function crateStep(dt, ix, iy) {
+    const br = ball.r || R, H = .34;
+    let touched = -1;
+    crates.forEach((c, n) => {
+      if (c.a < 1) c.a = Math.min(1, c.a + dt / .2);
+      const mx = c.x + .5, my = c.y + .5;
+      const qx = Math.max(mx - H, Math.min(mx + H, ball.x)), qy = Math.max(my - H, Math.min(my + H, ball.y));
+      let nx = ball.x - qx, ny = ball.y - qy, d = Math.hypot(nx, ny);
+      if (d >= br) return;
+      if (d === 0) { nx = ball.x - mx; ny = ball.y - my; d = Math.hypot(nx, ny) || 1; }
+      const ux = nx / d, uy = ny / d;
+      ball.x += ux * (br - d); ball.y += uy * (br - d);
+      const vn = ball.vx * ux + ball.vy * uy;
+      if (vn < 0) { ball.vx -= 1.2 * vn * ux; ball.vy -= 1.2 * vn * uy; if (vn < -1.3) tone(130, .08, Math.min(.35, -vn * .06), 'square'); }
+      const dx = Math.abs(ball.x - mx) > Math.abs(ball.y - my) ? (ball.x < mx ? 1 : -1) : 0, dy = dx ? 0 : (ball.y < my ? 1 : -1);
+      if (c.a === 1 && (dx ? Math.abs(ball.y - my) < H : Math.abs(ball.x - mx) < H) && ix * dx + iy * dy > .07) {
+        touched = n;
+        if (push.n !== n) push = { n, t: 0 };
+        push.t += dt;
+        if (push.t > .14) slide(n, dx, dy);
+      }
+    });
+    if (touched < 0) push.t = Math.max(0, push.t - dt * 2);
+  }
+  function slide(n, dx, dy) {
+    const c = crates[n], tx = c.x + dx, ty = c.y + dy, d = dx ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+    push = { n: -1, t: 0 };
+    if (!c || !lv.open[cellNo(c.x, c.y)][d] || crates.some(o => o.x === tx && o.y === ty) || (lv.goal[0] === tx + .5 && lv.goal[1] === ty + .5)) return tone(90, .12, .25, 'square');
+    Object.assign(c, { fx: c.x, fy: c.y, x: tx, y: ty, a: 0 }); tone(160, .22, .3, 'sawtooth', 0, 110);
+    const k = pits.findIndex(p => p[0] === tx && p[1] === ty);
+    if (k >= 0) { filled.push(pits.splice(k, 1)[0]); crates.splice(n, 1); tone(330, .2, .25, 'triangle', .16); tone(494, .3, .2, 'triangle', .26); }
+    if (showHint) hintPath = route();
   }
 
   // 蘑菇和甲蟲：把球彈開
@@ -824,6 +927,19 @@
     }
     if (lv.bubble && !usedBubble && near(lv.bubble, .35)) { usedBubble = true; float_ = 5; tone(600, .5, .2, 'sine', 0, 1400); }
     if (dizzy <= -1 && lv.jelly.some(j => near(bugAt(j), R + .14))) { dizzy = 2.5; tone(200, .5, .25, 'sawtooth', 0, 500); }
+    const at = lv.notes.findIndex(p => near(p, .3));
+    if (at >= 0 && at !== onNote) {
+      if (at === noteNo) {
+        noteNo++; tone(NOTE_HZ[at], .45, .3, 'sine'); tone(NOTE_HZ[at] * 2, .3, .08, 'sine'); hintPath = route(); footer();
+        if (noteNo === lv.notes.length) { [523, 659, 784, 659, 880, 1047, 784, 1319].forEach((f, k) => tone(f, .3, .2, 'triangle', .35 + k * .16)); }
+      } else if (at > noteNo) {
+        tone(150, .18, .25, 'triangle'); if (lv.strict && noteNo) { noteNo = 0; hintPath = route(); footer(); }
+      } else tone(NOTE_HZ[at], .2, .12, 'sine');
+    }
+    onNote = at;
+    const sw = lv.swaps.findIndex(p => near(p, .28));
+    if (sw >= 0 && sw !== onSwap) { swapped = !swapped; tone(swapped ? 440 : 660, .18, .25, 'square'); tone(swapped ? 660 : 440, .2, .2, 'square', .09); footer(); }
+    onSwap = sw;
     lv.stars.forEach((p, i) => { if (!got.has(i) && near(p, .35)) { got.add(i); tone(988, .18, .2, 'sine'); tone(1319, .25, .15, 'sine', .08); footer(); if (lv.need) hintPath = route(); } });
     if (lv.key && !hasKey && near(lv.key, .35)) { hasKey = true; tone(523, .15, .25, 'square'); tone(784, .3, .2, 'square', .12); hintPath = route(); footer(); }
     if (lv.clover && !usedClover && near(lv.clover, .35)) { usedClover = true; shield = 1; tone(700, .3, .2, 'sine', 0, 1100); footer(); }
@@ -838,6 +954,7 @@
   function check(now) {
     knock(); pickups();
     if (bossStep(1 / 960)) {
+      keepCrates = lv.crates.length > 0;
       state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx: ball.x, hy: ball.y }; falls++; tone(180, .6, .35, 'sawtooth', 0, 60); navigator.vibrate && navigator.vibrate(120); roll(0); footer(); return;
     }
     if (lv.lava && ball.y > lv.rows - Math.max(0, time - tries - 4) * lv.lava) {
@@ -852,6 +969,13 @@
       }
       if (saved && now - saved < 400) return;
       if (lv.peek) seen.add(lv.holes.findIndex(h => h[0] === hx && h[1] === hy));
+      state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx, hy }; falls++;
+      tone(260, .4, .35, 'sine', 0, 60); navigator.vibrate && navigator.vibrate(60); roll(0); footer(); return;
+    }
+    if (pits.length && !(float_ > 0) && pits.some(([x, y]) => Math.abs(ball.x - x - .5) < .4 && Math.abs(ball.y - y - .5) < .4)) {
+      if (shield) { shield = 0; ball.x -= ball.vx * .12; ball.y -= ball.vy * .12; ball.vx *= -1; ball.vy *= -1; saved = now; footer(); return; }
+      if (saved && now - saved < 400) return;
+      const hx = Math.floor(ball.x) + .5, hy = Math.floor(ball.y) + .5;
       state = 'fall'; fall = { t: now, x: ball.x, y: ball.y, hx, hy }; falls++;
       tone(260, .4, .35, 'sine', 0, 60); navigator.vibrate && navigator.vibrate(60); roll(0); footer(); return;
     }
@@ -893,6 +1017,11 @@
   }
   function advance(dt, now) {
     if (peeking()) return;
+    if (demoing()) {
+      const k = Math.floor((time - tries - .5) / .7);
+      if (k >= 0 && k < lv.notes.length && k !== demoShown) { demoShown = k; tone(NOTE_HZ[k], .45, .3, 'sine'); }
+      return;
+    }
     if (frozen > 0) { frozen -= dt; tries += dt; }
     if (balls) twinStep(dt); else { physics(dt); check(now); }
     runTick();
@@ -901,6 +1030,7 @@
   function respawn() {
     const from = cpHit ? lv.cp : lv.start;
     cracked = []; saved = 0; tries = time; dizzy = -1; float_ = 0; usedBubble = false; hop = -1; face = Math.PI / 2;
+    swapped = false; onSwap = -1; onNote = -1; demoShown = -1; if (keepCrates) keepCrates = false; else resetCrates();
     ball = { x: from[0], y: from[1], vx: 0, vy: 0 }; fall = null; state = 'play';
     balls = null; locked = []; opened = []; broken = new Set();
     if (lv.start2) {
@@ -956,6 +1086,10 @@
     if (lv.stars.length) bits.push(`⭐${got.size}/${lv.stars.length}${lv.need ? '（要全拿）' : ''}`);
     if (lv.key) bits.push(hasKey ? '🔑已拿到' : '🔑還沒拿');
     if (shield) bits.push('🍀保護中');
+    if (lv.notes.length) bits.push(noteNo < lv.notes.length ? `🎵 ${noteNo}/${lv.notes.length}` : '🎵 全部完成！');
+    if (lv.swaps.length) bits.push(swapped ? '🧲 紅藍對調中' : '藍吸・紅推');
+    else if (lv.mags.length) bits.push('藍吸・紅推');
+    if (lv.crates.length) bits.push('📦 推箱子填壕溝');
     if (lv.mirror) bits.push('⇄ 橘珠方向相反');
     if (lv.magnet) bits.push(lv.magnet > 0 ? '🧲 兩珠互相吸' : '🧲 兩珠互相推');
     if (lv.plates) bits.push('踏板開對方的門');
@@ -963,7 +1097,7 @@
     if (run) bits.unshift(run.type === 'rush' ? `⏱️${Math.max(0, Math.ceil(120 - spent()))} 秒` : run.type === 'life' ? '❤️'.repeat(Math.max(0, run.lives)) : run.mod);
     if (frozen > 0) bits.push('❄️ 凍結中');
     $('info').textContent = bits.join('　'); itemBar();
-    $('again').style.display = lv.start2 ? '' : 'none';
+    $('again').style.display = lv.start2 || lv.crates.length ? '' : 'none';
     $('hint').style.display = falls >= 5 ? '' : 'none';
     $('skip').style.display = !run && falls >= 5 && idx < Levels.count - 1 ? '' : 'none';
   }
@@ -971,7 +1105,8 @@
   const open = i => save.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
   const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖'],
     ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿'],
-    ['🏜️', '沙漠', '流沙・沙塵暴'], ['🏚️', '鬼屋', '手電筒・移動牆'], ['🎡', '遊樂園', '彈跳床・旋轉盤']];
+    ['🏜️', '沙漠', '流沙・沙塵暴'], ['🏚️', '鬼屋', '手電筒・移動牆'], ['🎡', '遊樂園', '彈跳床・旋轉盤'],
+    ['🧲', '磁鐵工廠', '吸力・推力'], ['🎵', '音樂盒', '照順序撞音符'], ['📦', '倉庫推箱', '推箱子填壕溝']];
   let homePage = null;
   let view = null;                                      // null＝首頁，0–4＝某一章的選關
   const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
@@ -1059,7 +1194,7 @@
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 500 && i < 600 ? label(i) : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     if (run) $('title').textContent = `${RUNS[run.type][0]} 第 ${run.n + 1} 關`;
     usedItem = false; got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
-    tail = []; setPar(); respawn(); footer(); state = 'ready'; layout(); ready();
+    tail = []; noteNo = 0; keepCrates = false; setPar(); respawn(); footer(); state = 'ready'; layout(); ready();
   }
   function ready(seen_) {
     state = 'ready'; roll(0);
@@ -1070,7 +1205,7 @@
       40: '藍色冰面很滑，早一點煞車！', 42: '有些冰洞靠近了才看得見，慢慢走。', 44: '冰洞會左右漂，等它漂開再過。', 46: '⏳ 限時！時間到冰就融了，要重來。',
       60: '藍色箭頭是洋流，會推著你走。', 62: '漩渦會把鋼珠吸過去，反方向用力傾斜！', 64: '潮汐閘門會開開關關，看準時機。',
       66: '🪼 碰到水母會暈，方向顛倒 2 秒！', 68: '🫧 吃到泡泡，5 秒內可以飄過洞。',
-      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
+      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 240: '🧲 磁鐵工廠到了！藍的吸、紅的推。', 260: '🎵 音樂盒到了！照順序撞音符。', 280: '📦 倉庫到了！把箱子推進壕溝。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
     const KIND = { mirror: '鏡像珠：橘珠的方向相反！', plates: '踩自己顏色框的踏板，會打開對方顏色的門。', size: '大珠不會掉進小洞，小珠什麼洞都會掉。', magnet: lv.magnet > 0 ? '磁鐵珠：靠近會互相吸住。' : '磁鐵珠：靠近會互相推開。', triple: '一次控三顆！' };
     const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
@@ -1120,7 +1255,8 @@
   // 成績卡底色跟著主題走：[亮, 中, 暗]，順序同 CHAPS
   const CARD_BG = [['#c8935a', '#80532f', '#38220f'], ['#6aa99d', '#356660', '#152c2b'], ['#98cbea', '#4581b0', '#16385a'], ['#3d9cc2', '#135b88', '#052a45'],
     ['#8273c9', '#3d357d', '#130f31'], ['#dd6c47', '#902e1e', '#330f0b'], ['#98a5b3', '#535f70', '#1d2631'], ['#b377c0', '#69397c', '#261138'],
-    ['#ee94b8', '#b24a7b', '#481833'], ['#e0b160', '#9c6a26', '#40250a'], ['#6b6986', '#323049', '#0d0c16'], ['#f6926a', '#c2435d', '#46153c']];
+    ['#ee94b8', '#b24a7b', '#481833'], ['#e0b160', '#9c6a26', '#40250a'], ['#6b6986', '#323049', '#0d0c16'], ['#f6926a', '#c2435d', '#46153c'],
+    ['#8fa6cc', '#465a86', '#171f36'], ['#a98ae8', '#5b3f9e', '#1e1240'], ['#d3a366', '#8a5c2c', '#33200c']];
   const cardBg = i => typeof i === 'number' && i < CARD_BG.length * 20 ? CARD_BG[i / 20 | 0] : i >= 500 && i < 600 ? ['#d9b553', '#8c6a18', '#352603'] : ['#7f9fb0', '#465c73', '#1a2232'];
   function cardImage(d) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
@@ -1213,6 +1349,7 @@
   /* ---------- 公告欄：內容由作者寫；許願表單連結填好（WISH）才出現按鈕 ---------- */
   const WISH = 'https://docs.google.com/forms/d/e/1FAIpQLScC-3nKi99bhSYQFLMG03J6B98n0Mwa3RVBSV1DS9rucQeKHw/viewform';
   const NEWS = [
+    ['🧲 新章節：磁鐵工廠、音樂盒、倉庫推箱', '第 241–300 關，有吸力和推力的磁鐵、照順序撞的音符，還有推箱子填壕溝。'],
     ['💡 許願箱開張', '想要什麼新關卡或玩法，按下面的「我要許願」告訴我。'],
     ['🏜️ 新章節：沙漠、鬼屋、遊樂園', '第 181–240 關，有流沙、沙塵暴、手電筒、移動的牆、彈跳床和旋轉盤。'],
     ['📸 成績卡', '過關畫面和「紀錄」裡，可以把成績做成一張圖分享。'],

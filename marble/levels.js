@@ -139,6 +139,7 @@
 
   function make(index, custom) {
     const [cols, rows, braid, offN, onN, hasCp, f = {}] = custom ? custom.cfg : TABLE[index];
+    if (f.ware !== undefined) return warehouse(f.ware, custom ? custom.seed : WARE_SEEDS[f.ware]);
     const rand = rng(custom ? custom.seed : 9173 + index * 7919), n = cols * rows;
     const m = maze(cols, rows, braid, rand);
     const { prev, dist } = cellPath(m, n, 0);
@@ -147,7 +148,7 @@
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
     const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
-      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: !!f.storm, torch: !!f.torch, need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
+      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: !!f.storm, torch: !!f.torch, mags: [], swaps: [], notes: [], hear: !!f.hear, strict: !!f.strict, crates: [], pits: [], need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
     let cpCell = -1;
     if (hasCp) { cpCell = onPath[f.key || f.portal ? Math.round(onPath.length * .75) : onPath.length >> 1]; lv.cp = center(cpCell); }
     const used = new Set([0, goalCell, onPath[1]]);
@@ -204,7 +205,7 @@
       if (lv.cp) l.push([lv.portal ? lv.portal.b : lv.start, lv.cp, []], [lv.cp, lv.goal, []]);
       return l;
     };
-    const passable = () => legs().every(([a, b, e, r]) => solve(lv, a, b, e, r)) && lv.stars.every(p => [lv.start, lv.portal && lv.portal.b].some(a => a && solve(lv, a, p)));
+    const passable = () => legs().every(([a, b, e, r]) => solve(lv, a, b, e, r)) && lv.notes.every(p => solve(lv, lv.start, p)) && lv.stars.every(p => [lv.start, lv.portal && lv.portal.b].some(a => a && solve(lv, a, p)));
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i+1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
     // 洞靠著有牆的那一側放，留一條路讓球閃過去
@@ -221,6 +222,13 @@
       if (!ok) list.pop(); else used.add(c);
       return ok;
     };
+    if (f.notes) {                                 // 音符：放在死路裡，路過不會誤觸
+      const ends = shuffle([...Array(n).keys()].filter(c => !used.has(c) && m.open[c].filter(Boolean).length === 1));
+      for (const c of ends.concat(shuffle([...Array(n).keys()].filter(c => !used.has(c) && !ends.includes(c))))) {
+        if (lv.notes.length >= f.notes) break;
+        if (solve(lv, lv.start, center(c))) { lv.notes.push(center(c)); used.add(c); }
+      }
+    }
     const set = new Set(onPath);
     let need = onN; for (const c of shuffle(onPath.slice(2, -1))) { if (need <= 0) break; if (!used.has(c) && place(c)) need--; }
     need = offN; for (const c of shuffle([...Array(n).keys()].filter(c => !set.has(c)))) { if (need <= 0) break; if (!used.has(c) && place(c)) need--; }
@@ -275,6 +283,12 @@
     if (f.sand) along(f.sand, c => lv.sand.push([c % cols, c / cols | 0]));
     if (f.tramp) along(f.tramp, c => lv.tramp.push(center(c)));
     if (f.disc) along(f.disc, c => lv.disc.push([...center(c), rand() < .5 ? 1 : -1]));
+    if (f.swap) along(f.swap, c => lv.swaps.push(center(c)));
+    if (f.mag) along(f.mag, c => {                 // 磁鐵嵌在地板上、靠牆；1＝吸（藍），-1＝推（紅）
+      const d = [0,1,2,3].find(d => !m.open[c][d]), [x, y] = center(c);
+      const sign = f.pole || (lv.mags.length % 2 ? -1 : 1);
+      lv.mags.push(d === undefined ? [x, y, sign] : [x + DIRS[d][0] * .22, y + DIRS[d][1] * .22, sign]);
+    });
     if (f.planks) {                                // 可以撞破的木板（撞不破也走得到終點）
       const inner = shuffle(lv.walls.slice(4).filter(w => w !== lv.gate)).slice(0, f.planks);
       lv.walls = lv.walls.filter(w => !inner.includes(w)); lv.planks = inner;
@@ -327,6 +341,80 @@
     }
   });
 
+  // 第 13–15 章：磁鐵工廠、音樂盒、倉庫推箱
+  ['磁鐵工廠', '音樂盒'].forEach((theme, c) => {
+    for (let k = 0; k < 20; k++) {
+      const step = d => k / d | 0;
+      const f = [
+        { stars: 3, mag: 3 + step(4), pole: k < 3 ? 1 : k < 6 ? -1 : 0, swap: k >= 8 ? 2 + step(10) : 0, bump: k >= 12 ? 3 : 0, crack: k >= 15 ? 4 : 0 },
+        { stars: 3, notes: k < 4 ? 3 : k < 10 ? 4 : k < 16 ? 5 : 6, hear: k >= 10 ? 1 : 0, strict: k >= 14 ? 1 : 0, bump: k >= 6 ? 3 : 0, mud: k >= 12 ? 3 : 0 }
+      ][c];
+      TABLE.push([Math.min(8, 6 + step(6)), Math.min(12, 9 + step(5)), .1, 3 + step(4), 1 + step(6), k % 10 === 9 ? 1 : 0, f]);
+      NAMES.push(`${theme} ${k + 1}`);
+    }
+  });
+  // 倉庫：每一關是事先挑好、用 solveCrates 驗證過解得開的亂數種子
+  const WARE_SEEDS = [100003,200011,300009,400016,500015,600024,700054,800027,900027,1000030,1100033,1200039,1300040,1400046,1500052,1600048,1700060,1800056,1900063,2000062];
+  const wareCfg = k => [k < 6 ? 6 : 7, k < 4 ? 8 : k < 10 ? 9 : 10, k < 7 ? 1 : k < 15 ? 2 : 3, k < 3 ? 1 : k < 12 ? 2 : 3];   // 欄, 列, 壕溝數, 多的箱子
+  for (let k = 0; k < 20; k++) { TABLE.push([...wareCfg(k).slice(0, 2), .7, 0, 0, 0, { ware: k }]); NAMES.push(`倉庫 ${k + 1}`); }
+
+  function warehouse(k, seed) {
+    const [cols, rows, trenches, extra] = wareCfg(k), rand = rng(seed), n = cols * rows;
+    const m = maze(cols, rows, .72, rand);
+    const center = c => [c % cols + .5, (c / cols | 0) + .5];
+    const at = [[.7], [.4, .72], [.3, .55, .8]][trenches - 1].map(v => Math.min(rows - 2, Math.round(rows * v)));
+    const pits = at.flatMap(y => [...Array(cols).keys()].map(x => y * cols + x));
+    const goal = (rows - 1) * cols + (rand() * cols | 0);
+    // 箱子放在第一道壕溝之前和各壕溝之間，不貼著外牆
+    const inner = [...Array(n).keys()].filter(c => c % cols > 0 && c % cols < cols - 1 && (c / cols | 0) > 0 && (c / cols | 0) < rows - 1 && !pits.includes(c) && c !== goal);
+    const crates = [];
+    const zone = c => at.filter(y => y < (c / cols | 0)).length;
+    for (let i = 0; i < trenches + extra; i++) {
+      const want = i < trenches ? i : 0, pool = inner.filter(c => !crates.includes(c) && zone(c) === want);
+      const from = pool.length ? pool : inner.filter(c => !crates.includes(c) && zone(c) === 0);
+      crates.push(from[rand() * from.length | 0]);
+    }
+    const lv = { cols, rows, name: NAMES[TABLE.length - 20 + k], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
+      start: center(0), goal: center(goal), cp: null, key: null, gate: null, portal: null, clover: null, night: false, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: false, torch: false, need: false, mags: [], swaps: [], notes: [], hear: false, strict: false,
+      crates: crates.map(c => [c % cols, c / cols | 0]), pits: pits.map(c => [c % cols, c / cols | 0]) };
+    lv.open = m.open;
+    const reach = region(lv, 0, crates, pits);
+    const spots = [...reach].filter(c => c && !crates.includes(c));
+    while (lv.stars.length < 3 && spots.length) lv.stars.push(center(spots.splice(rand() * spots.length | 0, 1)[0]));
+    return lv;
+  }
+
+  // 球在格子上走得到哪裡（牆、箱子、還沒填的壕溝都過不去）
+  function region(lv, from, crates, pits) {
+    const { cols } = lv, seen = new Set([from]), q = [from];
+    for (let i = 0; i < q.length; i++) for (let d = 0; d < 4; d++) {
+      if (!lv.open[q[i]][d]) continue;
+      const j = q[i] + DIRS[d][0] + DIRS[d][1] * cols;
+      if (!seen.has(j) && !crates.includes(j) && !pits.includes(j)) { seen.add(j); q.push(j); }
+    }
+    return seen;
+  }
+  /* 推箱子解法：回傳最少推幾次、第一步推哪一箱往哪邊；解不開回傳 null */
+  function solveCrates(lv, ball, crates, pits, limit = 60000) {
+    const { cols } = lv, goal = (lv.goal[1] - .5) * cols + lv.goal[0] - .5;
+    const start = { at: ball, c: crates.slice(), p: pits.slice(), n: 0, first: null };
+    const key = (s, reg) => `${[...s.c].sort((a, b) => a - b)}|${s.p}|${Math.min(...reg)}`;
+    const q = [start], done = new Set([key(start, region(lv, ball, crates, pits))]);
+    for (let i = 0; i < q.length && i < limit; i++) {
+      const s = q[i], reg = region(lv, s.at, s.c, s.p);
+      if (reg.has(goal)) return { pushes: s.n, first: s.first };
+      for (const c of s.c) for (let d = 0; d < 4; d++) {
+        const step = DIRS[d][0] + DIRS[d][1] * cols, behind = c - step, t = c + step;
+        if (!lv.open[c][d] || !lv.open[c][(d + 2) % 4] || !reg.has(behind) || s.c.includes(t) || t === goal) continue;
+        const fill = s.p.includes(t);
+        const next = { at: behind, c: fill ? s.c.filter(x => x !== c) : s.c.map(x => x === c ? t : x), p: fill ? s.p.filter(x => x !== t) : s.p, n: s.n + 1, first: s.first || [c, d, behind] };
+        const kk = key(next, region(lv, next.at, next.c, next.p));
+        if (!done.has(kk)) { done.add(kk); q.push(next); }
+      }
+    }
+    return null;
+  }
+
   // 每日挑戰：用日期當種子，每支手機同一天拿到同一題
   const DAILY = [
     [7,10,.10,7,2,0,{stars:3,bump:5}], [7,10,0,6,2,0,{stars:3,key:1,mud:4}], [7,10,.10,6,2,0,{stars:3,bug:3,crack:4}],
@@ -374,5 +462,5 @@
     return make(0, { cfg, seed: n * 7907 + 331 });
   }
 
-  g.Levels = { endless, daily, mode, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
+  g.Levels = { solveCrates, warehouse, endless, daily, mode, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
 })(typeof window !== 'undefined' ? window : globalThis);
