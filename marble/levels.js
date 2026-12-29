@@ -148,7 +148,7 @@
     const onPath = []; for (let c = goalCell; c >= 0; c = prev[c]) onPath.unshift(c);
     const center = c => [c % cols + .5, (c / cols | 0) + .5];
     const lv = { cols, rows, name: custom ? '' : NAMES[index], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
-      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: !!f.storm, torch: !!f.torch, mags: [], swaps: [], notes: [], hear: !!f.hear, strict: !!f.strict, crates: [], pits: [], need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
+      start: center(0), goal: center(goalCell), cp: null, key: null, gate: null, portal: null, clover: null, night: !!f.night, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: !!f.storm, torch: !!f.torch, mags: [], swaps: [], paint: [], stubs: [], shrink: [], grow: [], heavy: null, doors: [], toggles: [], notes: [], hear: !!f.hear, strict: !!f.strict, crates: [], pits: [], need: !!f.need, limit: f.limit ? Math.round(cols * rows * .9 + 20) : 0 };
     let cpCell = -1;
     if (hasCp) { cpCell = onPath[f.key || f.portal ? Math.round(onPath.length * .75) : onPath.length >> 1]; lv.cp = center(cpCell); }
     const used = new Set([0, goalCell, onPath[1]]);
@@ -205,7 +205,7 @@
       if (lv.cp) l.push([lv.portal ? lv.portal.b : lv.start, lv.cp, []], [lv.cp, lv.goal, []]);
       return l;
     };
-    const passable = () => legs().every(([a, b, e, r]) => solve(lv, a, b, e, r)) && lv.notes.every(p => solve(lv, lv.start, p)) && lv.stars.every(p => [lv.start, lv.portal && lv.portal.b].some(a => a && solve(lv, a, p)));
+    const passable = () => legs().every(([a, b, e, r]) => solve(lv, a, b, e, r)) && lv.notes.every(p => solve(lv, lv.start, p)) && lv.toggles.concat(lv.shrink, lv.grow, lv.heavy ? [lv.heavy] : []).every(p => solve(lv, lv.start, p)) && lv.stars.every(p => [lv.start, lv.portal && lv.portal.b].some(a => a && solve(lv, a, p)));
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i+1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
     // 洞靠著有牆的那一側放，留一條路讓球閃過去
@@ -230,6 +230,42 @@
       }
     }
     const set = new Set(onPath);
+    const between = (c1, c2) => { const x1 = c1 % cols, y1 = c1 / cols | 0, x2 = c2 % cols, y2 = c2 / cols | 0;
+      return x1 !== x2 ? [Math.max(x1,x2), y1, Math.max(x1,x2), y1 + 1] : [x1, Math.max(y1,y2), x1 + 1, Math.max(y1,y2)]; };
+    // 這一格是從路上第幾步岔出去的
+    const attach = c => { while (c >= 0 && !set.has(c)) c = prev[c]; return onPath.indexOf(c); };
+    const spur = (lo, hi) => [...Array(n).keys()].filter(c => !used.has(c) && !set.has(c) && attach(c) >= lo && attach(c) <= hi)
+      .sort((a, b) => (m.open[a].filter(Boolean).length === 1 ? 0 : 1) - (m.open[b].filter(Boolean).length === 1 ? 0 : 1) || dist[b] - dist[a])[0];
+    const L = onPath.length - 1, step_ = q => Math.max(1, Math.min(L - 1, Math.round(L * q)));
+    if (f.scale) {                                 // 縮小點 → 窄門 → 變大點；最後要用大球壓下重量鈕
+      const put = (list, q) => { let k = step_(q); while (k < L - 1 && used.has(onPath[k])) k++; list.push(center(onPath[k])); used.add(onPath[k]); return k; };
+      const spans = f.scale > 1 ? [[.08, .36], [.46, .74]] : [[.15, .7]];
+      let last = 0;
+      for (const [a, b] of spans) {
+        const i = put(lv.shrink, a), j = put(lv.grow, b); last = j;
+        const gates = j - i > 5 ? [i + Math.round((j - i) * .33), i + Math.round((j - i) * .67)] : [i + j >> 1];
+        for (const k of gates) {
+          const [x1, y1, x2, y2] = between(onPath[k], onPath[k + 1]), q = .21;
+          lv.stubs.push([x1, y1, x1 + (x2 - x1) * q, y1 + (y2 - y1) * q], [x2 - (x2 - x1) * q, y2 - (y2 - y1) * q, x2, y2]);
+        }
+      }
+      let c = spur(last + 1, L);
+      if (c === undefined) c = onPath.slice(last + 1, -1).find(c => !used.has(c));
+      if (c === undefined) c = goalCell;
+      lv.heavy = center(c); used.add(c);
+    }
+    if (f.doors) {                                 // 紅藍門排在路上，每一段都有自己的切換鈕
+      let lo = 0;
+      for (let i = 0; i < f.doors; i++) {
+        const k = step_((i + 1) / (f.doors + .6));
+        let c = spur(lo, k);
+        if (c === undefined) c = onPath.slice(Math.max(2, lo + 1), k + 1).find(c => !used.has(c));
+        if (c === undefined) continue;
+        lv.toggles.push(center(c)); used.add(c);
+        lv.doors.push({ s: between(onPath[k], onPath[k + 1]), c: lv.doors.length % 2 });
+        lo = k + 1;
+      }
+    }
     let need = onN; for (const c of shuffle(onPath.slice(2, -1))) { if (need <= 0) break; if (!used.has(c) && place(c)) need--; }
     need = offN; for (const c of shuffle([...Array(n).keys()].filter(c => !set.has(c)))) { if (need <= 0) break; if (!used.has(c) && place(c)) need--; }
     // 死路不夠放時，改放在路上
@@ -300,6 +336,10 @@
       if (!across) return false;
       const [x, y] = center(c); lv.bugs.push({ x, y, dx: across[0], dy: across[1], phase: rand() * 6.28 }); used.add(c); return true;
     });
+    if (f.paint) {                                 // 要塗色的格子：沒有洞、而且走得到
+      const holed = new Set(lv.holes.concat(lv.cracks, lv.whirl, lv.hidden).map(h => Math.floor(h[1]) * cols + Math.floor(h[0])));
+      for (let c = 0; c < n; c++) if (c !== goalCell && !holed.has(c) && solve(lv, lv.start, center(c))) lv.paint.push([c % cols, c / cols | 0]);
+    }
     if (f.lava) {                                  // 上下翻轉，再依路線長度算岩漿速度
       const fy = p => { if (p) p[1] = rows - p[1]; };
       lv.walls = lv.walls.map(w => [w[0], rows - w[3], w[2], rows - w[1]]);
@@ -374,8 +414,8 @@
       const from = pool.length ? pool : inner.filter(c => !crates.includes(c) && zone(c) === 0);
       crates.push(from[rand() * from.length | 0]);
     }
-    const lv = { cols, rows, name: NAMES[TABLE.length - 20 + k], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
-      start: center(0), goal: center(goal), cp: null, key: null, gate: null, portal: null, clover: null, night: false, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: false, torch: false, need: false, mags: [], swaps: [], notes: [], hear: false, strict: false,
+    const lv = { cols, rows, name: NAMES[280 + k], walls: segments(m, cols, rows), holes: [], cracks: [], bumps: [], stars: [], mud: [], wind: [], bugs: [],
+      start: center(0), goal: center(goal), cp: null, key: null, gate: null, portal: null, clover: null, night: false, ice: [], hidden: [], drift: [], whirl: [], tide: [], jelly: [], bubble: null, anti: [], boost: [], sand: [], tramp: [], disc: [], storm: false, torch: false, need: false, mags: [], swaps: [], paint: [], stubs: [], shrink: [], grow: [], heavy: null, doors: [], toggles: [], notes: [], hear: false, strict: false,
       crates: crates.map(c => [c % cols, c / cols | 0]), pits: pits.map(c => [c % cols, c / cols | 0]) };
     lv.open = m.open;
     const reach = region(lv, 0, crates, pits);
@@ -494,6 +534,17 @@
     const cfg = [up(5, 4, 8), up(8, 4, 12), f.key || f.portal ? 0 : .1, up(3, 3, 11), up(1, 6, 5), n > 7 && n % 5 === 4 ? 1 : 0, f];
     return make(0, { cfg, seed: n * 7907 + 331 });
   }
+
+  // 第 16–18 章：塗色地板、變大變小、紅藍開關門
+  ['塗色地板', '變大變小', '紅藍開關門'].forEach((theme, c) => {
+    for (let k = 0; k < 20; k++) {
+      const step = d => k / d | 0;
+      if (c === 0) TABLE.push([4 + step(7), Math.min(8, 5 + step(4)), .35, 1 + step(5), 1 + step(5), 0, { paint: 1, ice: k >= 10 ? 4 + step(4) : 0, bug: k >= 15 ? 2 : 0 }]);
+      else if (c === 1) TABLE.push([Math.min(8, 6 + step(7)), Math.min(11, 9 + step(6)), 0, 3 + step(5), 1 + step(5), 0, { stars: 3, scale: k >= 9 ? 2 : 1, mud: k >= 6 ? 3 : 0, bug: k >= 14 ? 2 : 0 }]);
+      else TABLE.push([Math.min(8, 6 + step(7)), Math.min(12, 9 + step(5)), 0, 3 + step(5), 1 + step(5), 0, { stars: 3, doors: k < 4 ? 1 : k < 12 ? 2 : 3, bug: k >= 8 ? 2 : 0, crack: k >= 10 ? 3 : 0, night: k >= 16 && k % 2 === 0 ? 1 : 0 }]);
+      NAMES.push(`${theme} ${k + 1}`);
+    }
+  });
 
   g.Levels = { solveCrates, warehouse, endless, daily, mode, count: TABLE.length, make, solve, segDist, names: NAMES, WALL, R, HOLE, CATCH, BUMP };
 })(typeof window !== 'undefined' ? window : globalThis);

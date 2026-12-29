@@ -121,7 +121,7 @@
   }
 
   /* ---------- 魔王：每章最後一關 ---------- */
-  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬'], ['🦂', '🪨'], ['🧛', '🦇'], ['🤡', '🎈'], ['🧲'], ['📻', '🎵'], ['🏗️', '📦']];
+  const BOSSES = [['👻'], ['🦉'], ['⛄', '❄️'], ['🐙'], ['👾', '☄️'], ['🐉', '🔥'], ['🤖', '⚡'], ['🌪️'], ['🧁', '🍬'], ['🦂', '🪨'], ['🧛', '🦇'], ['🤡', '🎈'], ['🧲'], ['📻', '🎵'], ['🏗️', '📦'], ['🎨', '💧'], ['🧙', '✨'], ['🚦', '🔴']];
   const bossFor = i => !daily && i < Levels.count && i % 20 === 19 ? { c: i / 20 | 0, face: BOSSES[i / 20 | 0][0], shot: BOSSES[i / 20 | 0][1] } : null;
   function resetBoss() {
     shots = [];
@@ -132,15 +132,15 @@
     const t = time - tries;
     if (t < 4) return false;
     if (!boss.shot) {                                   // 追逐型：穿牆慢慢靠近
-      const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = .28 + boss.c * .015;
+      const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = .28 + Math.min(14, boss.c) * .015;
       foe.x += dx / d * v * dt; foe.y += dy / d * v * dt;
       return d < .38;
     }
     if (t >= foe.next) {                                // 噴射型：朝鋼珠目前的位置丟
-      foe.next = t + (boss.c === 14 ? 9 : 4.8 - boss.c * .1); const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = boss.c === 14 ? .9 : 1.15 + boss.c * .05;
+      foe.next = t + (boss.c >= 14 ? 9 : 4.8 - boss.c * .1); const dx = ball.x - foe.x, dy = ball.y - foe.y, d = Math.hypot(dx, dy) || 1, v = boss.c >= 14 ? .9 : 1.15 + boss.c * .05;
       shots.push({ x: foe.x, y: foe.y, vx: dx / d * v, vy: dy / d * v }); tone(150, .3, .2, 'sawtooth', 0, 300);
     }
-    shots = shots.filter(q => q.x > 0 && q.y > 0 && q.x < lv.cols && q.y < lv.rows && !lv.walls.some(w => Levels.segDist(q.x, q.y, w) < .1) && !crates.some(c => Math.abs(q.x - c.x - .5) < .4 && Math.abs(q.y - c.y - .5) < .4));   // 牆會擋住
+    shots = shots.filter(q => q.x > 0 && q.y > 0 && q.x < lv.cols && q.y < lv.rows && !lv.walls.concat(lv.stubs, shutDoors()).some(w => Levels.segDist(q.x, q.y, w) < .1) && !crates.some(c => Math.abs(q.x - c.x - .5) < .4 && Math.abs(q.y - c.y - .5) < .4));   // 牆會擋住
     return shots.some(q => { q.x += q.vx * dt; q.y += q.vy * dt; return Math.hypot(q.x - ball.x, q.y - ball.y) < R + .13; });
   }
   function drawBoss(now) {
@@ -360,6 +360,10 @@
     ['notes', v => v.notes.length, '1️⃣➡️2️⃣➡️3️⃣', '音樂盒', '照號碼順序撞音符，全部撞完終點才打開。'],
     ['hear', v => v.hear, '👂➡️🎵', '聽順序', '開始時音符會照順序亮一次，記下來再照著撞。'],
     ['strict', v => v.strict, '❌➡️🔁', '撞錯重來', '撞錯順序，要從第一個音重新開始。'],
+    ['paint', v => v.paint.length, '⚪➡️🟥🟥🔓', '塗色地板', '球滾過的格子會染色，全部塗滿終點才打開。掉洞不會洗掉顏色。'],
+    ['scale', v => v.shrink.length, '🔵➡️🤏　🟠➡️🎱', '變大變小', '滾過藍色圓點變成小球，才鑽得過粉紅色窄門；滾過橘色圓點變回大球。'],
+    ['heavy', v => v.heavy, '⚪➡️⚖️🔓', '重量鈕', '要用大球壓下重量鈕，終點才打開。小球太輕壓不動。'],
+    ['doors', v => v.doors.length, '⚪➡️🔘　🔴⇄🔵', '紅藍開關門', '滾過圓按鈕，紅門和藍門輪流開關。按鈕的顏色就是現在會打開的門。'],
     ['crates', v => v.crates.length, '⚪➡️📦➡️🕳️', '推箱子', '頂著箱子傾斜，箱子會滑一格。推進壕溝就填平，可以走過去。卡住了按「重來」。'],
     ['tide', v => v.tide.length && !v.torch,  '🚧 ⏱️', '潮汐閘門', '定時開開關關。'],
     ['key', v => v.key, '🔑 ➡️ 🚪', '鑰匙', '先拿鑰匙，柵欄才會打開。'],
@@ -378,6 +382,8 @@
     const path = Levels.solve(lv, lv.start, lv.goal);
     par = (path ? path.length / 12 * 1.5 : lv.cols * lv.rows * .4) * (lv.key || lv.need ? 1.7 : 1) * (lv.start2 ? 2 : 1) + 8 + (lv.peek || 0);
     if (lv.notes.length) par += lv.notes.length * 7 + demoLen();
+    if (lv.paint.length) par = 12 + lv.paint.length * 1.8;
+    par += lv.doors.length * 8 + lv.shrink.length * 3;
     if (lv.crates.length) { const r = Levels.solveCrates(lv, 0, lv.crates.map(c => c[1] * lv.cols + c[0]), lv.pits.map(c => c[1] * lv.cols + c[0])); par = 20 + (r ? r.pushes : 6) * 9; }
     par = Math.round(par);
   }
@@ -500,7 +506,7 @@
   // 旋轉木盒：每隔幾秒轉半圈
   const angle = () => { if (!lv.flip) return 0; const t = Math.max(0, time - tries), k = t / lv.flip | 0; return k ? (k - 1 + Math.min(1, (t - k * lv.flip) / 1.2)) * Math.PI : 0; };
   const forest = () => th() === 1, snowy = () => th() === 2, ocean = () => th() === 3, space = () => th() === 4;
-  const locked_ = () => (lv.need && got.size < lv.stars.length) || noteNo < lv.notes.length;
+  const locked_ = () => (lv.need && got.size < lv.stars.length) || noteNo < lv.notes.length || painted.size < paintable.size || (!!lv.heavy && !pressed);
   // 音樂盒：撞到第幾個音、剛剛踩在哪個鈕上。磁鐵：紅藍有沒有對調。倉庫：箱子和壕溝
   let noteNo = 0, onNote = -1, swapped = false, onSwap = -1, crates = [], pits = [], filled = [], push = { n: -1, t: 0 }, demoShown = -1, keepCrates = false;
   const NOTE_HZ = [523, 659, 784, 880, 1047, 1175], NOTE_COLOR = ['#ff6b81', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc'];
@@ -515,10 +521,24 @@
   let tries = 0;
   const driftAt = b => { const e = Math.max(-1, Math.min(1, Math.sin(clock * 1.3 + b.phase) * 1.7)) * .23; return [b.x + b.dx * e, b.y + b.dy * e]; };
   const skinned = () => { const b = Looks.board(save.board); return b ? [b[3], b[4], b[5]] : null; };
-  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 9 ? ['#d9a55a', '#8a5a22', '#f3dcae'] : th() === 10 ? ['#5a4a72', '#241c36', '#b8a9c9'] : th() === 11 ? ['#3fb6c9', '#d2486b', '#fff1d6'] : th() === 12 ? ['#7d8ea8', '#35405a', '#d9e0ea'] : th() === 13 ? ['#7b5fc0', '#3a2766', '#efe6fb'] : th() === 14 ? ['#b5864f', '#5f3d1d', '#e6d2ae'] : null) || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  const theme = () => (idx >= 500 && idx < 600 ? ['#e0b23c', '#7a5510', '#ffe9a8'] : null) || skinned() || BOXES[save.box][2] || (th() === 9 ? ['#d9a55a', '#8a5a22', '#f3dcae'] : th() === 10 ? ['#5a4a72', '#241c36', '#b8a9c9'] : th() === 11 ? ['#3fb6c9', '#d2486b', '#fff1d6'] : th() === 12 ? ['#7d8ea8', '#35405a', '#d9e0ea'] : th() === 13 ? ['#7b5fc0', '#3a2766', '#efe6fb'] : th() === 14 ? ['#b5864f', '#5f3d1d', '#e6d2ae'] : th() === 15 ? ['#d96a98', '#8a2f5a', '#fbe3ee'] : th() === 16 ? ['#3fb0a0', '#1c655b', '#d8f2ec'] : th() === 17 ? ['#6572c8', '#2c3478', '#dfe2fa'] : null) || (th() === 5 ? ['#a8432a', '#4a1a10', '#d9b08a'] : th() === 6 ? ['#8d99a3', '#3f4a54', '#cfd5da'] : th() === 7 ? ['#5f8f8a', '#2c3f66', '#e6d3ad'] : th() === 8 ? ['#f08bb4', '#a4487a', '#fde4ee'] : space() ? ['#4a3f8f', '#1b1745', '#3a3670'] : ocean() ? ['#2f8f9d', '#14505f', '#bfe6e2'] : snowy() ? ['#8fbcd8', '#47728f', '#e4f1f7'] : forest() || daily ? ['#6f8a45', '#3d5426', '#d9cf8f'] : ['#c99556', '#8c5c2b', '#e9c58b']);
+  // 塗色、變大變小、紅藍門
+  let painted = new Set(), paintable = new Set(), pressed = false, flipped = false, onToggle = -1, onHeavy = false, small = false;
+  const shutDoors = () => lv.doors.filter(d => d.c === (flipped ? 1 : 0)).map(d => d.s);
   const bugAt = b => { const k = Math.sin(clock * 1.7 + b.phase); const e = Math.max(-1, Math.min(1, k * 1.5)) * .26; return [b.x + b.dx * e, b.y + b.dy * e]; };
   function route() {
     const from = [Math.max(.33, Math.min(lv.cols - .33, ball.x)), Math.max(.33, Math.min(lv.rows - .33, ball.y))];
+    if (lv.paint.length && painted.size < paintable.size) {      // 指向最近還沒塗的格子
+      let best = null;
+      for (const [x, y] of lv.paint) if (!painted.has(cellNo(x, y))) { const p = Levels.solve(lv, from, [x + .5, y + .5]); if (p && (!best || p.length < best.length)) best = p; }
+      if (best) return best;
+    }
+    if (lv.doors.length) {                                       // 門關著就指向切換鈕
+      const shut_ = shutDoors(), goal_ = Levels.solve(lv, from, lv.goal, shut_);
+      if (goal_) return goal_;
+      for (const p of lv.toggles.slice().reverse()) { if (Math.hypot(p[0] - ball.x, p[1] - ball.y) < .4) continue; const way = Levels.solve(lv, from, p, shut_); if (way) return way; }
+    }
+    if (lv.heavy && !pressed) return Levels.solve(lv, from, lv.heavy) || hintPath;
     const shut = lv.gate && !hasKey ? [lv.gate] : [];
     const star = lv.need && lv.stars.find((p, i) => !got.has(i));
     if (noteNo < lv.notes.length) return Levels.solve(lv, from, lv.notes[noteNo]) || hintPath;
@@ -643,6 +663,35 @@
     for (const s of lv.planks || []) if (!broken.has(s)) {
       ctx.strokeStyle = '#b5651d'; ctx.lineWidth = cell * .16; ctx.setLineDash([cell * .22, cell * .06]); ctx.beginPath(); ctx.moveTo(s[0] * cell, s[1] * cell); ctx.lineTo(s[2] * cell, s[3] * cell); ctx.stroke(); ctx.setLineDash([]);
     }
+    for (const [x, y] of lv.paint) {                   // 塗色地板
+      if (painted.has(cellNo(x, y))) { ctx.fillStyle = (x + y) % 2 ? 'rgba(255,92,138,.5)' : 'rgba(255,122,160,.5)'; ctx.fillRect(x * cell + cell * .09, y * cell + cell * .09, cell * .82, cell * .82); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc((x + .5) * cell, (y + .5) * cell, cell * .07, 0, 7); ctx.fill(); }
+    }
+    const bar = (s, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(s[0] * cell, s[1] * cell); ctx.lineTo(s[2] * cell, s[3] * cell); ctx.stroke(); };
+    ctx.lineCap = 'round';
+    for (const s of lv.stubs) { bar(s, '#5a1f4a', cell * .2); bar(s, '#ff8fd0', cell * .12); }
+    for (const d of lv.doors) {
+      const shut_ = d.c === (flipped ? 1 : 0), col = d.c ? '#2878eb' : '#e63c3c';
+      if (shut_) { bar(d.s, '#fff', cell * .22); bar(d.s, col, cell * .16); }
+      else { ctx.setLineDash([cell * .08, cell * .14]); bar(d.s, col, cell * .08); ctx.setLineDash([]); }
+    }
+    for (const [x, y] of lv.toggles) {                 // 按鈕顏色＝現在按下去會打開的門
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .28, 0, 7); ctx.fill();
+      ctx.fillStyle = flipped ? '#2878eb' : '#e63c3c'; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * .2, 0, 7); ctx.fill();
+      icon('⇄', x, y, .24);
+    }
+    for (const [list, col, dot] of [[lv.shrink, '#22b8cf', .07], [lv.grow, '#f08c00', .18]]) for (const [x, y] of list) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * (.27 + Math.sin(now / 260) * .02), 0, 7); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * dot, 0, 7); ctx.fill();
+    }
+    if (lv.heavy) {
+      const [x, y] = lv.heavy, w = cell * .56, sink = pressed ? cell * .05 : 0;
+      ctx.fillStyle = '#4a4f5a'; ctx.fillRect(x * cell - w / 2, y * cell - w / 2, w, w);
+      ctx.fillStyle = pressed ? '#69db7c' : '#ffd43b'; ctx.fillRect(x * cell - w * .36 + sink / 2, y * cell - w * .36 + sink, w * .72 - sink, w * .72 - sink);
+      icon(pressed ? '✓' : '⚖️', x, y, .26);
+    }
+    ctx.lineCap = 'butt';
     if (lv.gates) lv.plates.forEach((p, n) => {          // n 的踏板開另一顆的門
       ctx.fillStyle = RING[1 - n]; ctx.globalAlpha = opened[1 - n] ? .3 : .85; ctx.fillRect(p[0] * cell - cell * .22, p[1] * cell - cell * .22, cell * .44, cell * .44);
       ctx.strokeStyle = RING[n]; ctx.lineWidth = 3; ctx.strokeRect(p[0] * cell - cell * .22, p[1] * cell - cell * .22, cell * .44, cell * .44); ctx.globalAlpha = 1;
@@ -858,7 +907,7 @@
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
     if (crates.length) crateStep(dt, ix, iy);
     const min = (ball.r || R) + WALL;
-    for (let pass = 0; pass < 2; pass++) for (const s of (lv.gate && !hasKey ? lv.walls.concat([lv.gate]) : lv.walls).concat(lv.tide.filter(shutTide).map(t => t.s),
+    for (let pass = 0; pass < 2; pass++) for (const s of (lv.gate && !hasKey ? lv.walls.concat([lv.gate]) : lv.walls).concat(lv.tide.filter(shutTide).map(t => t.s), lv.stubs, shutDoors(),
       (lv.planks || []).filter(w => !broken.has(w)), lv.gates && !opened[ball.n || 0] ? [lv.gates[ball.n || 0]] : [])) {
       const dx = s[2] - s[0], dy = s[3] - s[1];
       const t = Math.max(0, Math.min(1, ((ball.x - s[0]) * dx + (ball.y - s[1]) * dy) / (dx * dx + dy * dy)));
@@ -943,6 +992,26 @@
     const sw = lv.swaps.findIndex(p => near(p, .28));
     if (sw >= 0 && sw !== onSwap) { swapped = !swapped; tone(swapped ? 440 : 660, .18, .25, 'square'); tone(swapped ? 660 : 440, .2, .2, 'square', .09); footer(); }
     onSwap = sw;
+    if (paintable.size) {
+      const c = cellNo(Math.floor(ball.x), Math.floor(ball.y));
+      if (paintable.has(c) && !painted.has(c) && !(float_ > 0)) {
+        painted.add(c); tone(420 + painted.size / paintable.size * 600, .12, .14, 'sine'); footer(); if (showHint) hintPath = route();
+        if (painted.size === paintable.size) [523, 659, 784, 1047].forEach((f, k) => tone(f, .3, .2, 'triangle', .1 + k * .14));
+      }
+    }
+    if (!small && lv.shrink.some(p => near(p, .3))) { small = true; ball.r = .15; tone(900, .35, .25, 'sine', 0, 1500); footer(); }
+    if (small && lv.grow.some(p => near(p, .3))) { small = false; ball.r = undefined; tone(500, .35, .25, 'sine', 0, 220); footer(); }
+    if (lv.heavy) {
+      const on = near(lv.heavy, .3);
+      if (on && !onHeavy && !pressed) {
+        if (small) tone(700, .12, .15, 'sine');
+        else { pressed = true; tone(130, .3, .4, 'square'); [392, 523, 784].forEach((f, k) => tone(f, .3, .2, 'triangle', .2 + k * .14)); hintPath = route(); footer(); }
+      }
+      onHeavy = on;
+    }
+    const tg = lv.toggles.findIndex(p => near(p, .28));
+    if (tg >= 0 && tg !== onToggle) { flipped = !flipped; tone(flipped ? 440 : 660, .18, .25, 'square'); tone(flipped ? 660 : 440, .2, .2, 'square', .09); hintPath = route(); footer(); }
+    onToggle = tg;
     lv.stars.forEach((p, i) => { if (!got.has(i) && near(p, .35)) { got.add(i); tone(988, .18, .2, 'sine'); tone(1319, .25, .15, 'sine', .08); footer(); if (lv.need) hintPath = route(); } });
     if (lv.key && !hasKey && near(lv.key, .35)) { hasKey = true; tone(523, .15, .25, 'square'); tone(784, .3, .2, 'square', .12); hintPath = route(); footer(); }
     if (lv.clover && !usedClover && near(lv.clover, .35)) { usedClover = true; shield = 1; tone(700, .3, .2, 'sine', 0, 1100); footer(); }
@@ -1041,6 +1110,7 @@
   function respawn() {
     const from = cpHit ? lv.cp : lv.start;
     cracked = []; saved = 0; tries = time; dizzy = -1; float_ = 0; usedBubble = false; hop = -1; face = Math.PI / 2; lifted = false; liftK = 0;
+    flipped = false; onToggle = -1; onHeavy = false; small = false;
     swapped = false; onSwap = -1; onNote = -1; demoShown = -1; if (keepCrates) keepCrates = false; else resetCrates();
     ball = { x: from[0], y: from[1], vx: 0, vy: 0 }; fall = null; state = 'play';
     balls = null; locked = []; opened = []; broken = new Set();
@@ -1101,6 +1171,9 @@
     if (lv.swaps.length) bits.push(swapped ? '🧲 紅藍對調中' : '藍吸・紅推');
     else if (lv.mags.length) bits.push('藍吸・紅推');
     if (lv.crates.length) bits.push('📦 推箱子填壕溝');
+    if (paintable.size) bits.push(painted.size < paintable.size ? `🎨 ${painted.size}/${paintable.size}` : '🎨 全部塗滿！');
+    if (lv.heavy) bits.push(pressed ? '⚖️ 重量鈕壓下了' : small ? '⚖️ 要變大才壓得動' : '⚖️ 去壓重量鈕');
+    if (lv.doors.length) bits.push(flipped ? '🔵 藍門關著' : '🔴 紅門關著');
     if (lv.mirror) bits.push('⇄ 橘珠方向相反');
     if (lv.magnet) bits.push(lv.magnet > 0 ? '🧲 兩珠互相吸' : '🧲 兩珠互相推');
     if (lv.plates) bits.push('踏板開對方的門');
@@ -1117,7 +1190,8 @@
   const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '無重力・星座鎖'],
     ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿'],
     ['🏜️', '沙漠', '流沙・沙塵暴'], ['🏚️', '鬼屋', '手電筒・移動牆'], ['🎡', '遊樂園', '彈跳床・旋轉盤'],
-    ['🧲', '磁鐵工廠', '吸力・推力'], ['🎵', '音樂盒', '照順序撞音符'], ['📦', '倉庫推箱', '推箱子填壕溝']];
+    ['🧲', '磁鐵工廠', '吸力・推力'], ['🎵', '音樂盒', '照順序撞音符'], ['📦', '倉庫推箱', '推箱子填壕溝'],
+    ['🎨', '塗色地板', '地板全部塗滿'], ['🔍', '變大變小', '鑽窄門・壓按鈕'], ['🚦', '紅藍開關門', '想好開門順序']];
   let homePage = null;
   let view = null;                                      // null＝首頁，0–4＝某一章的選關
   const cleared = k => [...Array(20).keys()].filter(i => save.best[k * 20 + i]).length;
@@ -1205,7 +1279,7 @@
     $('title').textContent = daily ? label(i) + ' 挑戰' : i >= 500 && i < 600 ? label(i) : i >= 1000 ? label(i) : `${i + 1}. ${lv.name}`;
     if (run) $('title').textContent = `${RUNS[run.type][0]} 第 ${run.n + 1} 關`;
     usedItem = false; got = new Set(); hasKey = false; shield = 0; usedClover = false; clock = 0;
-    tail = []; noteNo = 0; keepCrates = false; setPar(); respawn(); footer(); state = 'ready'; layout(); ready();
+    tail = []; noteNo = 0; keepCrates = false; painted = new Set(); pressed = false; paintable = new Set(lv.paint.map(([x, y]) => cellNo(x, y))); setPar(); respawn(); footer(); state = 'ready'; layout(); ready();
   }
   function ready(seen_) {
     state = 'ready'; roll(0);
@@ -1216,7 +1290,7 @@
       40: '藍色冰面很滑，早一點煞車！', 42: '有些冰洞靠近了才看得見，慢慢走。', 44: '冰洞會左右漂，等它漂開再過。', 46: '⏳ 限時！時間到冰就融了，要重來。',
       60: '藍色箭頭是洋流，會推著你走。', 62: '漩渦會把鋼珠吸過去，反方向用力傾斜！', 64: '潮汐閘門會開開關關，看準時機。',
       66: '🪼 碰到水母會暈，方向顛倒 2 秒！', 68: '🫧 吃到泡泡，5 秒內可以飄過洞。',
-      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 240: '🧲 磁鐵工廠到了！藍的吸、紅的推。', 260: '🎵 音樂盒到了！照順序撞音符。', 280: '📦 倉庫到了！把箱子推進壕溝。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子會讓球飄起來，可以飛過黑洞。' };
+      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 240: '🧲 磁鐵工廠到了！藍的吸、紅的推。', 260: '🎵 音樂盒到了！照順序撞音符。', 280: '📦 倉庫到了！把箱子推進壕溝。', 300: '🎨 塗色地板到了！全部塗滿才能過。', 320: '🔍 變大變小到了！小球才鑽得過窄門。', 340: '🚦 紅藍開關門到了！按鈕決定哪扇門開。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子會讓球飄起來，可以飛過黑洞。' };
     const KIND = { mirror: '鏡像珠：橘珠的方向相反！', plates: '踩自己顏色框的踏板，會打開對方顏色的門。', size: '大珠不會掉進小洞，小珠什麼洞都會掉。', magnet: lv.magnet > 0 ? '磁鐵珠：靠近會互相吸住。' : '磁鐵珠：靠近會互相推開。', triple: '一次控三顆！' };
     const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
@@ -1267,7 +1341,8 @@
   const CARD_BG = [['#c8935a', '#80532f', '#38220f'], ['#6aa99d', '#356660', '#152c2b'], ['#98cbea', '#4581b0', '#16385a'], ['#3d9cc2', '#135b88', '#052a45'],
     ['#8273c9', '#3d357d', '#130f31'], ['#dd6c47', '#902e1e', '#330f0b'], ['#98a5b3', '#535f70', '#1d2631'], ['#b377c0', '#69397c', '#261138'],
     ['#ee94b8', '#b24a7b', '#481833'], ['#e0b160', '#9c6a26', '#40250a'], ['#6b6986', '#323049', '#0d0c16'], ['#f6926a', '#c2435d', '#46153c'],
-    ['#8fa6cc', '#465a86', '#171f36'], ['#a98ae8', '#5b3f9e', '#1e1240'], ['#d3a366', '#8a5c2c', '#33200c']];
+    ['#8fa6cc', '#465a86', '#171f36'], ['#a98ae8', '#5b3f9e', '#1e1240'], ['#d3a366', '#8a5c2c', '#33200c'],
+    ['#f79ac0', '#b8457c', '#45122c'], ['#74d3c4', '#23877c', '#08332f'], ['#8d9bf0', '#4651b0', '#151a45']];
   const cardBg = i => typeof i === 'number' && i < CARD_BG.length * 20 ? CARD_BG[i / 20 | 0] : i >= 500 && i < 600 ? ['#d9b553', '#8c6a18', '#352603'] : ['#7f9fb0', '#465c73', '#1a2232'];
   function cardImage(d) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
@@ -1360,6 +1435,7 @@
   /* ---------- 公告欄：內容由作者寫；許願表單連結填好（WISH）才出現按鈕 ---------- */
   const WISH = 'https://docs.google.com/forms/d/e/1FAIpQLScC-3nKi99bhSYQFLMG03J6B98n0Mwa3RVBSV1DS9rucQeKHw/viewform';
   const NEWS = [
+    ['🎨 新章節：塗色地板、變大變小、紅藍開關門', '第 301–360 關，把地板塗滿、變小鑽窄門、按鈕切換紅藍門。'],
     ['🧲 新章節：磁鐵工廠、音樂盒、倉庫推箱', '第 241–300 關，有吸力和推力的磁鐵、照順序撞的音符，還有推箱子填壕溝。'],
     ['💡 許願箱開張', '想要什麼新關卡或玩法，按下面的「我要許願」告訴我。'],
     ['🏜️ 新章節：沙漠、鬼屋、遊樂園', '第 181–240 關，有流沙、沙塵暴、手電筒、移動的牆、彈跳床和旋轉盤。'],
