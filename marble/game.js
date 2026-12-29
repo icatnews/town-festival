@@ -827,7 +827,7 @@
   }
 
   function physics(dt) {
-    const [rx, ry] = input(), here = lv.anti.some(([x, y]) => x === Math.floor(ball.x) && y === Math.floor(ball.y)), flip = (dizzy > 0 || here ? -.7 : 1) * (ball.mirror ? -1 : 1), a_ = angle(), ix = (rx * Math.cos(a_) + ry * Math.sin(a_)) * flip, iy = (-rx * Math.sin(a_) + ry * Math.cos(a_)) * flip, power = 30 * SENS[save.sens][1] * (lv.power || 1);
+    const [rx, ry] = input(), here = lv.anti.some(([x, y]) => x === Math.floor(ball.x) && y === Math.floor(ball.y)), flip = (dizzy > 0 ? -.7 : here ? -.3 : 1) * (ball.mirror ? -1 : 1), a_ = angle(), ix = (rx * Math.cos(a_) + ry * Math.sin(a_)) * flip, iy = (-rx * Math.sin(a_) + ry * Math.cos(a_)) * flip, power = 30 * SENS[save.sens][1] * (lv.power || 1);
     ball.vx += ix * power * dt; ball.vy += iy * power * dt;
     if (!(frozen > 0)) clock += dt;
     const cx = Math.floor(ball.x), cy = Math.floor(ball.y);
@@ -844,7 +844,7 @@
     }
     for (const [x, y, sign] of lv.mags) {
       const dx = x - ball.x, dy = y - ball.y, d = Math.hypot(dx, dy);
-      if (d < 1.7 && d > .06 && !(float_ > 0) && !(frozen > 0)) { const p = 6 * (1 - d / 1.7) * sign * (swapped ? -1 : 1); ball.vx += dx / d * p * dt; ball.vy += dy / d * p * dt; }
+      if (d < 1.7 && d > .06 && !(float_ > 0) && !(frozen > 0)) { const p = 14 * (1 - d / 1.7) * sign * (swapped ? -1 : 1); ball.vx += dx / d * p * dt; ball.vy += dy / d * p * dt; }
     }
     if (boss && boss.c === 12 && foe && !(frozen > 0)) { const dx = foe.x - ball.x, dy = foe.y - ball.y, d = Math.hypot(dx, dy); if (d < 2.4 && d > .1) { ball.vx += dx / d * 4 * (1 - d / 2.4) * dt; ball.vy += dy / d * 4 * (1 - d / 2.4) * dt; } }
     const icy = lv.ice.some(([x, y]) => x === cx && y === cy);
