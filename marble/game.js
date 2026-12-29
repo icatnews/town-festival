@@ -348,7 +348,7 @@
     ['ice', v => v.ice.length, '🧊 ⚪💨', '冰面', '很滑，早一點煞車。'],
     ['whirl', v => v.whirl.length, '⚪➰🌀', '漩渦', '會把鋼珠吸進去，反方向用力。'],
     ['jelly', v => v.jelly.length, '🪼 ➡️ 😵', '水母', '碰到會暈，方向顛倒 2 秒。'],
-    ['anti', v => v.anti.length, '🟪 ↔️', '反重力', '紫色格子裡方向顛倒。'],
+    ['anti', v => v.anti.length, '🟪 ✨', '無重力', '紫色格子裡球會飄，反應變慢。'],
     ['sand', v => v.sand.length, '🏜️ ⚪🐌', '流沙', '會把鋼珠往中心拖、變很慢，用力傾斜衝出去。'],
     ['storm', v => v.storm, '🌪️ 👀❓', '沙塵暴', '每隔幾秒颳一陣，只看得到鋼珠附近，停一下等它過去。'],
     ['torch', v => v.torch, '🔦 ⚪', '手電筒', '屋裡很黑，手電筒只照得到鋼珠前進的方向。'],
@@ -564,7 +564,7 @@
     if (space()) for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,230,${.2 + rnd() * .6})`; g.fillRect(rnd() * lv.cols * cell, rnd() * lv.rows * cell, 1.6, 1.6); }
     for (const [x, y] of lv.anti) {
       g.fillStyle = 'rgba(200,90,255,.38)'; g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
-      g.fillStyle = '#fff'; g.font = `${cell * .5}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⇅', (x + .5) * cell, (y + .5) * cell);
+      g.fillStyle = '#fff'; g.font = `${cell * .5}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✧', (x + .5) * cell, (y + .5) * cell);
     }
     for (const [x, y] of lv.ice) {
       g.fillStyle = 'rgba(120,200,245,.45)'; g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
@@ -827,7 +827,7 @@
   }
 
   function physics(dt) {
-    const [rx, ry] = input(), here = lv.anti.some(([x, y]) => x === Math.floor(ball.x) && y === Math.floor(ball.y)), flip = (dizzy > 0 ? -.7 : here ? -.3 : 1) * (ball.mirror ? -1 : 1), a_ = angle(), ix = (rx * Math.cos(a_) + ry * Math.sin(a_)) * flip, iy = (-rx * Math.sin(a_) + ry * Math.cos(a_)) * flip, power = 30 * SENS[save.sens][1] * (lv.power || 1);
+    const [rx, ry] = input(), here = lv.anti.some(([x, y]) => x === Math.floor(ball.x) && y === Math.floor(ball.y)), flip = (dizzy > 0 ? -.7 : 1) * (ball.mirror ? -1 : 1), a_ = angle(), ix = (rx * Math.cos(a_) + ry * Math.sin(a_)) * flip, iy = (-rx * Math.sin(a_) + ry * Math.cos(a_)) * flip, power = 30 * SENS[save.sens][1] * (lv.power || 1) * (here ? .55 : 1);
     ball.vx += ix * power * dt; ball.vy += iy * power * dt;
     if (!(frozen > 0)) clock += dt;
     const cx = Math.floor(ball.x), cy = Math.floor(ball.y);
@@ -849,7 +849,7 @@
     if (boss && boss.c === 12 && foe && !(frozen > 0)) { const dx = foe.x - ball.x, dy = foe.y - ball.y, d = Math.hypot(dx, dy); if (d < 2.4 && d > .1) { ball.vx += dx / d * 4 * (1 - d / 2.4) * dt; ball.vy += dy / d * 4 * (1 - d / 2.4) * dt; } }
     const icy = lv.ice.some(([x, y]) => x === cx && y === cy);
     const muddy = lv.mud.some(([x, y]) => x === cx && y === cy);
-    const drag_ = Math.exp((muddy ? -7 : icy || lv.slick ? -.3 : -1.6) * dt); ball.vx *= drag_; ball.vy *= drag_;
+    const drag_ = Math.exp((muddy ? -7 : icy || lv.slick ? -.3 : here ? -.8 : -1.6) * dt); ball.vx *= drag_; ball.vy *= drag_;
     const sp = Math.hypot(ball.vx, ball.vy), max = 7;
     if (sp > max) { ball.vx *= max / sp; ball.vy *= max / sp; }
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
@@ -1103,7 +1103,7 @@
   }
   // 過一關開下一關；玩過的可以重玩。save.free 是藏起來的全開開關，跟著玩家走
   const open = i => save.free || i === 0 || i === 1000 || i === 2000 || !!save.done[i] || !!save.done[i - 1];
-  const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '反重力・星座鎖'],
+  const CHAPS = [['🪵', '原木盒', '認識木盒與洞'], ['🌲', '森林', '星星・鑰匙・樹洞'], ['❄️', '冰雪', '冰面・隱形洞'], ['🌊', '海洋', '洋流・漩渦・水母'], ['🌌', '星空', '無重力・星座鎖'],
     ['🌋', '火山', '岩漿上升'], ['🏭', '機械工廠', '撞破木板'], ['🌀', '旋轉木盒', '整盒翻轉'], ['🍬', '糖果屋', '軟糖・糖漿'],
     ['🏜️', '沙漠', '流沙・沙塵暴'], ['🏚️', '鬼屋', '手電筒・移動牆'], ['🎡', '遊樂園', '彈跳床・旋轉盤'],
     ['🧲', '磁鐵工廠', '吸力・推力'], ['🎵', '音樂盒', '照順序撞音符'], ['📦', '倉庫推箱', '推箱子填壕溝']];
@@ -1205,7 +1205,7 @@
       40: '藍色冰面很滑，早一點煞車！', 42: '有些冰洞靠近了才看得見，慢慢走。', 44: '冰洞會左右漂，等它漂開再過。', 46: '⏳ 限時！時間到冰就融了，要重來。',
       60: '藍色箭頭是洋流，會推著你走。', 62: '漩渦會把鋼珠吸過去，反方向用力傾斜！', 64: '潮汐閘門會開開關關，看準時機。',
       66: '🪼 碰到水母會暈，方向顛倒 2 秒！', 68: '🫧 吃到泡泡，5 秒內可以飄過洞。',
-      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 240: '🧲 磁鐵工廠到了！藍的吸、紅的推。', 260: '🎵 音樂盒到了！照順序撞音符。', 280: '📦 倉庫到了！把箱子推進壕溝。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是反重力，傾斜方向顛倒。' };
+      80: '星座鎖：3 顆星全部拿到，終點才會打開。', 100: '🌋 岩漿會從下面漫上來，快往上逃！', 120: '虛線木板用力撞可以撞破，有捷徑喔。', 140: '🌀 每隔幾秒，整個木盒會轉半圈。', 160: '🍬 軟糖很彈，糖漿很黏。', 180: '🏜️ 沙漠到了！流沙會把鋼珠拖住。', 200: '👻 鬼屋到了！手電筒只照得到前面。', 220: '🎡 遊樂園到了！彈跳床可以飛過洞。', 240: '🧲 磁鐵工廠到了！藍的吸、紅的推。', 260: '🎵 音樂盒到了！照順序撞音符。', 280: '📦 倉庫到了！把箱子推進壕溝。', 81: '黃色箭頭是加速帶，會衝出去！', 82: '紫色格子是無重力，球會飄起來。' };
     const KIND = { mirror: '鏡像珠：橘珠的方向相反！', plates: '踩自己顏色框的踏板，會打開對方顏色的門。', size: '大珠不會掉進小洞，小珠什麼洞都會掉。', magnet: lv.magnet > 0 ? '磁鐵珠：靠近會互相吸住。' : '磁鐵珠：靠近會互相推開。', triple: '一次控三顆！' };
     const modeTip = lv.kind ? KIND[lv.kind] : lv.blind ? `先看 ${lv.peek} 秒，之後連牆都會隱形，撞到才看得見！` : idx >= 3000 ? '全新的迷宮！機關是隨機搭配的。' : idx >= 2000 ? `先看 ${lv.peek} 秒記住洞的位置，之後洞就隱形了！` : idx >= 1000 ? '一次控制兩顆！鋼珠進綠色圈、橘珠進橘色圈。掉洞的那顆回起點。' : '';
     const tip = modeTip ? modeTip : (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) ? (daily ? '今天大家都是同一題，比比看誰快！' : news[idx]) : idx >= 20 ? (lv.cp ? '有存檔點，新舊機關一起來。' : '小心機關。') : idx === 0 ? '輕輕傾斜手機，讓鋼珠滾到綠色圓圈。' : lv.cp ? '中間的小圓點是存檔點，碰到就不用從頭來。' : '別掉進洞裡。';
