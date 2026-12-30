@@ -553,16 +553,49 @@
     return hintPath;
   }
 
+  /* 錄影模式：木盒跟著手機實際的傾斜做 3D 透視（只改畫面，不改操控） */
+  const box3d = $('box3d'), LAYERS = 18;
+  const div = cls => { const d = document.createElement('div'); d.className = cls; return d; };
+  const cast = div('cast'), slabs = [...Array(LAYERS)].map(() => div('slab')), gloss = div('gloss');
+  box3d.prepend(cast, ...slabs); box3d.append(gloss);
+  let lean = [0, 0], leanAt = 0;
+  function film() {
+    if (!save.film) return;
+    const now = performance.now(), dt = Math.min(.05, (now - leanAt) / 1000); leanAt = now;
+    const deg = v => Math.max(-18, Math.min(18, Math.asin(Math.max(-1, Math.min(1, v))) * 180 / Math.PI * 1.2));
+    const t = input(), k = 1 - Math.exp(-dt * 9);                     // 平滑：手抖不會跟著抖
+    lean = [lean[0] + (deg(t[0]) - lean[0]) * k, lean[1] + (deg(t[1]) - lean[1]) * k];
+    const [x, y] = lean, pose = `rotateX(${(10 - y).toFixed(2)}deg) rotateY(${x.toFixed(2)}deg)`;
+    let spin = '';
+    if (lv.flip) { const W = cv.width / dpr, H = cv.height / dpr, a = angle(), c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a)); spin = ` rotate(${a}rad) scale(${Math.min(1, W / (W * c + H * n), H / (W * n + H * c))})`; }
+    cv.style.transform = pose;
+    gloss.style.transform = pose + spin + ' translateZ(.5px)';
+    slabs.forEach((s, i) => s.style.transform = `translateY(${(i + 1) * .45}px) ${pose} translateZ(${-(i + 1) * 2.2}px)${spin}`);
+    cast.style.transform = `translate(${-x * 1.1}px, ${22 - y * .9}px) ${pose} translateZ(-46px)${spin}`;
+    // 沉下去的那一邊暗、翹起來的那一邊亮
+    const m = Math.min(1, Math.hypot(x, y) / 18), to = Math.atan2(x, -y) * 180 / Math.PI;
+    gloss.style.background = `linear-gradient(${to.toFixed(1)}deg, rgba(255,246,220,${(.2 * m).toFixed(3)}), transparent 50%, rgba(20,10,0,${(.34 * m).toFixed(3)}))`;
+  }
+  function filming() {
+    $('wrap').classList.toggle('film', !!save.film);
+    $('film').classList.toggle('on', !!save.film);
+    if (!save.film) cv.style.transform = '';
+    lean = [0, 0]; layout();
+  }
+
   function layout() {
     if (!lv) return;
     const w = $('wrap').clientWidth, h = $('wrap').clientHeight;
     if (!w || !h) return;
     pad = 14;
-    cell = Math.min((w - pad * 2) / lv.cols, (h - pad * 2 - 4) / lv.rows, 80);
+    const room = save.film ? .88 : 1;                        // 錄影模式留一點邊給傾斜和厚度
+    cell = Math.min((w * room - pad * 2) / lv.cols, (h * room - pad * 2 - 4) / lv.rows, 80);
     dpr = Math.min(3, devicePixelRatio || 1);
     const W = lv.cols * cell + pad * 2, H = lv.rows * cell + pad * 2;
     for (const c of [cv, board]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    box3d.style.width = W + 'px'; box3d.style.height = H + 'px';
+    for (const s of slabs) s.style.background = theme()[1];
     paintBoard(W, H);
   }
 
@@ -783,6 +816,7 @@
 
   const shade = document.createElement('canvas');
   function draw(now) {
+    film();
     const W = cv.width / dpr, H = cv.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (lv.flip) { const a_ = angle(), c_ = Math.abs(Math.cos(a_)), n_ = Math.abs(Math.sin(a_)), k_ = Math.min(1, W / (W * c_ + H * n_), H / (W * n_ + H * c_)); ctx.translate(W / 2, H / 2); ctx.scale(k_, k_); ctx.rotate(a_); ctx.translate(-W / 2, -H / 2); }
@@ -1524,7 +1558,7 @@
   function rules() {
     const ul = a => `<ul>${a.map(t => `<li>${t}</li>`).join('')}</ul>`;
     const parts = [
-      ['🕹️ 怎麼玩', ul(['遊戲中按上方的 ⏸ 可以暫停，球、秒數和機關都會停住。', '傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
+      ['🕹️ 怎麼玩', ul(['遊戲中按上方的 ⏸ 可以暫停，球、秒數和機關都會停住。', '傾斜手機，讓鋼珠滾進綠色圓圈。掉進洞裡就回起點（有存檔點就回存檔點）。', '按「開始」時拿手機的角度就是「水平」，躺著玩也可以；歪了按右上角「校正」。', '右上角的 🎥 是錄影模式：打開後木盒會跟著手機傾斜、看起來立體，適合螢幕錄影；不影響玩法，平常是關的。', '下面的 🎯 可以調靈敏度：慢、中、快。', '過一關才開下一關。同一關掉洞 5 次，會出現「提示」和「跳過」。'])],
       ['★ 評分和三星', ul(['★ 有過關。', '★★ 掉洞 0 或 1 次。', '★★★ 一次都沒掉洞，<b>而且</b>在目標秒數內。每關秒數不同，沒拿到三星時，過關畫面會告訴你。', '選關畫面的 🥉🥈🥇 就是 1、2、3 星。'])],
       ['⭐ 迷宮裡的星星', ul(['第 2 章起，迷宮裡有 ⭐ 可以撿，不撿也能過關。', '撿到的 ⭐ 用來解鎖「收藏櫃」裡的鋼珠和木盒。和上面的評分是兩回事。', `經典鋼珠要 ⭐ ${SKINS.slice(1).map(x => x[1]).join('、')}；木盒要 ⭐ ${BOXES.slice(1).map(x => x[1]).join('、')}。`, '有「星座鎖」的關卡，要 3 顆全撿到，終點才會開。'])],
       ['⏱️ 時間有什麼用', ul(['在目標秒數內又不掉洞，才有第 3 顆星。', '最快紀錄會存起來，再玩同一關有半透明「影子鋼珠」跟你比。不想看影子的話，在「開始」那張卡片按「👻 影子」可以關掉，再按一次打開；紀錄照樣會存。', '「紀錄 → 家人排行」會列出各關最快的人。總排名先比過幾關，再比 ⭐。', '過得快不會另外多拿金幣。'])],
@@ -1727,6 +1761,7 @@
   $('back').onclick = menu;
   $('cback').onclick = () => { view = null; menu(); };
   $('cal').onclick = () => { if (state === 'play') ready(); };
+  $('film').onclick = () => { save.film = !save.film; store(); filming(); };
   $('pause').onclick = pause;
   $('again').onclick = () => start(idx);
   $('fun').onclick = funfair;
@@ -1744,6 +1779,7 @@
 
   window.__marble = { get boss() { return boss && { ...foe, shots: shots.length }; }, get state() { return state; }, get ball() { return ball; }, get level() { return lv; }, get path() { return hintPath; }, get balls() { return balls; }, get locked() { return locked; }, get angle() { return angle(); }, get opened() { return opened; }, get broken() { return broken; }, start, step() { if (state === 'fall') respawn(); if (state === 'ready') state = 'play'; if (state === 'play') { time += 1 / 120; sample(); advance(1 / 120, performance.now()); } } };
   menu();
+  filming();
   $('kofi').onclick = () => count('kofi_click');
   count('game_open');
   requestAnimationFrame(loop);

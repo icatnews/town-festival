@@ -54,6 +54,14 @@ button:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 3px 0 #0003}
 .goods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#card .goods .pick{padding:8px 2px}.goods canvas{display:block;width:44px;height:44px;margin:0 auto 4px}.goods b{display:block;font-size:13px}
 #nm{font:inherit;font-size:18px;padding:10px;border-radius:10px;border:2px solid #c99556;width:100%;text-align:center;-webkit-user-select:text;user-select:text}
 #wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+#box3d{display:contents}#box3d>div{display:none}
+#wrap.film{perspective:850px}
+.film #box3d{display:block;position:relative;transform-style:preserve-3d}
+.film #box3d>div{display:block;position:absolute;inset:0;border-radius:16px;pointer-events:none}
+.film #box3d>.slab{filter:brightness(.68)}.film #box3d>.slab:nth-child(n+17){filter:brightness(.45)}
+.film #box3d>.cast{background:#0009;filter:blur(16px)}
+.film #cv{position:relative}
+#bar{gap:6px}#bar .pill{padding-left:11px;padding-right:11px;white-space:nowrap}#title{line-height:1.25}#film.on{background:linear-gradient(#ff9d8a,#e2604c);color:#fff}
 canvas{display:block}
 #info{font-size:14px;opacity:.9}
 #pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0006;padding:24px;z-index:5}
@@ -317,8 +325,8 @@ html:has(#chap.on.c9),html:has(#chap.on.c9) body{background:#6e4518}html:has(#ch
   <p id="chint"></p>
 </div>
 <div class="screen" id="play">
-  <div id="bar"><button class="pill" id="back">‹ 選關</button><div id="title"></div><button class="pill" id="pause" aria-label="暫停">⏸</button><button class="pill" id="cal">校正</button></div>
-  <div id="wrap"><canvas id="cv"></canvas></div>
+  <div id="bar"><button class="pill" id="back">‹ 選關</button><div id="title"></div><button class="pill" id="pause" aria-label="暫停">⏸</button><button class="pill" id="film" aria-label="錄影模式">🎥</button><button class="pill" id="cal">校正</button></div>
+  <div id="wrap"><div id="box3d"><canvas id="cv"></canvas></div></div>
   <div id="items"><button class="pill" data-i="freeze"></button><button class="pill" data-i="shield"></button><button class="pill" data-i="fly"></button></div>
   <div id="foot"><span id="info"></span><span class="row"><button class="pill" id="again">↻ 重來</button><button class="pill" id="hint">提示</button><button class="pill" id="skip">跳過</button></span></div>
 </div>
