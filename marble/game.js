@@ -377,7 +377,7 @@
   }
 
   /* ---------- 評分與彩帶 ---------- */
-  let par = 30;
+  let par = 30, quick = false;          // quick：第一次來的人，打開就在第 1 關
   function setPar() {
     const path = Levels.solve(lv, lv.start, lv.goal);
     par = (path ? path.length / 12 * 1.5 : lv.cols * lv.rows * .4) * (lv.key || lv.need ? 1.7 : 1) * (lv.start2 ? 2 : 1) + 8 + (lv.peek || 0);
@@ -1312,7 +1312,7 @@
     daily = typeof i === 'string' ? +i.slice(1) : 0;
     view = !daily && i < Levels.count ? i / 20 | 0 : !daily && i >= 500 && i < 600 ? i - 500 : null;
     if (view !== null && view !== save.chap) { save.chap = view; store(); }
-    initSound(); await askTilt(); awake();
+    if (!quick) { initSound(); await askTilt(); awake(); }        // 還沒點過畫面時，手機不准問傾斜、放聲音
     idx = i; bumped = new Set(); lv = daily ? Levels.daily(daily) : i >= 3000 ? Levels.endless(i - 3000) : i >= 1000 ? Levels.mode(i) : i >= 500 ? makeTreasure(i) : Levels.make(i); boss = bossFor(i);
     if (run && run.type === 'party') { const m = MODS[Math.floor(Math.random() * MODS.length)]; run.mod = m[0]; m[1](lv);
       if (lv.big > R && !Levels.solve(lv, lv.start, lv.goal, [], lv.big)) { lv.big = .15; run.mod = '🐜 迷你鋼珠'; } } seen = new Set(); trail = []; ghost = run || save.noGhost ? null : save.ghost[i] || null; falls = 0; time = 0; cpHit = false; showHint = false;
@@ -1338,7 +1338,11 @@
     const noTilt = tiltOn ? '' : '<br><b>沒有拿到傾斜感應的權限，目前只能用手指拖曳。把網頁整個關掉重開，出現詢問時按「允許」。</b>';
     if (run) return popup(RUNS[run.type][0], `第 ${run.n + 1} 關${run.mod ? `<br><b>${run.mod}</b>` : ''}<br>${RUNS[run.type][1]}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); count('level_start', levelTag()); state = 'play'; }, 250)]]);
     const rec = save.ghost[idx];
-    const card = () => popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', () => setTimeout(() => { calibrate(); initSound(); if (time === 0) { trail = []; count('level_start', levelTag()); } state = 'play'; }, 250)]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []).concat(rec ? [['👻 影子：' + (save.noGhost ? '關' : '開'), () => { save.noGhost = !save.noGhost; store(); ghost = save.noGhost ? null : rec; card(); }, true]] : []));
+    const go = () => setTimeout(() => { calibrate(); initSound(); if (time === 0) { trail = []; count('level_start', levelTag()); } state = 'play'; }, 250);
+    if (quick) return popup(label(idx), `${tip}${window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission ? '<br>接著手機問「動作和方向」時，請按「允許」。' : ''}`, [['開始玩', async () => {
+      quick = false; initSound(); awake(); await askTilt(); tiltOn ? setTimeout(go, 250) : ready(true);     // 沒允許：換成一般卡片，說明怎麼辦
+    }]]);
+    const card = () => popup(daily ? '每日挑戰' : label(idx), `${tip}${ghost ? '<br>半透明的影子是你最快的那次，追過它！' : ''}<br>用你舒服的角度拿好，按「開始」。${noTilt}`, [['開始', go]].concat(tipsFor().length ? [['機關說明', () => showTips(tipsFor()), true]] : []).concat(rec ? [['👻 影子：' + (save.noGhost ? '關' : '開'), () => { save.noGhost = !save.noGhost; store(); ghost = save.noGhost ? null : rec; card(); }, true]] : []));
     card();
   }
   function win() {
@@ -1789,6 +1793,8 @@
   filming();
   $('kofi').onclick = () => count('kofi_click');
   count('game_open');
+  // 從沒玩過的人：不用先找世界和關卡，打開就是第 1 關，按一下就玩
+  if (Object.keys(root.data).length === 1 && !save.free && !save.log.length && !Object.keys(save.done).length) { quick = true; start(0); }
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();

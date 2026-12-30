@@ -740,6 +740,8 @@
   "🎥弱": "🎥Lo",
   "🎥中": "🎥Md",
   "🎥強": "🎥Hi",
+  "開始玩": "Play",
+  "接著手機問「動作和方向」時，請按「允許」。": "If your phone then asks about Motion and Orientation, tap Allow.",
   "開始": "Start",
   "每日挑戰": "Daily Challenge",
   "用你舒服的角度拿好，按「開始」。": "Hold the phone comfortably, then tap Start.",
